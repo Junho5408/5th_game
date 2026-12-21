@@ -44,6 +44,23 @@
     '경쾌하게': { run: 270, accel: 0, airControl: 1, jumpT: 0.3, fallMul: 1.55, apexHang: 0.45, dashCd: 0.35 },
     '둥실둥실': { run: 220, jumpT: 0.34, fallMul: 1.3, apexHang: 0.5, airControl: 1, accel: 0.02, maxFall: 760 },
   };
+  // 난이도: 보스 체력 · 공격 예고 시간 · 피격 후 무적 시간 · 포자 게이지 차는 양 배율
+  const DIFFS = {
+    '편하게': { hp: 0.7, tele: 1.35, inv: 1.4, gauge: 1.5, desc: '보스 체력 -30% · 예고 1.35배 길게 · 무적 1.4배 · 회복 게이지 1.5배' },
+    '보통': { hp: 1, tele: 1, inv: 1, gauge: 1, desc: '처음 설계한 그대로' },
+    '도전': { hp: 1.25, tele: 0.85, inv: 0.85, gauge: 0.85, desc: '보스 체력 +25% · 예고 짧게 · 무적·회복 게이지 줄어듦' },
+  };
+  const DIFF_KEY = 'sporewood-diff-v1';
+  let diffName = '보통';
+  try { const d = localStorage.getItem(DIFF_KEY); if (DIFFS[d]) diffName = d; } catch (e) { /* 기본값 */ }
+  let DIFF = DIFFS[diffName];
+  function setDifficulty(name) {
+    if (!DIFFS[name]) return;
+    diffName = name; DIFF = DIFFS[name];
+    try { localStorage.setItem(DIFF_KEY, name); } catch (e) { /* 무시 */ }
+  }
+  const TL = x => Math.max(Math.min(x, 0.4), x * DIFF.tele);   // 예고 시간 (도전에서도 0.4초 밑으로는 안 줄임)
+  const BHP = base => Math.round(base * DIFF.hp);   // 보스 체력
   const TUNE_KEY = 'sporewood-tune-v1';
   const TUNE = {};
   function tuneDefaults() { for (const d of TUNE_DEFS) TUNE[d[0]] = d[5]; }
@@ -55,7 +72,7 @@
   const pJump = () => 2 * TUNE.jumpH * T / TUNE.jumpT;
   const ATK_CD = 0.36, ATK_LIFE = 0.16, ATK_ACTIVE = 0.1, NAIL = 42;
   const HEAL_COST = 33, HEAL_TIME = 0.85, GAUGE_MAX = 99, GAUGE_HIT = 11;
-  const INVULN = 1.1, SLOT_CAP = 3, NAIL_UPGRADE_COST = 100, BOSS_HP = 36, WARDEN_HP = 28, OWL_HP = 32;
+  const INVULN = 1.1, SLOT_CAP = 3, NAIL_UPGRADE_COST = 100, BOSS_HP = 70, WARDEN_HP = 18, OWL_HP = 36;
   const ENEMY_TYPES = 'CFSKYLQZV', COLLECTIBLES = 'DWUH123456';
   const SOLID = { '#': 1, X: 1, G: 1 };
 
@@ -321,7 +338,7 @@
   function hurt(n, srcX, ignoreInv) {
     if (P.dead || mode !== 'play') return;
     if (!ignoreInv && P.inv > 0) return;
-    P.hp -= n; P.inv = INVULN * (has('4') ? 1.6 : 1); P.healT = 0; P.dashT = 0;
+    P.hp -= n; P.inv = INVULN * (has('4') ? 1.6 : 1) * DIFF.inv; P.healT = 0; P.dashT = 0;
     freeze = 0.12; shake = 9; hurtFlash = 0.35; SND.hurt();
     burst(cx(P), cy(P), 14, '#ffffff', 260, 0.4, 3);
     if (srcX != null) { P.knockT = 0.18; P.vx = (cx(P) < srcX ? -1 : 1) * 280; P.vy = -320; P.jumping = false; }
@@ -368,7 +385,7 @@
     if (P.atkDir === 'down') return { x: P.x - 12, y: P.y + P.h - 4, w: P.w + 24, h: r };
     return { x: P.face > 0 ? P.x + P.w : P.x - r, y: P.y - 6, w: r, h: P.h + 4 };
   }
-  function addGauge(n) { P.gauge = Math.min(GAUGE_MAX, P.gauge + n); }
+  function addGauge(n) { P.gauge = Math.min(GAUGE_MAX, P.gauge + n * DIFF.gauge); }
 
   // 무너지는 발판
   function stepOnCrumble() {
@@ -578,7 +595,7 @@
       burst(cx(P) + P.face * 30, cy(P), 10, '#ffd0c0', 240, 0.35, 2);
       if (hitsDown) pogod = true; else if (P.atkDir === 'side') recoil = true;
       if (boss.hp <= 0) killBoss();
-      else if (boss.phase === 1 && boss.hp <= BOSS_HP / 2) { boss.phase = 2; shake = 10; burst(cx(boss), cy(boss), 30, '#ff8a7a', 300, 0.8, 4); }
+      else if (boss.phase === 1 && boss.hp <= boss.maxHp / 2) { boss.phase = 2; shake = 10; burst(cx(boss), cy(boss), 30, '#ff8a7a', 300, 0.8, 4); }
     }
     if (warden && !['dead', 'sleep', 'under'].includes(warden.state) && !P.swingHits.has(warden) && overlap(box, warden)) {
       const w = warden;
@@ -590,7 +607,7 @@
         slashSpark(cx(w), cy(P));
         if (!hitsDown && P.atkDir === 'side') recoil = true;
         if (w.hp <= 0) killWarden();
-        else if (w.phase === 1 && w.hp <= WARDEN_HP / 2) { w.phase = 2; shake = 10; burst(cx(w), cy(w), 30, '#c9a5ff', 300, 0.8, 4); }
+        else if (w.phase === 1 && w.hp <= w.maxHp / 2) { w.phase = 2; shake = 10; burst(cx(w), cy(w), 30, '#c9a5ff', 300, 0.8, 4); }
       }
       if (hitsDown) pogod = true;
     }
@@ -603,7 +620,7 @@
       if (!hitsDown && P.atkDir === 'side') recoil = true;
       if (hitsDown) pogod = true;
       if (o.hp <= 0) killOwl();
-      else if (o.phase === 1 && o.hp <= OWL_HP / 2) { o.phase = 2; shake = 10; burst(cx(o), cy(o), 30, '#ffb347', 300, 0.8, 4); snd('roar', cx(o)); }
+      else if (o.phase === 1 && o.hp <= o.maxHp / 2) { o.phase = 2; shake = 10; burst(cx(o), cy(o), 30, '#ffb347', 300, 0.8, 4); snd('roar', cx(o)); }
     }
     if (hitsDown) for (const b of bouncers) {
       if (!P.swingHits.has(b) && overlap(box, b)) { P.swingHits.add(b); b.squash = 0.2; pogod = true; burst(cx(b), b.y, 6, '#f6c', 140, 0.3, 2); }
@@ -720,7 +737,7 @@
         e.vy = Math.min(MAXFALL, e.vy + GRAV * dt);
         const ahead = Math.sign(dx) === e.dir && Math.abs(dx) < 190 && Math.abs(dy) < 40;
         if (e.st === 'idle' && ahead && e.t > 1) { e.st = 'wind'; e.t = 0; }
-        if (e.st === 'wind' && e.t > 0.35) { e.st = 'charge'; e.t = 0; }
+        if (e.st === 'wind' && e.t > TL(0.35)) { e.st = 'charge'; e.t = 0; }
         if (e.st === 'charge' && e.t > 0.8) { e.st = 'idle'; e.t = 0; }
         const sp = e.st === 'charge' ? 230 : e.st === 'wind' ? 0 : 40;
         e.vx = e.kT > 0 ? e.kx : e.dir * sp;
@@ -771,7 +788,7 @@
         if (moveY(e, e.vy * dt) === 'down') e.vy = 0;
         if (e.kT > 0) moveX(e, e.kx * dt * 0.4);
         if (e.st === 'idle' && e.t > 2.2 && dist < 380 && !P.dead) { e.st = 'puff'; e.t = 0; }
-        if (e.st === 'puff' && e.t > 0.5) {
+        if (e.st === 'puff' && e.t > TL(0.5)) {
           e.st = 'idle'; e.t = 0;
           const tt = 0.85, g = 900;
           for (const k of [-1, 0, 1]) {
@@ -790,7 +807,7 @@
           e.dir = Math.sign(dx) || 1;
           if (dist < 300 && e.t > 1.5 && !P.dead) { e.st = 'tele'; e.t = 0; snd('chirp', cx(e)); }
         } else if (e.st === 'tele') {
-          if (e.t > 0.45) { const d = Math.max(1, dist); e.vx = dx / d * 520; e.vy = dy / d * 520; e.st = 'dive'; e.t = 0; e.dir = Math.sign(e.vx) || 1; }
+          if (e.t > TL(0.45)) { const d = Math.max(1, dist); e.vx = dx / d * 520; e.vy = dy / d * 520; e.st = 'dive'; e.t = 0; e.dir = Math.sign(e.vx) || 1; }
         } else if (e.st === 'dive') {
           const bx = moveX(e, e.vx * dt), by = moveY(e, e.vy * dt, false);
           if (bx || by || e.t > 0.65) { e.st = 'back'; e.t = 0; }
@@ -824,7 +841,7 @@
   // ───────────── 중간 보스: 광맥 수호자 ─────────────
   // 패턴: 몸을 말아 벽에 튕기며 구르기(무적) / 땅속으로 파고들어 발밑에서 솟구치기 / 천장 낙석
   function makeWarden(tx, ty) {
-    return { x: tx * T - 16, y: (ty + 2) * T - 44, w: 56, h: 44, hp: WARDEN_HP, vx: 0, vy: 0, state: 'sleep', t: 0, face: -1, flash: 0, last: null, phase: 1, bounces: 0, mx: 0 };
+    return { x: tx * T - 16, y: (ty + 2) * T - 44, w: 56, h: 44, hp: BHP(WARDEN_HP), maxHp: BHP(WARDEN_HP), vx: 0, vy: 0, state: 'sleep', t: 0, face: -1, flash: 0, last: null, phase: 1, bounces: 0, mx: 0 };
   }
   function killWarden() {
     const w = warden;
@@ -861,19 +878,19 @@
         if (w.t <= 0) {
           const opts = ['roll', 'burrow', 'rocks'].filter(o => o !== w.last);
           const pick = opts[Math.floor(Math.random() * opts.length)];
-          w.last = pick; w.state = 'tele_' + pick; w.t = pick === 'roll' ? 0.55 : 0.45;
+          w.last = pick; w.state = 'tele_' + pick; w.t = TL(pick === 'roll' ? 0.55 : 0.45);
         }
         break;
-      case 'tele_roll': if (w.t <= 0) { w.state = 'roll'; w.vx = w.face * (fast ? 470 : 390); w.bounces = fast ? 3 : 2; } break;
+      case 'tele_roll': if (w.t <= 0) { w.state = 'roll'; w.vx = w.face * (fast ? 470 : 390); w.bounces = fast ? 2 : 1; } break;
       case 'roll':
         if (Math.random() < 0.5) parts.push({ x: cx(w), y: w.y + w.h, vx: -w.vx * 0.2, vy: -50, life: 0.3, max: 0.3, color: '#8a7f99', size: 4, g: 0 });
         if (moveX(w, w.vx * dt)) {
           shake = 6; SND.boom();
-          if (--w.bounces < 0) { w.vx = 0; w.state = 'uncurl'; w.t = fast ? 0.45 : 0.7; }
+          if (--w.bounces < 0) { w.vx = 0; w.state = 'uncurl'; w.t = fast ? 0.6 : 0.9; }
           else w.vx = -w.vx;
         }
         break;
-      case 'uncurl': if (w.t <= 0) { w.state = 'idle'; w.t = fast ? 0.3 : 0.6; } break;
+      case 'uncurl': if (w.t <= 0) { w.state = 'idle'; w.t = fast ? 0.45 : 0.8; } break;
       case 'tele_burrow':
         if (w.t <= 0) { w.state = 'under'; w.t = fast ? 0.8 : 1.0; w.mx = cx(P); burst(cx(w), floorY, 20, '#8a7f99', 220, 0.6, 4); }
         break;
@@ -886,12 +903,12 @@
           waves.push({ x: w.mx - 14, y: floorY - 96, w: 28, h: 96, vx: 0, life: 0.3, color: '#c9a5ff' });
         }
         break;
-      case 'erupt': if (w.t <= 0 && w.vy === 0) { w.state = 'idle'; w.t = fast ? 0.35 : 0.7; } break;
+      case 'erupt': if (w.t <= 0 && w.vy === 0) { w.state = 'idle'; w.t = fast ? 0.55 : 1.0; } break;
       case 'tele_rocks':
         if (w.t <= 0) {
           const n = fast ? 6 : 4, xs = [cx(P)];
           while (xs.length < n) { const x = T * 2 + Math.random() * (room.w * T - T * 4); if (xs.every(o => Math.abs(o - x) > 70)) xs.push(x); }
-          xs.forEach((x, i) => projs.push({ x: x - 9, y: 2 * T, w: 18, h: 18, vx: 0, vy: 0, g: 1400, life: 3, delay: 0.6 + i * 0.1, color: '#9d8fb5', rock: true }));
+          xs.forEach((x, i) => projs.push({ x: x - 9, y: 2 * T, w: 18, h: 18, vx: 0, vy: 0, g: 1400, life: 3, delay: TL(0.6) + i * 0.1, color: '#9d8fb5', rock: true }));
           shake = 8; SND.boom(); w.state = 'idle'; w.t = fast ? 0.9 : 1.3;
         }
         break;
@@ -909,7 +926,7 @@
   //   2단계: 모두 빨라지고, 탄막·충격파가 두 번, 화면 위로 사라졌다가 내리꽂기 추가
   const BELL_X = 20.5 * T, BEAM_Y = 7 * T;
   function makeOwl(tx, ty) {
-    return { x: BELL_X - 22, y: BEAM_Y - 40, w: 44, h: 40, hp: OWL_HP, state: 'sleep', t: 0, face: -1, flash: 0, last: null, phase: 1,
+    return { x: BELL_X - 22, y: BEAM_Y - 40, w: 44, h: 40, hp: BHP(OWL_HP), maxHp: BHP(OWL_HP), state: 'sleep', t: 0, face: -1, flash: 0, last: null, phase: 1,
       side: 1, path: null, markX: 0, vy: 0 };
   }
   function killOwl() {
@@ -964,7 +981,7 @@
         if (o.t <= 0) {
           const opts = ['swoop', 'feathers', 'toll'].concat(fast ? ['plunge'] : []).filter(k => k !== o.last);
           const pick = opts[Math.floor(Math.random() * opts.length)];
-          o.last = pick; o.state = 'tele_' + pick; o.t = pick === 'toll' ? (fast ? 0.7 : 0.9) : (fast ? 0.4 : 0.55);
+          o.last = pick; o.state = 'tele_' + pick; o.t = TL(pick === 'toll' ? (fast ? 0.7 : 0.9) : (fast ? 0.45 : 0.55));
           o.side = -o.side;
         }
         break;
@@ -1008,7 +1025,7 @@
         break;
       case 'tele_plunge':   // 화면 위로 사라짐
         o.y -= 700 * dt;
-        if (o.y < -80) { o.y = -80; o.state = 'aim'; o.t = 0.7; o.markX = px; }
+        if (o.y < -80) { o.y = -80; o.state = 'aim'; o.t = TL(0.7); o.markX = px; }
         break;
       case 'aim':           // 떨어질 자리를 표시하며 따라오다가 고정
         if (o.t > 0.25) o.markX += (px - o.markX) * Math.min(1, dt * 8);
@@ -1042,7 +1059,7 @@
 
   // ───────────── 보스: 균사 군주 ─────────────
   function makeBoss(tx, ty) {
-    return { x: tx * T - 12, y: (ty + 2) * T - 64, w: 48, h: 64, hp: BOSS_HP, vx: 0, vy: 0, state: 'sleep', t: 0, face: -1, flash: 0, last: null, phase: 1 };
+    return { x: tx * T - 12, y: (ty + 2) * T - 64, w: 48, h: 64, hp: BHP(BOSS_HP), maxHp: BHP(BOSS_HP), vx: 0, vy: 0, state: 'sleep', t: 0, face: -1, flash: 0, last: null, phase: 1 };
   }
   function setGate(closed) {
     const tiles = room.gate || [[0, 17], [0, 18], [0, 19]];
@@ -1079,7 +1096,7 @@
           const pick = opts[Math.floor(Math.random() * opts.length)];
           b.last = pick;
           b.state = 'tele_' + pick;
-          b.t = pick === 'charge' ? (fast ? 0.4 : 0.55) : pick === 'leap' ? 0.35 : 0.45;
+          b.t = TL(pick === 'charge' ? (fast ? 0.45 : 0.55) : pick === 'leap' ? 0.4 : 0.45);
         }
         break;
       case 'tele_charge': if (b.t <= 0) { b.state = 'charge'; b.vx = b.face * (fast ? 620 : 500); } break;
@@ -1945,6 +1962,7 @@
     ctx.font = `14px ${FONT}`; ctx.fillStyle = 'rgba(255,255,255,0.55)';
     ctx.fillText('←→ 이동 · Z 점프 · X 공격 · C 대시 · A(꾹) 회복 · M 지도 · Esc 일시정지', VW / 2, 450);
     ctx.fillText('Z 또는 Enter로 시작', VW / 2, 478);
+    ctx.font = `13px ${FONT}`; ctx.fillStyle = 'rgba(232,217,181,0.55)'; ctx.fillText(`난이도: ${diffName} · T 키로 바꾸기`, VW / 2, 506);
   }
   function drawEnding() {
     const a = Math.min(1, endT / 1.5);
@@ -2011,6 +2029,9 @@
       <label class="tr"><span class="tl">음악</span><output id="vv-music"></output><input type="range" id="vol-music" min="0" max="1" step="0.05"></label>
       <label class="tr"><span class="tl">효과음</span><output id="vv-sfx"></output><input type="range" id="vol-sfx" min="0" max="1" step="0.05"></label>
       <label class="tr"><span class="tl">환경음</span><output id="vv-amb"></output><input type="range" id="vol-amb" min="0" max="1" step="0.05"></label>
+      <div class="tsec">난이도</div>
+      <div class="tp" id="diff-btns">${Object.keys(DIFFS).map(k => `<button type="button" data-diff="${k}">${k}</button>`).join('')}</div>
+      <p class="tnote" id="diff-desc"></p>
       <div class="tsec">사운드 테스트</div>
       <div class="tp"><select id="snd-track">${Object.keys(TRACK_NAMES).map(k => `<option value="${k}">${TRACK_NAMES[k]}</option>`).join('')}</select>
         <button type="button" id="snd-play">▶ 듣기</button><button type="button" id="snd-stop">■ 원래 곡</button></div>
@@ -2024,6 +2045,12 @@
       const inp = tuneEl.querySelector('#tune-' + k);
       inp.addEventListener('input', () => { TUNE[k] = parseFloat(inp.value); saveTune(); refreshTune(); });
     }
+    const showDiff = () => {
+      tuneEl.querySelectorAll('[data-diff]').forEach(b => b.classList.toggle('on', b.dataset.diff === diffName));
+      tuneEl.querySelector('#diff-desc').textContent = DIFFS[diffName].desc + ' (보스 체력은 다음 보스전부터)';
+    };
+    tuneEl.querySelectorAll('[data-diff]').forEach(b => b.addEventListener('click', () => { setDifficulty(b.dataset.diff); showDiff(); snd('select'); }));
+    showDiff();
     tuneEl.querySelector('#snd-play').addEventListener('click', () => { AU.init(); previewing = true; AU.music(tuneEl.querySelector('#snd-track').value); });
     tuneEl.querySelector('#snd-stop').addEventListener('click', restoreMusic);
     tuneEl.querySelectorAll('[data-sfx]').forEach(b => b.addEventListener('click', () => { AU.init(); AU.sfx(b.dataset.sfx, 0, 1); }));
@@ -2112,7 +2139,7 @@
     set manual(v) { manual = v; },
     newGame, loadRoom, saveGame, resetPlayer,
     clearEnemies() { enemies = []; },
-    TUNE, TUNE_PRESETS, tuneDefaults, simulateJump, toggleTune, AU,
+    TUNE, TUNE_PRESETS, tuneDefaults, simulateJump, toggleTune, AU, setDifficulty, DIFFS, get difficulty() { return diffName; },
     cancelTransition() { transition = null; freeze = 0; banner = null; popup = null; },
     frames(n) { for (let i = 0; i < n; i++) { handleMenus(); step(STEP); step(STEP); for (const k in pressed) pressed[k] = false; } },
     press, release,

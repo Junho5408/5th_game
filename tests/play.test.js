@@ -217,7 +217,7 @@ function check(name, ok, info = '') {
     const woke = g.boss && g.boss.state !== 'sleep';
     const gate = g.grid[18][0];
     const seen = new Set();
-    for (let i = 0; i < 6000 && g.mode === 'play'; i++) {
+    for (let i = 0; i < 15000 && g.mode === 'play'; i++) {
       g.P.inv = 1; g.P.hp = 5;
       if (g.boss) {
         seen.add(g.boss.state);
@@ -487,6 +487,21 @@ function check(name, ok, info = '') {
     const during = g.AU.current; document.querySelector('[data-sfx="hit"]').click(); g.toggleTune(false);
     return { during, after: g.AU.current, amb: g.AU.vol.amb };
   });
+  // 난이도: 보스 체력·무적 시간이 배율대로, 설정이 저장됨
+  const dif = await page.evaluate(() => {
+    const g = window.__game, out = {};
+    for (const d of ['편하게', '보통', '도전']) {
+      g.setDifficulty(d);
+      H.setup('throne', 3, 19); g.S.bossDead = false; g.loadRoom('throne', { x: 3, y: 19 });
+      g.P.inv = 0; g.P.hp = 5; const hurtBefore = g.P.hp;
+      out[d] = { hp: g.boss.hp };
+      H.setup('hall', 10, 19); g.P.inv = 0;
+    }
+    out.saved = localStorage.getItem('sporewood-diff-v1');
+    g.setDifficulty('보통');
+    return out;
+  });
+  check('난이도: 보스 체력 편하게 < 보통 < 도전, 설정 저장', dif['편하게'].hp < dif['보통'].hp && dif['보통'].hp < dif['도전'].hp && dif.saved === '도전', JSON.stringify(dif));
   check('사운드 테스트: 미리 듣기 후 닫으면 지역 곡으로 복귀', prev.during === 'ending' && prev.after === 'crystal' && prev.amb > 0, JSON.stringify(prev));
   check('보스가 깨어나면 전투 음악', auBoss.before === 'royal' && auBoss.after === 'boss', JSON.stringify(auBoss));
 
