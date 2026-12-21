@@ -6,7 +6,7 @@ const path = require('path');
 
 // ───── 믹스 목표 (기본 볼륨: 음악 55%, 효과음 80%, 환경음 70%) ─────
 // 음악은 통합 음량, 효과음은 100ms 구간 최대 음량. 단위 LUFS.
-const MUSIC = { title: -25, ending: -24, boss: -22, warden: -22, _default: -24 };
+const MUSIC = { title: -25, ending: -24, boss: -22, warden: -22, owl: -22, _default: -24 };
 const AMB = { _default: -38 };
 const SFX = {
   // 자주 나는 작은 소리
@@ -14,7 +14,8 @@ const SFX = {
   // 움직임·공격
   jump: -21, walljump: -21, djump: -20, land: -21, pogo: -20, swing: -19, dash: -19, pop: -20, clink: -19, rock: -22, heal: -22,
   // 큰 사건
-  hit: -16, hurt: -14, boom: -14, breakwall: -14, gate: -16, roar: -15, die: -14, item: -18, ability: -17, rest: -20, wake: -20,
+  feather: -21, swoop: -19,
+  hit: -16, toll: -15, hurt: -14, boom: -14, breakwall: -14, gate: -16, roar: -15, die: -14, item: -18, ability: -17, rest: -20, wake: -20,
 };
 const TOL = 1.5;          // 허용 오차 (LU)
 const PHONE_LOSS = 12;    // 250Hz 아래를 잘랐을 때 이보다 많이 줄면 "휴대폰에서 잘 안 들림"

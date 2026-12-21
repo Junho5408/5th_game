@@ -166,18 +166,22 @@
       melody: [[[0, 7, 3], [3, 6, 3], [6, 7, 2], [8, 9, 4], [12, 7, 4]], [[0, 10, 6], [6, 9, 2], [8, 7, 8]], [[0, 5, 3], [3, 4, 3], [6, 5, 2], [8, 7, 4], [12, 9, 4]], [[0, 8, 8], [8, 7, 8]]], melInst: 'lead', melOct: 12 },
     warden: { bpm: 120, root: 43, scale: 'phrygian', prog: [0, 1, 0, 6], pad: 0.4, bass: [0, 4, 8, 10, 12], kick: [0, 8, 10], snare: [4, 12], clank: [2, 6, 10, 14], clankVol: 1,
       melody: [[[0, 4, 4], [4, 5, 4], [8, 4, 8]], [[0, 1, 8], [8, 0, 8]], [[0, 4, 4], [4, 6, 4], [8, 7, 8]], [[0, 5, 6], [6, 4, 2], [8, 1, 8]]], melInst: 'lead', melOct: 12 },
+    // 종탑전: 4박마다 울리는 종 + 빠른 베이스, 도리안의 밝으면서 긴장된 색
+    owl: { bpm: 126, root: 47, scale: 'dorian', prog: [0, 5, 6, 4], pad: 0.5, bass: [0, 3, 6, 10, 12], kick: [0, 7, 10], snare: [4, 12], hat: [2, 6, 10, 14],
+      bellArp: [0, 4, 2, 4], arpEvery: 4,
+      melody: [[[0, 4, 2], [2, 5, 2], [4, 6, 4], [8, 4, 4], [12, 2, 4]], [[0, 3, 6], [6, 2, 2], [8, 1, 8]], [[0, 4, 2], [2, 5, 2], [4, 7, 4], [8, 8, 4], [12, 7, 4]], [[0, 6, 8], [8, 4, 8]]], melInst: 'lead', melOct: 12 },
     ending: { bpm: 70, root: 50, scale: 'major', prog: [0, 3, 4, 0], pad: 0.9, arp: [0, 2, 4, 7, 4, 2], arpEvery: 2, arpInst: 'bell', arpOct: 12, arpVol: 0.35,
       melody: [[[0, 4, 4], [4, 5, 4], [8, 7, 8]], [[0, 8, 6], [6, 7, 2], [8, 5, 8]], [[0, 6, 4], [4, 7, 4], [8, 8, 8]], [[0, 7, 16]]], melInst: 'bell', melOct: 12 },
   };
   // ───────────── 믹스 레벨 (tests/mix.js 측정으로 맞춘 값) ─────────────
-  const TRACK_LV = { title: 0.62, forest: 0.69, fungus: 0.66, dusk: 0.81, stone: 0.7, grove: 0.74, royal: 0.96, mine: 0.91, crystal: 1.0, boss: 0.84, warden: 0.88, ending: 0.74 };
-  const SFX_LV = { step: 18.51, tick: 3.51, healCharge: 1.75, shard: 3.04, map: 7.23, select: 3.9, deny: 2.39, spit: 2.76, crumble: 19.36, jump: 3.46, walljump: 2.89, djump: 3.62, land: 1.94, pogo: 2.71, swing: 9.56, dash: 10.53, pop: 2.86, clink: 2.72, rock: 1.96, heal: 1.46, hit: 4.03, hurt: 3.72, boom: 1.62, breakwall: 2.15, gate: 3.28, roar: 3.01, die: 2.51, item: 0.79, ability: 1.03, rest: 0.85, wake: 1.07 };
-  const AMB_LV = { drip: 1, forest: 1.86, grove: 1.49, dusk: 1.75, fungus: 4.46, stone: 2.96, royal: 4.33, mine: 3.84, crystal: 6.22 };
+  const TRACK_LV = { title: 0.62, forest: 0.69, fungus: 0.66, dusk: 0.81, stone: 0.7, grove: 0.74, royal: 0.96, mine: 0.91, crystal: 1.0, boss: 0.84, warden: 0.88, owl: 0.78, ending: 0.75 };
+  const SFX_LV = { step: 20.37, tick: 3.51, healCharge: 1.76, shard: 3.17, map: 7.34, select: 3.88, deny: 2.39, spit: 2.77, crumble: 15.61, jump: 3.44, walljump: 2.85, djump: 3.52, land: 1.94, pogo: 2.72, swing: 10.41, dash: 10.61, pop: 2.88, clink: 2.75, rock: 1.98, heal: 1.42, feather: 2.23, swoop: 4.71, hit: 4.13, toll: 1.18, hurt: 3.63, boom: 1.57, breakwall: 2.13, gate: 3.25, roar: 2.96, die: 2.55, item: 0.75, ability: 1.16, rest: 0.86, wake: 1.08 };
+  const AMB_LV = { drip: 1, forest: 1.85, grove: 1.49, dusk: 1.75, fungus: 4.43, stone: 2.96, royal: 4.33, mine: 3.85, crystal: 6.23 };
   // 음악 덕킹: [몇 dB 낮출지, 유지 시간(초)]
-  const PUMP = { hurt: [5, 0.35], boom: [4, 0.4], breakwall: [4, 0.5], roar: [6, 0.9], gate: [3, 0.3], item: [8, 1.1], ability: [9, 1.6], rest: [5, 0.8] };
+  const PUMP = { hurt: [5, 0.35], boom: [4, 0.4], breakwall: [4, 0.5], roar: [6, 0.9], gate: [3, 0.3], toll: [4, 0.6], item: [8, 1.1], ability: [9, 1.6], rest: [5, 0.8] };
 
   const ROOM_TRACK = {
-    start: 'forest', hall: 'forest', cave: 'fungus', shrine: 'fungus', chasm: 'dusk', shaft: 'stone', grotto: 'grove',
+    start: 'forest', hall: 'forest', cave: 'fungus', shrine: 'fungus', chasm: 'dusk', belfry: 'dusk', shaft: 'stone', grotto: 'grove',
     sanctum: 'royal', throne: 'royal', mine1: 'mine', mine2: 'mine', mine3: 'crystal', mine4: 'mine',
   };
 
@@ -275,6 +279,10 @@
     deny: () => { tone('square', 200, 150, 0.15, 0.07, 0, 0); },
     map: () => hiss('bandpass', 1200, 2500, 0.15, 0.06, 0, 0.1, 1),
     wake: () => INST.bell(50, now(), 2, lv, bus, 0),
+    // 종지기 올빼미
+    toll: p => { tone('sine', 110, 110, 2.2, 0.25, p, 0.6); tone('sine', 303.6, 300, 1.6, 0.08, p, 0.6); tone('triangle', 220, 220, 1.8, 0.1, p, 0.5); hiss('bandpass', 2500, 1200, 0.1, 0.12, p, 0.3, 1.5); },
+    feather: p => { hiss('highpass', 6000, 2500, 0.16, 0.1, p, 0.2); tone('triangle', 900, 1400, 0.08, 0.04, p, 0.2); },
+    swoop: p => { hiss('bandpass', 400, 2600, 0.45, 0.14, p, 0.3, 1.4); tone('sine', 300, 180, 0.4, 0.05, p, 0.3); },
   };
   function sfx(name, pan = 0, k) {
     if (!AC || !SFX[name] || vol.sfx <= 0) return;

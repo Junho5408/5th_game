@@ -490,6 +490,76 @@ function check(name, ok, info = '') {
   check('사운드 테스트: 미리 듣기 후 닫으면 지역 곡으로 복귀', prev.during === 'ending' && prev.after === 'crystal' && prev.amb > 0, JSON.stringify(prev));
   check('보스가 깨어나면 전투 음악', auBoss.before === 'royal' && auBoss.after === 'boss', JSON.stringify(auBoss));
 
+  // 22. 울림 종탑: 골짜기 천장 길은 이단 점프가 있어야만
+  async function climbBelfry(djump) {
+    return page.evaluate(djump => {
+      const g = window.__game;
+      H.setup('chasm', 46, 19, { dash: true, claw: true, djump });
+      let best = 99;
+      for (let i = 0; i < 900 && g.room.id === 'chasm'; i++) {
+        const p = g.P, dx = (46 * 24 + 4) - p.x;
+        H.hold('right', dx > 3); H.hold('left', dx < -3);
+        if (p.onGround && i % 30 === 0) { g.release('jump'); H.run(1); g.press('jump'); }        // 꾹 눌러 높이 점프
+        else if (!p.onGround && p.vy > -40 && p.airJumps > 0) { g.release('jump'); H.run(1); g.press('jump'); }
+        H.run(1);
+        if (p.onGround) best = Math.min(best, Math.round((p.y + p.h) / 24));
+      }
+      H.reset(); H.run(40);
+      return { room: g.room.id, bestRow: best };
+    }, djump);
+  }
+  const bf0 = await climbBelfry(false), bf1 = await climbBelfry(true);
+  check('종탑 길: 이단 점프 없이는 첫 발판도 못 오름', bf0.room === 'chasm' && bf0.bestRow === 20, JSON.stringify(bf0));
+  check('종탑 길: 이단 점프로 천장 구멍 → 울림 종탑', bf1.room === 'belfry', JSON.stringify(bf1));
+
+  // 23. 종지기 올빼미: 무적으로 쫓아가 때려서 처치 → 문양 5
+  const owlRun = await page.evaluate(() => {
+    const g = window.__game;
+    H.setup('belfry', 8, 19, { dash: true, claw: true, djump: true, noEnemies: false });
+    g.S.owlDead = false; g.loadRoom('belfry', { x: 8, y: 19 }); g.clearEnemies();
+    H.hold('right'); H.run(60); H.reset();
+    const gate = g.grid[20][4], music = g.AU.current;
+    const seen = new Set(); let phase2 = false, got5 = false, i = 0;
+    for (; i < 14000; i++) {
+      g.P.inv = 1; g.P.hp = 5;
+      const o = g.owl, p = g.P;
+      if (o) {
+        seen.add(o.state); if (o.phase === 2) phase2 = true;
+        const ox = o.x + o.w / 2, oy = o.y + o.h / 2, dx = ox - (p.x + 8), dy = oy - (p.y + 15);
+        H.hold('right', dx > 20); H.hold('left', dx < -20);
+        if (dy < -50 && p.onGround) g.press('jump');
+        else if (dy < -50 && !p.onGround && p.vy > -60 && p.airJumps > 0) g.press('jump');
+        if (Math.abs(dx) < 60 && Math.abs(dy) < 80 && p.atkCd <= 0) { H.hold('up', dy < -25); p.face = Math.sign(dx) || 1; g.press('attack'); }
+      } else {
+        H.hold('up', false);
+        const it = g.items.find(x => x.type === '5');
+        if (it) { const dx = it.x - g.P.x; H.hold('right', dx > 4); H.hold('left', dx < -4); }
+        if (g.S.owned.includes('5')) { got5 = true; break; }
+      }
+      H.run(1); g.release('attack'); g.release('jump');
+    }
+    H.reset();
+    return { gate, music, states: [...seen].sort(), phase2, dead: g.S.owlDead, got5, gateAfter: g.grid[20][4], frames: i };
+  });
+  check('올빼미가 깨어나면 바닥 구멍이 닫히고 종탑전 음악', owlRun.gate === 'G' && owlRun.music === 'owl', JSON.stringify({ gate: owlRun.gate, music: owlRun.music }));
+  check('올빼미 패턴: 급강하·깃털·종 울리기·(2단계)내리꽂기', ['swoop', 'tele_feathers', 'tele_toll', 'plunge'].every(k => owlRun.states.includes(k)) && owlRun.phase2, JSON.stringify(owlRun.states));
+  check('올빼미 처치 → 문양 5 획득, 구멍 열림', owlRun.dead && owlRun.got5 && owlRun.gateAfter === '.', JSON.stringify(owlRun));
+
+  // 24. 문양 5 올빼미 깃털: 공중 공격으로 두 번 떠오름 (긴 수직 통로에서 떨어지며)
+  const hov = await page.evaluate(() => {
+    const g = window.__game;
+    H.setup('shaft', 13, 3, { claw: true }); g.S.owned = ['5']; g.S.equipped = ['5'];
+    g.P.vy = 0; g.P.onGround = false; g.P.hovers = 2;
+    const ups = [];
+    for (let i = 0; i < 600 && ups.length < 3 && !g.P.onGround; i++) {
+      if (g.P.vy > 50 && g.P.atkCd <= 0) { g.press('attack'); H.run(1); g.release('attack'); ups.push(g.P.vy < -100); }
+      else H.run(1);
+    }
+    g.S.equipped = []; g.S.owned = [];
+    return ups;
+  });
+  check('올빼미 깃털: 공중 공격 2번은 떠오르고 3번째는 안 됨', hov.length >= 3 && hov[0] && hov[1] && !hov[2], JSON.stringify(hov));
+
   // 스크린샷 몇 장
   await page.evaluate(() => { H.setup('chasm', 20, 19, { dash: true }); window.__game.loadRoom('chasm', { x: 27, y: 19 }); H.run(10); window.__game.manual = false; window.__game.mode = 'play'; });
   await page.waitForTimeout(400);

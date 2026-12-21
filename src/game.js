@@ -55,8 +55,8 @@
   const pJump = () => 2 * TUNE.jumpH * T / TUNE.jumpT;
   const ATK_CD = 0.36, ATK_LIFE = 0.16, ATK_ACTIVE = 0.1, NAIL = 42;
   const HEAL_COST = 33, HEAL_TIME = 0.85, GAUGE_MAX = 99, GAUGE_HIT = 11;
-  const INVULN = 1.1, SLOT_CAP = 3, NAIL_UPGRADE_COST = 100, BOSS_HP = 36, WARDEN_HP = 28;
-  const ENEMY_TYPES = 'CFSKYL', COLLECTIBLES = 'DWUH1234';
+  const INVULN = 1.1, SLOT_CAP = 3, NAIL_UPGRADE_COST = 100, BOSS_HP = 36, WARDEN_HP = 28, OWL_HP = 32;
+  const ENEMY_TYPES = 'CFSKYL', COLLECTIBLES = 'DWUH12345';
   const SOLID = { '#': 1, X: 1, G: 1 };
 
   const PAL = {
@@ -123,7 +123,7 @@
   function newSave() {
     return {
       dash: false, claw: false, maxHp: 5, owned: [], equipped: [], shards: 0, nail: 0,
-      djump: false, wardenDead: false,
+      djump: false, wardenDead: false, owlDead: false,
       bench: { room: 'start', x: 6, y: 19 }, visited: {}, got: {}, bossDead: false,
       lost: null, deaths: 0, time: 0,
     };
@@ -135,7 +135,7 @@
     return null;
   }
   const has = id => S.equipped.includes(id);
-  // 수집 요소: 능력 3, 생명 그릇 2, 문양 4
+  // 수집 요소: 능력 3, 생명 그릇 2, 문양 5
   function collectStats() {
     let total = 0, got = 0;
     for (const id in WD.rooms) for (const e of WD.rooms[id].ents) {
@@ -148,7 +148,7 @@
 
   // ───────────── 상태 ─────────────
   let mode = 'title';
-  let room, grid, enemies, items, projs, waves, parts, shardDrops, benches, bouncers, boss, warden, xHp, crumbles, art;
+  let room, grid, enemies, items, projs, waves, parts, shardDrops, benches, bouncers, boss, warden, owl, bell, xHp, crumbles, art;
   let cam = { x: 0, y: 0, look: 0, lookY: 0 }, shake = 0, freeze = 0, transition = null, hurtFlash = 0;
   let banner = null, popup = null, menuIdx = 0, titleIdx = 0, deathT = 0, endT = 0;
   let manual = false;
@@ -270,15 +270,17 @@
     }
     art = window.ART.buildRoom(room, grid);
     AU.room(id, art.themeKey);
-    items = []; projs = []; waves = []; parts = []; shardDrops = []; benches = []; bouncers = []; boss = null; warden = null; xHp = {}; crumbles = {};
+    items = []; projs = []; waves = []; parts = []; shardDrops = []; benches = []; bouncers = []; boss = null; warden = null; owl = null; bell = room.id === 'belfry' ? { swing: 0, ang: 0 } : null; xHp = {}; crumbles = {};
     spawnEnemies();
     for (const e of room.ents) {
       if (ENEMY_TYPES.includes(e.type)) continue;
       if (e.type === 'U' && !S.wardenDead) continue;   // 수호자를 쓰러뜨려야 나타남
+      if (e.type === '5' && !S.owlDead) continue;      // 올빼미를 쓰러뜨려야 나타남
       if (e.type === 'R') benches.push({ tx: e.x, ty: e.y, x: e.x * T - 8, y: (e.y + 1) * T - 14, w: 40, h: 14 });
       else if (e.type === 'O') bouncers.push({ x: e.x * T + 2, y: e.y * T + 4, w: 20, h: 18, squash: 0 });
       else if (e.type === 'B') { if (!S.bossDead) boss = makeBoss(e.x, e.y); }
       else if (e.type === 'M') { if (!S.wardenDead) warden = makeWarden(e.x, e.y); }
+      else if (e.type === 'N') { if (!S.owlDead) owl = makeOwl(e.x, e.y); }
       else {
         const key = `${id}:${e.x},${e.y}`;
         if (!S.got[key]) items.push({ type: e.type, x: e.x * T + 4, y: e.y * T + 2, w: 16, h: 20, key, t: Math.random() * 6 });
@@ -356,7 +358,7 @@
     return '=~'.includes(tileAt(l, fy)) || '=~'.includes(tileAt(r, fy));
   }
   const nailDamage = () => 1 + S.nail + (has('3') ? 1 : 0);
-  function pogo() { snd('pogo', cx(P)); P.vy = -TUNE.pogo; P.airDash = true; P.airJumps = 1; P.jumping = true; P.dashT = 0; P.sx = 0.8; P.sy = 1.2; }
+  function pogo() { snd('pogo', cx(P)); P.vy = -TUNE.pogo; P.airDash = true; P.airJumps = 1; P.hovers = 2; P.jumping = true; P.dashT = 0; P.sx = 0.8; P.sy = 1.2; }
   function swingBox() {
     const r = NAIL;
     if (P.atkDir === 'up') return { x: P.x - 12, y: P.y - r, w: P.w + 24, h: r };
@@ -431,6 +433,11 @@
       p.atkT = ATK_LIFE; p.atkCd = ATK_CD; p.swingHits = new Set();
       p.atkDir = held.up ? 'up' : (held.down && !p.onGround) ? 'down' : 'side';
       if (p.atkDir === 'side' && p.wall) p.face = -p.wall;
+      // 문양 5 올빼미 깃털: 공중 공격 때 잠깐 떠오름 (점프마다 2번)
+      if (has('5') && !p.onGround && !p.wall && p.hovers > 0 && p.atkDir !== 'down' && p.vy > -120) {
+        p.hovers--; p.vy = -170; p.jumping = false;
+        burst(cx(p), cy(p) + 6, 6, '#ffcf7a', 90, 0.3, 2);
+      }
       SND.swing();
     }
 
@@ -472,7 +479,7 @@
     if (p.wall) {
       if (p.vy > WALL_SLIDE) p.vy = WALL_SLIDE;
       if (p.atkT <= 0) p.face = -p.wall;
-      p.airDash = true; p.airJumps = 1; p.wallCoyote = 0.1; p.lastWall = p.wall;
+      p.airDash = true; p.airJumps = 1; p.hovers = 2; p.wallCoyote = 0.1; p.lastWall = p.wall;
     }
 
     // 점프
@@ -508,7 +515,7 @@
     if (hit === 'down') p.vy = 0;
     else if (hit === 'up') { p.vy = Math.max(0, p.vy); p.jumping = false; }
     if (p.onGround) {
-      p.coyote = TUNE.coyote; p.airDash = true; p.airJumps = 1;
+      p.coyote = TUNE.coyote; p.airDash = true; p.airJumps = 1; p.hovers = 2;
       stepOnCrumble();
       if (!was) {
         const k = Math.min(1, fallSpeed / 900);
@@ -573,6 +580,17 @@
         else if (w.phase === 1 && w.hp <= WARDEN_HP / 2) { w.phase = 2; shake = 10; burst(cx(w), cy(w), 30, '#c9a5ff', 300, 0.8, 4); }
       }
       if (hitsDown) pogod = true;
+    }
+    if (owl && !['dead', 'sleep'].includes(owl.state) && owl.y > 0 && !P.swingHits.has(owl) && overlap(box, owl)) {
+      const o = owl;
+      P.swingHits.add(o);
+      o.hp -= dmg; o.flash = 0.1; addGauge(GAUGE_HIT); freeze = Math.max(freeze, TUNE.hitstop); shake = Math.max(shake, 3); SND.hit();
+      slashSpark(cx(o), cy(o));
+      burst(cx(o), cy(o), 8, '#e8dcc0', 220, 0.4, 2);
+      if (!hitsDown && P.atkDir === 'side') recoil = true;
+      if (hitsDown) pogod = true;
+      if (o.hp <= 0) killOwl();
+      else if (o.phase === 1 && o.hp <= OWL_HP / 2) { o.phase = 2; shake = 10; burst(cx(o), cy(o), 30, '#ffb347', 300, 0.8, 4); snd('roar', cx(o)); }
     }
     if (hitsDown) for (const b of bouncers) {
       if (!P.swingHits.has(b) && overlap(box, b)) { P.swingHits.add(b); b.squash = 0.2; pogod = true; burst(cx(b), b.y, 6, '#f6c', 140, 0.3, 2); }
@@ -802,11 +820,151 @@
     }
   }
 
+  // ───────────── 선택 보스: 종지기 올빼미 ─────────────
+  // 하늘을 나는 보스. 패턴마다 끝나면 낮게 내려와 숨을 고름 → 그때가 공격할 틈.
+  //   급강하(곡선으로 훑고 지나감) / 깃털 부채(조준 탄막) / 종 울리기(바닥 충격파, 뛰어넘기)
+  //   2단계: 모두 빨라지고, 탄막·충격파가 두 번, 화면 위로 사라졌다가 내리꽂기 추가
+  const BELL_X = 20.5 * T, BEAM_Y = 7 * T;
+  function makeOwl(tx, ty) {
+    return { x: BELL_X - 22, y: BEAM_Y - 40, w: 44, h: 40, hp: OWL_HP, state: 'sleep', t: 0, face: -1, flash: 0, last: null, phase: 1,
+      side: 1, path: null, markX: 0, vy: 0 };
+  }
+  function killOwl() {
+    const o = owl;
+    o.state = 'dead'; o.t = 1.6; o.vy = -200; freeze = 0.25; shake = 12; snd('boom', cx(o)); snd('toll', cx(o)); AU.music(null);
+    setTimeout(() => { if (room && room.id === 'belfry') AU.room('belfry', art.themeKey); }, 3500);
+    burst(cx(o), cy(o), 50, '#ffb347', 380, 1, 5);
+    for (let i = 0; i < 24; i++) parts.push({ x: cx(o), y: cy(o), vx: (Math.random() - 0.5) * 300, vy: -Math.random() * 200, life: 1.6, max: 1.6, color: '#e8dcc0', size: 4, g: 200 });
+    dropShards(cx(o), cy(o), 30);
+    S.owlDead = true; setGate(false);
+    if (bell) bell.swing = 1;
+    const e = room.ents.find(x => x.type === '5');
+    if (e) { const key = `${room.id}:${e.x},${e.y}`; if (!S.got[key]) items.push({ type: '5', x: e.x * T + 4, y: e.y * T + 2, w: 16, h: 20, key, t: 0 }); }
+    saveGame();
+  }
+  function owlFly(o, tx, ty, k, dt) {   // 목표 위치로 부드럽게 (k: 따라붙는 빠르기)
+    const a = Math.min(1, dt * k);
+    o.x += (tx - o.w / 2 - o.x) * a; o.y += (ty - o.h / 2 - o.y) * a;
+  }
+  function owlTollWaves(fast) {
+    for (const d of [-1, 1]) waves.push({ x: BELL_X - 14, y: 20 * T - 40, w: 28, h: 40, vx: d * (fast ? 400 : 330), life: 3, color: '#7fe0d0' });
+  }
+  function updateOwl(dt) {
+    const o = owl;
+    if (!o) return;
+    o.flash = Math.max(0, o.flash - dt);
+    const fast = o.phase === 2, floorY = 20 * T, minX = 2 * T + 22, maxX = room.w * T - 2 * T - 22;
+    if (o.state === 'dead') {
+      o.t -= dt; o.vy = Math.min(900, o.vy + GRAV * dt); o.y = Math.min(floorY - o.h, o.y + o.vy * dt);
+      if (Math.random() < 0.4) burst(cx(o), cy(o), 3, '#ffb347', 120, 0.5, 3);
+      if (o.t <= 0) owl = null;
+      return;
+    }
+    o.t -= dt;
+    const px = cx(P);
+    if (o.state !== 'swoop' && o.state !== 'plunge') o.face = Math.sign(px - cx(o)) || o.face;
+    switch (o.state) {
+      case 'sleep':
+        if (P.x > 11 * T) {
+          o.state = 'wake'; o.t = 1.3; setGate(true); shake = 8; snd('gate'); snd('roar', cx(o)); AU.music('owl');
+          if (bell) bell.swing = 0.6;
+          showBanner('종지기 올빼미', '깨진 종을 지키는 탑의 파수꾼', 2.2);
+        }
+        break;
+      case 'wake':
+        owlFly(o, BELL_X, 5.5 * T, 2, dt);
+        if (o.t <= 0) { o.state = 'hover'; o.t = 0.6; }
+        break;
+      case 'hover': {
+        const hx = Math.max(minX, Math.min(maxX, px + o.side * 150));
+        owlFly(o, hx, 7.5 * T + Math.sin(performance.now() / 300) * 10, fast ? 4 : 3, dt);
+        if (o.t <= 0) {
+          const opts = ['swoop', 'feathers', 'toll'].concat(fast ? ['plunge'] : []).filter(k => k !== o.last);
+          const pick = opts[Math.floor(Math.random() * opts.length)];
+          o.last = pick; o.state = 'tele_' + pick; o.t = pick === 'toll' ? (fast ? 0.7 : 0.9) : (fast ? 0.4 : 0.55);
+          o.side = -o.side;
+        }
+        break;
+      }
+      case 'tele_swoop':
+        o.y -= 30 * dt;
+        if (o.t <= 0) {
+          const x0 = cx(o), y0 = cy(o), x1 = Math.max(minX, Math.min(maxX, x0 + 2 * (px - x0)));
+          // 2차 베지어: 가운데에서 플레이어 머리 높이까지 내려옴
+          o.path = { x0, y0, x1, y1: y0, cx: px, cy: ((floorY - 26) - 0.5 * y0) / 0.5, s: 0, dur: fast ? 0.75 : 0.95 };
+          o.state = 'swoop'; o.face = Math.sign(x1 - x0) || 1; snd('swoop', x0);
+        }
+        break;
+      case 'swoop': {
+        const pa = o.path; pa.s = Math.min(1, pa.s + dt / pa.dur);
+        const s = pa.s, u = 1 - s;
+        o.x = u * u * pa.x0 + 2 * u * s * pa.cx + s * s * pa.x1 - o.w / 2;
+        o.y = u * u * pa.y0 + 2 * u * s * pa.cy + s * s * pa.y1 - o.h / 2;
+        if (Math.random() < 0.5) parts.push({ x: cx(o), y: cy(o), vx: 0, vy: 0, life: 0.3, max: 0.3, color: '#e8dcc0', size: 4, g: 0 });
+        if (s >= 1) { o.state = 'recover'; o.t = fast ? 0.6 : 0.9; }
+        break;
+      }
+      case 'tele_feathers':
+        owlFly(o, cx(o), 6.5 * T, 3, dt);
+        if (o.t <= 0) { owlFeathers(o, fast); o.state = fast ? 'feathers2' : 'recover'; o.t = fast ? 0.4 : 0.9; }
+        break;
+      case 'feathers2':
+        if (o.t <= 0) { owlFeathers(o, fast); o.state = 'recover'; o.t = 0.7; }
+        break;
+      case 'tele_toll':
+        owlFly(o, BELL_X, BEAM_Y - 26, 5, dt);
+        if (o.t <= 0) {
+          snd('toll', BELL_X); shake = 8; if (bell) bell.swing = 1;
+          for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; parts.push({ x: BELL_X, y: BEAM_Y + 36, vx: Math.cos(a) * 260, vy: Math.sin(a) * 260, life: 0.5, max: 0.5, color: '#7fe0d0', size: 3, g: 0 }); }
+          owlTollWaves(fast);
+          o.state = fast ? 'toll2' : 'recover'; o.t = fast ? 0.6 : 1.0;
+        }
+        break;
+      case 'toll2':
+        if (o.t <= 0) { snd('toll', BELL_X); shake = 6; if (bell) bell.swing = 1; owlTollWaves(fast); o.state = 'recover'; o.t = 0.8; }
+        break;
+      case 'tele_plunge':   // 화면 위로 사라짐
+        o.y -= 700 * dt;
+        if (o.y < -80) { o.y = -80; o.state = 'aim'; o.t = 0.7; o.markX = px; }
+        break;
+      case 'aim':           // 떨어질 자리를 표시하며 따라오다가 고정
+        if (o.t > 0.25) o.markX += (px - o.markX) * Math.min(1, dt * 8);
+        o.x = Math.max(minX, Math.min(maxX, o.markX)) - o.w / 2;
+        if (o.t <= 0) { o.state = 'plunge'; o.vy = 300; snd('swoop', o.markX); }
+        break;
+      case 'plunge':
+        o.vy = Math.min(1300, o.vy + 4000 * dt); o.y += o.vy * dt;
+        if (o.y >= floorY - o.h) {
+          o.y = floorY - o.h; shake = 10; snd('boom', cx(o));
+          burst(cx(o), floorY, 24, '#e8dcc0', 260, 0.5, 3);
+          for (const d of [-1, 1]) waves.push({ x: cx(o) - 12, y: floorY - 28, w: 24, h: 28, vx: d * 280, life: 0.7, color: '#ffcf7a' });
+          o.state = 'recover'; o.t = 1.0;
+        }
+        break;
+      case 'recover':       // 낮게 내려와 숨 고르기 → 공격할 틈
+        owlFly(o, Math.max(minX, Math.min(maxX, cx(o))), floorY - 3.2 * T, 2.5, dt);
+        if (o.t <= 0) { o.state = 'hover'; o.t = fast ? 0.35 : 0.6; }
+        break;
+    }
+    if (o.state !== 'sleep' && o.state !== 'wake' && o.y > 0 && P.hazardT <= 0 && overlap(P, { x: o.x + 6, y: o.y + 6, w: o.w - 12, h: o.h - 10 })) hurt(1, cx(o));
+  }
+  function owlFeathers(o, fast) {
+    const n = fast ? 7 : 5, sp = fast ? 360 : 300, base = Math.atan2(cy(P) - cy(o), cx(P) - cx(o));
+    for (let i = 0; i < n; i++) {
+      const a = base + (i - (n - 1) / 2) * 0.22;
+      projs.push({ x: cx(o) - 5, y: cy(o) - 5, w: 10, h: 10, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 0, life: 3, color: '#ffcf7a', feather: true });
+    }
+    snd('feather', cx(o));
+  }
+
   // ───────────── 보스: 균사 군주 ─────────────
   function makeBoss(tx, ty) {
     return { x: tx * T - 12, y: (ty + 2) * T - 64, w: 48, h: 64, hp: BOSS_HP, vx: 0, vy: 0, state: 'sleep', t: 0, face: -1, flash: 0, last: null, phase: 1 };
   }
-  function setGate(closed) { for (let y = 17; y <= 19; y++) grid[y][0] = closed ? 'G' : '.'; }
+  function setGate(closed) {
+    const tiles = room.gate || [[0, 17], [0, 18], [0, 19]];
+    for (const [x, y] of tiles) grid[y][x] = closed ? 'G' : '.';
+  }
   function killBoss() {
     boss.state = 'dead'; boss.t = 2.4; freeze = 0.3; shake = 16; snd('boom', cx(boss)); snd('roar', cx(boss)); AU.music(null);
     burst(cx(boss), cy(boss), 60, '#ff8a7a', 420, 1.2, 5);
@@ -1021,6 +1179,8 @@
     updateEnemies(dt);
     updateBoss(dt);
     updateWarden(dt);
+    updateOwl(dt);
+    if (bell) { bell.swing = Math.max(0, bell.swing - dt * 0.5); }
     updateCrumbles(dt);
     updateProjectiles(dt);
     for (const b of bouncers) b.squash = Math.max(0, b.squash - dt);
@@ -1350,6 +1510,77 @@
     ctx.fillRect(w.face > 0 ? x + 40 : x + 12, y + 16, 5, 5);
     ctx.restore();
   }
+  function drawBell(time) {
+    if (!bell) return;
+    const x0 = 14 * T, x1 = 27 * T;
+    ctx.strokeStyle = '#3a2a22'; ctx.lineWidth = 3;
+    for (const x of [x0 + 10, x1 - 10]) { ctx.beginPath(); ctx.moveTo(x, 2 * T); ctx.lineTo(x, BEAM_Y); ctx.stroke(); }
+    ctx.fillStyle = '#4a3428'; ctx.fillRect(x0, BEAM_Y, x1 - x0, 9);
+    ctx.fillStyle = '#6b4c38'; ctx.fillRect(x0, BEAM_Y, x1 - x0, 3);
+    const ang = Math.sin(time * 7) * 0.35 * bell.swing;
+    ctx.save(); ctx.translate(BELL_X, BEAM_Y + 9); ctx.rotate(ang);
+    ctx.fillStyle = '#2a1c14'; ctx.fillRect(-2, 0, 4, 10);
+    const g = ctx.createLinearGradient(-26, 0, 26, 0); g.addColorStop(0, '#6e4a1e'); g.addColorStop(0.45, '#c89448'); g.addColorStop(1, '#5a3a16');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(-12, 10); ctx.quadraticCurveTo(-14, 30, -26, 52); ctx.lineTo(26, 52); ctx.quadraticCurveTo(14, 30, 12, 10); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#3a2610'; ctx.fillRect(-27, 50, 54, 4);
+    ctx.strokeStyle = 'rgba(20,10,4,0.8)'; ctx.lineWidth = 1.5;     // 금
+    ctx.beginPath(); ctx.moveTo(6, 14); ctx.lineTo(2, 26); ctx.lineTo(8, 34); ctx.lineTo(4, 48); ctx.stroke();
+    ctx.restore();
+  }
+  function drawOwl(time) {
+    const o = owl; if (!o) return;
+    if (o.state === 'aim') {   // 떨어질 자리
+      ctx.fillStyle = `rgba(255,207,122,${0.12 + 0.1 * Math.sin(time * 30)})`; ctx.fillRect(o.markX - 22, 2 * T, 44, 18 * T);
+      return;
+    }
+    if (o.y < -o.h) return;
+    const x = cx(o), y = cy(o), f = o.face;
+    const tele = o.state.startsWith('tele') && Math.floor(time * 16) % 2 === 0;
+    const white = o.flash > 0 || tele;
+    const perched = o.state === 'sleep', grounded = o.state === 'dead';
+    ctx.save(); ctx.translate(x, y);
+    if (o.state === 'plunge') ctx.rotate(f * 0.2);
+    if (o.state === 'swoop') ctx.rotate(f * 0.25);
+    const body = white ? '#fff' : (o.phase === 2 ? '#4a5560' : '#3d5a66');
+    // 날개: 날 때는 펼쳐서 퍼덕임, 앉아 있을 땐 접음
+    if (!perched && !grounded) {
+      const flap = o.state === 'swoop' || o.state === 'plunge' ? -0.5 : Math.sin(time * 14) * 0.6;
+      ctx.fillStyle = white ? '#fff' : '#2c4550';
+      for (const d of [-1, 1]) {
+        ctx.save(); ctx.scale(d, 1); ctx.rotate(-flap);
+        ctx.beginPath(); ctx.moveTo(8, -6); ctx.quadraticCurveTo(40, -26, 50, -2); ctx.quadraticCurveTo(36, 2, 30, 8); ctx.quadraticCurveTo(22, 4, 10, 8); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = white ? '#fff' : '#1e323a';
+        for (let i = 0; i < 3; i++) ctx.fillRect(26 + i * 7, -4 + i * 2, 3, 9);
+        ctx.fillStyle = white ? '#fff' : '#2c4550';
+        ctx.restore();
+      }
+    }
+    ctx.fillStyle = body;
+    ctx.beginPath(); ctx.ellipse(0, 2, 20, 21, 0, 0, 7); ctx.fill();
+    // 귀깃
+    ctx.beginPath(); ctx.moveTo(-14, -14); ctx.lineTo(-18, -27); ctx.lineTo(-6, -17); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(14, -14); ctx.lineTo(18, -27); ctx.lineTo(6, -17); ctx.fill();
+    // 배 깃털 무늬
+    ctx.fillStyle = white ? '#fff' : '#c9b48a';
+    ctx.beginPath(); ctx.ellipse(0, 9, 12, 11, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = white ? '#ddd' : '#7a6a4a'; ctx.lineWidth = 1.5;
+    for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-6, 4 + i * 5); ctx.lineTo(0, 7 + i * 5); ctx.lineTo(6, 4 + i * 5); ctx.stroke(); }
+    // 얼굴 원반 + 큰 눈
+    ctx.fillStyle = white ? '#fff' : '#e8dcc0';
+    for (const d of [-1, 1]) { ctx.beginPath(); ctx.arc(d * 8 + f * 2, -7, 9, 0, 7); ctx.fill(); }
+    const eye = o.phase === 2 ? '#ff6a3a' : '#ffb347';
+    for (const d of [-1, 1]) {
+      const ex = d * 8 + f * 3;
+      if (perched || grounded) { ctx.strokeStyle = '#2a2a2a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ex - 4, -7); ctx.lineTo(ex + 4, -7); ctx.stroke(); }
+      else { ctx.fillStyle = eye; ctx.beginPath(); ctx.arc(ex, -7, 5, 0, 7); ctx.fill(); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(ex + f * 1.5, -7, 2.2, 0, 7); ctx.fill(); }
+    }
+    ctx.fillStyle = '#d9a441';   // 부리
+    ctx.beginPath(); ctx.moveTo(f * 3 - 3, -3); ctx.lineTo(f * 3 + 3, -3); ctx.lineTo(f * 3, 4); ctx.fill();
+    ctx.fillStyle = '#d9a441';   // 발
+    for (const d of [-1, 1]) ctx.fillRect(d * 7 - 2, 20, 4, 5);
+    ctx.restore();
+  }
   function drawWorld(time) {
     window.ART.drawBackground(ctx, room.id, cam, time, VW, VH);
     ctx.save();
@@ -1357,6 +1588,7 @@
     const sx = sk > 0 ? (Math.random() - 0.5) * sk : 0, sy = sk > 0 ? (Math.random() - 0.5) * sk : 0;
     ctx.translate(Math.round(-cam.x + sx), Math.round(-cam.y + sy));
     drawTiles();
+    drawBell(time);
     // 안내문
     ctx.font = `14px ${FONT}`; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,0.45)';
     for (const t of room.texts) ctx.fillText(t.str, t.x * T, t.y * T + 16);
@@ -1395,12 +1627,14 @@
     for (const e of enemies) shadow(cx(e), e.y + e.h, e.w * 0.5);
     if (boss && boss.state !== 'sleep') shadow(cx(boss), boss.y + boss.h, 26);
     if (warden && warden.state !== 'under') shadow(cx(warden), warden.y + warden.h, 30);
+    if (owl && owl.y > 0 && owl.state !== 'sleep') shadow(cx(owl), owl.y + owl.h, 22);
     ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 6;
     for (const e of enemies) drawEnemy(e, time);
     ctx.shadowBlur = 0;
     ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 10;
     drawBoss(time);
     drawWarden(time);
+    drawOwl(time);
     ctx.shadowBlur = 0;
     for (const q of projs) {
       if (q.rock) {
@@ -1411,6 +1645,12 @@
         }
         ctx.fillStyle = q.color; ctx.beginPath(); ctx.moveTo(q.x + 4, q.y); ctx.lineTo(q.x + q.w, q.y + 5); ctx.lineTo(q.x + q.w - 3, q.y + q.h); ctx.lineTo(q.x, q.y + q.h - 4); ctx.fill();
         continue;
+      }
+      if (q.feather) {
+        ctx.save(); ctx.translate(q.x + q.w / 2, q.y + q.h / 2); ctx.rotate(Math.atan2(q.vy, q.vx));
+        ctx.fillStyle = q.color; ctx.beginPath(); ctx.ellipse(0, 0, 11, 3.5, 0, 0, 7); ctx.fill();
+        ctx.strokeStyle = '#8a5a20'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(10, 0); ctx.stroke();
+        ctx.restore(); continue;
       }
       ctx.fillStyle = q.color; ctx.beginPath(); ctx.arc(q.x + q.w / 2, q.y + q.h / 2, q.w / 2, 0, 7); ctx.fill();
     }
@@ -1433,6 +1673,8 @@
     if (S.lost && S.lost.room === room.id) L.push({ x: S.lost.x + 8, y: S.lost.y + 14, r: 130, i: 0.85, c: '#9fd8ff' });
     if (boss) L.push({ x: cx(boss), y: boss.y + 30, r: 170, i: 0.55, c: '#ff8a7a' });
     if (warden && warden.state !== 'under') L.push({ x: cx(warden), y: warden.y + 16, r: 150, i: 0.5, c: '#c9a5ff' });
+    if (owl && owl.y > -owl.h) L.push({ x: cx(owl), y: owl.y + 14, r: 150, i: 0.55, c: owl.phase === 2 ? '#ff8a5a' : '#ffcf7a' });
+    if (bell) L.push({ x: BELL_X, y: BEAM_Y + 40, r: 120 + 60 * bell.swing, i: 0.45 + 0.4 * bell.swing, c: '#ffd59a' });
     window.ART.lighting(ctx, art, L, cam, VW, VH);
     window.ART.post(ctx, art, VW, VH);
     if (nb) {
@@ -1678,9 +1920,9 @@
       warn.map(w => `<div class="twarn">⚠ ${w}</div>`).join('');
   }
   const TRACK_NAMES = { title: '타이틀', forest: '숲', fungus: '버섯 동굴', dusk: '황혼 협곡', stone: '돌 굴뚝', grove: '이끼 정원',
-    royal: '왕궁', mine: '광산', crystal: '수정 동굴', boss: '보스전', warden: '수호자전', ending: '엔딩' };
+    royal: '왕궁', mine: '광산', crystal: '수정 동굴', boss: '보스전', warden: '수호자전', owl: '종탑전', ending: '엔딩' };
   const SFX_TEST = [['jump', '점프'], ['djump', '이단 점프'], ['land', '착지'], ['step', '발소리'], ['swing', '공격'], ['hit', '타격'], ['clink', '막힘'],
-    ['dash', '대시'], ['pogo', '튕기기'], ['hurt', '피격'], ['heal', '회복'], ['shard', '조각'], ['boom', '폭발'], ['roar', '포효'], ['item', '아이템'], ['ability', '능력']];
+    ['dash', '대시'], ['pogo', '튕기기'], ['hurt', '피격'], ['heal', '회복'], ['shard', '조각'], ['boom', '폭발'], ['roar', '포효'], ['toll', '종소리'], ['feather', '깃털'], ['item', '아이템'], ['ability', '능력']];
   let previewing = false;
   // 미리 듣기 뒤 지금 상황에 맞는 곡으로 되돌리기
   function restoreMusic() {
@@ -1689,6 +1931,7 @@
     else if (mode === 'ending') AU.music('ending');
     else if (boss && !['sleep', 'dead'].includes(boss.state)) AU.music('boss');
     else if (warden && !['sleep', 'dead'].includes(warden.state)) AU.music('warden');
+    else if (owl && !['sleep', 'dead'].includes(owl.state)) AU.music('owl');
     else if (room) AU.room(room.id, art.themeKey);
   }
   function toggleTune(force) {
@@ -1721,7 +1964,7 @@
     P, held, pressed, lastSafe,
     get S() { return S; }, get mode() { return mode; }, set mode(v) { mode = v; },
     get room() { return room; }, get grid() { return grid; }, get enemies() { return enemies; },
-    get boss() { return boss; }, get warden() { return warden; }, get items() { return items; },
+    get boss() { return boss; }, get warden() { return warden; }, get owl() { return owl; }, get items() { return items; },
     set manual(v) { manual = v; },
     newGame, loadRoom, saveGame, resetPlayer,
     clearEnemies() { enemies = []; },
