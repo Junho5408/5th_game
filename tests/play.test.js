@@ -291,6 +291,178 @@ function check(name, ok, info = '') {
   });
   check('공격 선입력이 쿨다운 끝에 발동', buf.swungAgain, JSON.stringify(buf));
 
+  // ═════════ 새 지역: 울림 광맥 ═════════
+  // 15. 이끼 정원 오른쪽 → 광산 입구 → 무너진 갱도
+  const mineIn = await page.evaluate(() => {
+    const g = window.__game;
+    H.setup('grotto', 34, 19, { dash: true, claw: true });
+    H.hold('right'); H.run(120); H.reset(); H.run(10);
+    const r1 = g.room.id;
+    g.loadRoom('mine1', { x: 43, y: 19 }); g.clearEnemies();
+    H.hold('right'); H.run(80); H.reset(); H.run(10);
+    return { r1, r2: g.room.id, onGround: g.P.onGround };
+  });
+  check('이끼 정원 → 광산 입구 → 무너진 갱도', mineIn.r1 === 'mine1' && mineIn.r2 === 'mine2' && mineIn.onGround, JSON.stringify(mineIn));
+
+  // 16. 무너진 갱도: 바닥에서 지그재그 발판으로 입구 턱까지 올라갈 수 있음 (4칸 간격)
+  const mineClimb = await page.evaluate(() => {
+    const g = window.__game;
+    const steps = [[23, 41, 38], [23, 37, 34], [18, 33, 30], [13, 29, 26], [18, 25, 22], [23, 21, 18], [18, 17, 14], [13, 13, 10]];
+    const out = [];
+    for (const [tx, ty, want] of steps) {
+      H.setup('mine2', tx, ty);
+      // 다음 발판 쪽으로 살짝 이동하며 점프
+      const tgt = { 38: 23, 34: 18, 30: 13, 26: 18, 22: 23, 18: 18, 14: 13, 10: 8 }[want];
+      H.hold('jump');
+      let landed = null;
+      for (let i = 0; i < 90; i++) {
+        const s = H.state();
+        H.hold('right', s.tx < tgt && i > 8); H.hold('left', s.tx > tgt && i > 8);
+        H.run(1);
+        if (i > 10 && g.P.onGround) { landed = H.state().ty + 1; break; }
+      }
+      H.reset();
+      out.push(landed === want);
+    }
+    return out;
+  });
+  check('갱도 발판을 바닥부터 입구까지 모두 올라갈 수 있음', mineClimb.every(Boolean), JSON.stringify(mineClimb));
+
+  // 17. 무너지는 발판: 밟고 서 있으면 무너지고, 잠시 뒤 다시 생김
+  const crumble = await page.evaluate(() => {
+    const g = window.__game;
+    H.setup('mine2', 25, 21);           // 일반 발판(안전 지점)에서 시작
+    g.P.x = 29 * 24 + 4;                 // 무너지는 발판 위로 옮김
+    H.run(5);
+    const before = g.grid[22][29];
+    H.run(40);
+    const fell = g.grid[22][29] === '.' || g.grid[22][30] === '.';
+    H.run(260);
+    return { before, fell, back: g.grid[22][29] === '~' };
+  });
+  check('무너지는 발판: 밟으면 무너지고 다시 생김', crumble.before === '~' && crumble.fell && crumble.back, JSON.stringify(crumble));
+
+  // 18. 무너지는 발판 길로 문양 4 얻기
+  const sig4 = await page.evaluate(() => {
+    const g = window.__game;
+    H.setup('mine2', 25, 21, { dash: true, claw: true });
+    for (let i = 0; i < 400 && !g.S.owned.includes('4'); i++) {
+      H.hold('right', g.P.x < 37 * 24);
+      if (g.P.onGround) {
+        const fx = Math.floor((g.P.x + 16 + 6) / 24), fy = Math.floor((g.P.y + 31) / 24);
+        const t = g.grid[fy] && g.grid[fy][fx];
+        if (t === '.' || t === '~' && g.P.x % 24 > 10) { g.press('jump'); }
+      }
+      H.run(1); g.release('jump');
+      if (!g.P.onGround) H.hold('jump');
+    }
+    H.reset();
+    return { owned: g.S.owned.includes('4'), hp: g.P.hp };
+  });
+  check('무너지는 발판을 건너 문양 4 획득', sig4.owned, JSON.stringify(sig4));
+
+  // 19. 방패 딱정벌레: 정면 베기는 막히고, 뒤에서는 맞음
+  const beetle = await page.evaluate(() => {
+    const g = window.__game;
+    const strike = (fromSide) => {
+      H.setup('mine1', 20, 19, { noEnemies: true });
+      g.clearEnemies();
+      const e = { type: 'K', w: 28, h: 20, hp: 4, drop: 6, vx: 0, vy: 0, dir: -1, t: 0, flash: 0, kx: 0, kT: 0, st: 'idle' };
+      e.x = g.P.x + fromSide * 30 - (fromSide < 0 ? 28 : 0) + (fromSide > 0 ? 16 : 0); e.y = 20 * 24 - 20;
+      e.hx = e.x; e.hy = e.y;
+      g.enemies.push(e);
+      g.P.face = fromSide; g.P.inv = 5;
+      H.tap('attack');
+      return e.hp;
+    };
+    // 벌레가 왼쪽(-1)을 봄: 플레이어가 벌레 왼쪽(정면)에서 오른쪽으로 베기 → 막힘
+    const front = strike(1);
+    // 플레이어가 벌레 오른쪽(등 뒤)에서 왼쪽으로 베기 → 맞음
+    const back = strike(-1);
+    return { front, back };
+  });
+  check('방패 딱정벌레: 정면은 막고 등 뒤는 맞음', beetle.front === 4 && beetle.back < 4, JSON.stringify(beetle));
+
+  // 20. 천장 거미: 아래로 지나가면 떨어짐 / 뜀벼룩: 플레이어 쪽으로 뜀
+  const critters = await page.evaluate(() => {
+    const g = window.__game;
+    H.setup('mine1', 22, 19, { noEnemies: false });
+    g.P.inv = 99;
+    const spider = g.enemies.find(e => e.type === 'L' && e.hx < 26 * 24 + 5);
+    const hy = spider.y;
+    H.hold('right'); H.run(40); H.reset(); H.run(40);
+    const dropped = spider.y > hy + 100;
+    H.setup('mine1', 12, 19, { noEnemies: false });
+    g.P.inv = 99;
+    const flea = g.enemies.find(e => e.type === 'Y');
+    const fx0 = flea.x;
+    let maxUp = 0;
+    for (let i = 0; i < 120; i++) { H.run(1); maxUp = Math.max(maxUp, 20 * 24 - (flea.y + flea.h)); }
+    return { dropped, jumped: maxUp > 40, towardPlayer: flea.x < fx0 };
+  });
+  check('천장 거미가 아래로 떨어짐', critters.dropped, JSON.stringify(critters));
+  check('뜀벼룩이 플레이어 쪽으로 뜀', critters.jumped && critters.towardPlayer, JSON.stringify(critters));
+
+  // 21. 중간 보스 광맥 수호자: 무적으로 계속 때려서 처치 → 이단 점프 획득
+  const wardenRun = await page.evaluate(() => {
+    const g = window.__game;
+    H.setup('mine4', 3, 19, { dash: true, claw: true });
+    H.hold('right'); H.run(100); H.reset();
+    const w = () => g.warden;
+    const gate = g.grid[18][0];
+    const seen = new Set();
+    let djump = false;
+    for (let i = 0; i < 8000; i++) {
+      g.P.inv = 1; g.P.hp = 5;
+      const ww = w();
+      if (ww) {
+        seen.add(ww.state);
+        const dx = (ww.x + 28) - (g.P.x + 8);
+        H.hold('right', dx > 46); H.hold('left', dx < -46);
+        if (Math.abs(dx) < 70 && g.P.atkCd <= 0) { g.P.face = Math.sign(dx) || 1; g.press('attack'); }
+      } else {
+        const it = g.items.find(x => x.type === 'U');
+        if (it) { const dx = it.x - g.P.x; H.hold('right', dx > 4); H.hold('left', dx < -4); }
+        if (g.S.djump) { djump = true; break; }
+      }
+      H.run(1); g.release('attack');
+    }
+    H.reset();
+    return { gate, states: [...seen].sort(), dead: g.S.wardenDead, djump, gateAfter: g.grid[18][0] };
+  });
+  check('수호자가 깨어나고 문이 닫힘', wardenRun.gate === 'G', JSON.stringify(wardenRun));
+  check('수호자 패턴 3종(구르기·파고들기·낙석) 모두 나옴', ['roll', 'under', 'tele_rocks'].every(k => wardenRun.states.includes(k)), JSON.stringify(wardenRun.states));
+  check('수호자 처치 → 포자 날개(이단 점프) 획득, 문 열림', wardenRun.dead && wardenRun.djump && wardenRun.gateAfter === '.', JSON.stringify(wardenRun));
+
+  // 22. 이단 점프: 숲 입구 높은 발판의 생명 그릇 — 없으면 못 닿고, 있으면 닿음
+  async function startHeart(djump) {
+    return page.evaluate((djump) => {
+      const g = window.__game;
+      H.setup('start', 19, 12, { djump, dash: true, claw: true });
+      g.S.maxHp = 5;
+      H.hold('jump'); H.run(16); g.release('jump'); H.run(2); g.press('jump'); H.run(70); H.reset(); H.run(30);
+      return { maxHp: g.S.maxHp, ty: H.state().ty };
+    }, djump);
+  }
+  const noDj = await startHeart(false), withDj = await startHeart(true);
+  check('이단 점프 없이 높은 발판 생명 그릇 못 얻음', noDj.maxHp === 5, JSON.stringify(noDj));
+  check('이단 점프로 높은 발판 생명 그릇 획득', withDj.maxHp === 6, JSON.stringify(withDj));
+
+  // 23. 수정 동굴 결정 더미: 이단 점프로만
+  async function cache(djump) {
+    return page.evaluate((djump) => {
+      const g = window.__game;
+      H.setup('mine3', 20, 13, { djump });
+      const s0 = g.S.shards;
+      H.hold('jump'); H.hold('right'); H.run(16); g.release('jump'); H.run(2); g.press('jump');
+      for (let i = 0; i < 80; i++) { H.run(1); if (g.P.x > 26 * 24) H.hold('right', false); }
+      H.reset(); H.run(30);
+      return g.S.shards - s0;
+    }, djump);
+  }
+  const c0 = await cache(false), c1 = await cache(true);
+  check('결정 더미는 이단 점프로만 (+60)', c0 === 0 && c1 === 60, JSON.stringify({ c0, c1 }));
+
   // 스크린샷 몇 장
   await page.evaluate(() => { H.setup('chasm', 20, 19, { dash: true }); window.__game.loadRoom('chasm', { x: 27, y: 19 }); H.run(10); window.__game.manual = false; window.__game.mode = 'play'; });
   await page.waitForTimeout(400);
