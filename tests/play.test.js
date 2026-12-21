@@ -463,6 +463,26 @@ function check(name, ok, info = '') {
   const c0 = await cache(false), c1 = await cache(true);
   check('결정 더미는 이단 점프로만 (+60)', c0 === 0 && c1 === 60, JSON.stringify({ c0, c1 }));
 
+  // 소리: 오디오 켜기 → 방마다 곡이 바뀌고, 효과음 호출이 오류 없이 돈다
+  const au = await page.evaluate(() => {
+    const g = window.__game, A = g.AU;
+    A.init();
+    const out = { ready: A.ready };
+    H.setup('start', 10, 19); out.start = A.current;
+    H.setup('mine3', 20, 13); out.mine3 = A.current;
+    H.setup('shaft', 11, 50); out.shaft = A.current;
+    for (const n of ['jump', 'djump', 'walljump', 'land', 'step', 'swing', 'hit', 'clink', 'dash', 'pogo', 'hurt', 'die', 'heal', 'shard', 'item', 'ability', 'boom', 'roar', 'gate', 'crumble', 'breakwall', 'spit', 'pop', 'rock', 'rest', 'tick', 'select', 'deny', 'map']) A.sfx(n, 0.3, 0.8);
+    out.tracks = Object.keys(A.TRACKS).length;
+    return out;
+  });
+  check('음악: 지역마다 다른 곡', au.ready && au.start === 'forest' && au.mine3 === 'crystal' && au.shaft === 'stone' && au.tracks >= 12, JSON.stringify(au));
+  const auBoss = await page.evaluate(() => {
+    const g = window.__game; H.setup('throne', 6, 19, { noEnemies: false }); g.S.bossDead = false; g.loadRoom('throne', { x: 6, y: 19 });
+    const before = g.AU.current; H.hold('right'); H.run(60); H.reset();
+    return { before, after: g.AU.current };
+  });
+  check('보스가 깨어나면 전투 음악', auBoss.before === 'royal' && auBoss.after === 'boss', JSON.stringify(auBoss));
+
   // 스크린샷 몇 장
   await page.evaluate(() => { H.setup('chasm', 20, 19, { dash: true }); window.__game.loadRoom('chasm', { x: 27, y: 19 }); H.run(10); window.__game.manual = false; window.__game.mode = 'play'; });
   await page.waitForTimeout(400);

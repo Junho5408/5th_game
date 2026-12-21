@@ -104,38 +104,19 @@
     b.addEventListener('lostpointercapture', up);
   });
 
-  // ───────────── 소리 ─────────────
-  let AC = null;
-  function audioInit() {
-    if (AC) return;
-    try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; }
-  }
-  function sfx(f0, f1, dur, type = 'square', vol = 0.05) {
-    if (!AC) return;
-    try {
-      const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
-      o.type = type;
-      o.frequency.setValueAtTime(f0, t);
-      o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
-      g.gain.setValueAtTime(vol, t);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(g).connect(AC.destination);
-      o.start(t); o.stop(t + dur + 0.02);
-    } catch (e) { /* 소리는 없어도 됨 */ }
-  }
+  // ───────────── 소리 (audio.js) ─────────────
+  const AU = window.AUDIO;
+  const audioInit = () => AU.init();
+  addEventListener('pointerdown', audioInit);
+  // 화면 가로 위치 → 좌우 소리 위치
+  const panX = x => (x == null || !room) ? 0 : Math.max(-0.8, Math.min(0.8, (x - cam.x - VW / 2) / (VW / 2) * 0.8));
+  const snd = (name, x, k) => AU.sfx(name, panX(x), k);
   const SND = {
-    jump: () => sfx(300, 520, 0.08, 'square', 0.03),
-    swing: () => sfx(900, 300, 0.07, 'sawtooth', 0.025),
-    hit: () => sfx(220, 90, 0.1, 'square', 0.06),
-    hurt: () => sfx(160, 50, 0.3, 'sawtooth', 0.08),
-    dash: () => sfx(700, 200, 0.12, 'triangle', 0.05),
-    pick: () => sfx(700, 1400, 0.12, 'triangle', 0.05),
-    shard: () => sfx(1200, 1600, 0.05, 'sine', 0.03),
-    heal: () => sfx(400, 900, 0.3, 'sine', 0.06),
-    boom: () => sfx(120, 30, 0.5, 'sawtooth', 0.09),
-    clink: () => sfx(1800, 1200, 0.08, 'square', 0.04),
-    item: () => { sfx(523, 523, 0.15, 'triangle', 0.06); setTimeout(() => sfx(784, 784, 0.25, 'triangle', 0.06), 140); },
+    jump: () => snd('jump', cx(P)), swing: () => snd('swing', cx(P)), hit: () => snd('hit', cx(P) + P.face * 30),
+    hurt: () => snd('hurt', cx(P)), dash: () => snd('dash', cx(P)), pick: () => snd('select'), shard: () => snd('shard', cx(P)),
+    heal: () => snd('heal'), boom: () => snd('boom', cx(P)), clink: () => snd('clink', cx(P) + P.face * 30), item: () => snd('item'),
   };
+  AU.music('title');
 
   // ───────────── 저장 ─────────────
   const SAVE_KEY = 'sporewood-save-v1';
@@ -288,6 +269,7 @@
       if (grid[y][x] === 'X' && S.got[`${id}:X:${x},${y}`]) grid[y][x] = '.';
     }
     art = window.ART.buildRoom(room, grid);
+    AU.room(id, art.themeKey);
     items = []; projs = []; waves = []; parts = []; shardDrops = []; benches = []; bouncers = []; boss = null; warden = null; xHp = {}; crumbles = {};
     spawnEnemies();
     for (const e of room.ents) {
@@ -347,7 +329,7 @@
     P.hazardT = 0.55; P.hazardMoved = false; P.vx = 0; P.vy = 0;
   }
   function die() {
-    P.dead = true; P.hp = 0; deathT = 1.5; S.deaths++;
+    P.dead = true; P.hp = 0; deathT = 1.5; S.deaths++; snd('die'); AU.duck(true);
     const at = P.hazardT > 0 ? lastSafe : P;
     if (S.shards > 0) S.lost = { room: room.id, x: at.x, y: at.y, amount: S.shards };
     S.shards = 0;
@@ -355,6 +337,7 @@
     saveGame();
   }
   function respawnAtBench() {
+    AU.duck(false);
     resetPlayer();
     loadRoom(S.bench.room, { x: S.bench.x, y: S.bench.y });
   }
@@ -373,7 +356,7 @@
     return '=~'.includes(tileAt(l, fy)) || '=~'.includes(tileAt(r, fy));
   }
   const nailDamage = () => 1 + S.nail + (has('3') ? 1 : 0);
-  function pogo() { P.vy = -TUNE.pogo; P.airDash = true; P.airJumps = 1; P.jumping = true; P.dashT = 0; P.sx = 0.8; P.sy = 1.2; }
+  function pogo() { snd('pogo', cx(P)); P.vy = -TUNE.pogo; P.airDash = true; P.airJumps = 1; P.jumping = true; P.dashT = 0; P.sx = 0.8; P.sy = 1.2; }
   function swingBox() {
     const r = NAIL;
     if (P.atkDir === 'up') return { x: P.x - 12, y: P.y - r, w: P.w + 24, h: r };
@@ -388,7 +371,7 @@
     for (const tx of [Math.floor(P.x / T), Math.floor((P.x + P.w - 0.01) / T)]) {
       if (tileAt(tx, fy) !== '~') continue;
       const k = tx + ',' + fy;
-      if (!crumbles[k]) { crumbles[k] = { x: tx, y: fy, t: 0.45, back: 0 }; SND.hit(); }
+      if (!crumbles[k]) { crumbles[k] = { x: tx, y: fy, t: 0.45, back: 0 }; snd('crumble', tx * T); }
     }
   }
   function updateCrumbles(dt) {
@@ -501,13 +484,13 @@
       } else if (S.claw && (p.wall || p.wallCoyote > 0)) {
         const w = p.wall || p.lastWall;
         p.vx = -w * WJ_X; p.vy = -WJ_Y; p.wjLock = WJ_LOCK; p.face = -w;
-        p.jumping = true; p.jumpBuf = 0; p.wallCoyote = 0; p.wall = 0; p.lastCling = 0; SND.jump();
+        p.jumping = true; p.jumpBuf = 0; p.wallCoyote = 0; p.wall = 0; p.lastCling = 0; snd('walljump', cx(p));
         p.sx = 0.8; p.sy = 1.2;
         burst(w > 0 ? p.x + p.w : p.x, cy(p), 6, '#cfe', 120, 0.3, 2);
       } else if (S.djump && p.airJumps > 0 && p.dashT <= 0) {
         // 이단 점프: 포자를 터뜨려 한 번 더 뛰어오름
         p.airJumps--; p.vy = -pJump() * 0.85; p.jumping = true; p.jumpBuf = 0;
-        p.sx = 0.8; p.sy = 1.25; SND.dash();
+        p.sx = 0.8; p.sy = 1.25; snd('djump', cx(p));
         for (let i = 0; i < 12; i++) { const a = Math.PI / 2 + (Math.random() - 0.5) * 2; parts.push({ x: cx(p), y: p.y + p.h, vx: Math.cos(a) * 140, vy: Math.sin(a) * 140, life: 0.35, max: 0.35, color: '#a5f0ff', size: 3, g: 0 }); }
       }
     }
@@ -530,10 +513,13 @@
       if (!was) {
         const k = Math.min(1, fallSpeed / 900);
         if (k > 0.3) { p.sx = 1 + 0.35 * k; p.sy = 1 - 0.3 * k; }
+        if (k > 0.15) snd('land', cx(p), Math.min(1, k * 1.3));
         burst(cx(p), p.y + p.h, 3 + Math.round(8 * k), '#8a9', 60 + 120 * k, 0.3, 2, 0);
       }
       if (Math.abs(p.vx) > TUNE.run * 0.8) {
         p.dustT -= dt;
+        p.stepT = (p.stepT || 0) - dt;
+        if (p.stepT <= 0) { p.stepT = 0.27; snd('step', cx(p)); }
         if (p.dustT <= 0) { p.dustT = 0.11; parts.push({ x: cx(p) - Math.sign(p.vx) * 6, y: p.y + p.h - 2, vx: -p.vx * 0.15, vy: -30, life: 0.3, max: 0.3, color: '#8a9', size: 3, g: 0 }); }
       }
       updateSafe();
@@ -589,7 +575,7 @@
       if (hitsDown) pogod = true;
     }
     if (hitsDown) for (const b of bouncers) {
-      if (!P.swingHits.has(b) && overlap(box, b)) { P.swingHits.add(b); b.squash = 0.2; pogod = true; SND.jump(); burst(cx(b), b.y, 6, '#f6c', 140, 0.3, 2); }
+      if (!P.swingHits.has(b) && overlap(box, b)) { P.swingHits.add(b); b.squash = 0.2; pogod = true; burst(cx(b), b.y, 6, '#f6c', 140, 0.3, 2); }
     }
     // 부서지는 벽
     const l = Math.floor(box.x / T), r = Math.floor((box.x + box.w - 1) / T);
@@ -621,11 +607,12 @@
       grid[y][tx] = '.'; S.got[`${room.id}:X:${tx},${y}`] = true;
       burst(tx * T + T / 2, y * T + T / 2, 14, '#b9a', 260, 0.7, 4);
     }
-    SND.boom(); shake = 8; saveGame();
+    snd('breakwall', tx * T); shake = 8; saveGame();
   }
   function killEnemy(e) {
     e.dead = true;
     burst(cx(e), cy(e), 18, '#e8d9b5', 260, 0.6, 3);
+    snd('pop', cx(e));
     dropShards(cx(e), cy(e), e.drop);
   }
   function dropShards(x, y, n) {
@@ -671,7 +658,7 @@
           let vx = dx / tt; vx = Math.max(-340, Math.min(340, vx));
           const vy = (dy - 0.5 * g * tt * tt) / tt;
           projs.push({ x: cx(e) - 5, y: e.y - 4, w: 10, h: 10, vx, vy: Math.max(-700, vy), g, life: 4, color: '#c8f06a' });
-          burst(cx(e), e.y, 5, '#c8f06a', 100, 0.3, 2);
+          burst(cx(e), e.y, 5, '#c8f06a', 100, 0.3, 2); snd('spit', cx(e));
         }
       } else if (e.type === 'K') {
         // 방패 딱정벌레: 순찰하다가 정면에 플레이어가 보이면 돌진
@@ -719,7 +706,7 @@
     for (const q of projs) {
       if (q.delay > 0) { q.delay -= dt; continue; }
       q.life -= dt; q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt;
-      if (solidAt(Math.floor((q.x + q.w / 2) / T), Math.floor((q.y + q.h / 2) / T))) { q.life = 0; burst(q.x + 5, q.y + 5, 5, q.color, 100, 0.3, 2); }
+      if (solidAt(Math.floor((q.x + q.w / 2) / T), Math.floor((q.y + q.h / 2) / T))) { q.life = 0; burst(q.x + 5, q.y + 5, 5, q.color, 100, 0.3, 2); if (q.rock) snd('rock', q.x); }
       if (q.life > 0 && overlap(q, P)) { hurt(1, q.x + q.w / 2); q.life = 0; }
     }
     projs = projs.filter(q => q.life > 0 && q.y < room.h * T + 50);
@@ -740,7 +727,8 @@
   }
   function killWarden() {
     const w = warden;
-    w.state = 'dead'; w.t = 1.2; freeze = 0.25; shake = 12; SND.boom();
+    w.state = 'dead'; w.t = 1.2; freeze = 0.25; shake = 12; snd('boom', cx(w)); snd('roar', cx(w)); AU.music(null);
+    setTimeout(() => { if (room && room.id === 'mine4') AU.room('mine4', art.themeKey); }, 3500);
     burst(cx(w), cy(w), 50, '#c9a5ff', 380, 1, 5);
     dropShards(cx(w), cy(w), 28);
     S.wardenDead = true; setGate(false);
@@ -764,7 +752,7 @@
     w.t -= dt;
     switch (w.state) {
       case 'sleep':
-        if (P.x > 7 * T) { w.state = 'wake'; w.t = 1; setGate(true); shake = 8; SND.boom(); showBanner('광맥 수호자', '갑옷을 두른 굴착 벌레', 2.2); }
+        if (P.x > 7 * T) { w.state = 'wake'; w.t = 1; setGate(true); shake = 8; snd('gate'); snd('roar', cx(w)); AU.music('warden'); showBanner('광맥 수호자', '갑옷을 두른 굴착 벌레', 2.2); }
         break;
       case 'wake': if (w.t <= 0) { w.state = 'idle'; w.t = 0.4; } break;
       case 'idle':
@@ -820,7 +808,7 @@
   }
   function setGate(closed) { for (let y = 17; y <= 19; y++) grid[y][0] = closed ? 'G' : '.'; }
   function killBoss() {
-    boss.state = 'dead'; boss.t = 2.4; freeze = 0.3; shake = 16; SND.boom();
+    boss.state = 'dead'; boss.t = 2.4; freeze = 0.3; shake = 16; snd('boom', cx(boss)); snd('roar', cx(boss)); AU.music(null);
     burst(cx(boss), cy(boss), 60, '#ff8a7a', 420, 1.2, 5);
     dropShards(cx(boss), cy(boss), 40);
     S.bossDead = true; setGate(false); saveGame();
@@ -833,14 +821,14 @@
     if (b.state === 'dead') {
       b.t -= dt;
       if (Math.random() < 0.4) burst(cx(b) + (Math.random() - 0.5) * 40, cy(b) + (Math.random() - 0.5) * 50, 3, '#ff8a7a', 120, 0.5, 3);
-      if (b.t <= 0) { boss = null; mode = 'ending'; endT = 0; }
+      if (b.t <= 0) { boss = null; mode = 'ending'; endT = 0; AU.music('ending'); }
       return;
     }
     const toP = Math.sign(cx(P) - cx(b)) || 1;
     b.t -= dt;
     switch (b.state) {
       case 'sleep':
-        if (P.x > 7 * T) { b.state = 'wake'; b.t = 1.2; setGate(true); shake = 10; SND.boom(); showBanner('균사 군주', '숲의 오래된 주인', 2.2); }
+        if (P.x > 7 * T) { b.state = 'wake'; b.t = 1.2; setGate(true); shake = 10; snd('gate'); snd('roar', cx(b)); AU.music('boss'); showBanner('균사 군주', '숲의 오래된 주인', 2.2); }
         break;
       case 'wake': if (b.t <= 0) { b.state = 'idle'; b.t = 0.5; } break;
       case 'idle':
@@ -901,7 +889,7 @@
     for (const it of items) {
       it.t += dt;
       if (!overlap(P, it)) continue;
-      it.taken = true; S.got[it.key] = true; SND.item(); freeze = 0.15;
+      it.taken = true; S.got[it.key] = true; snd('DWU'.includes(it.type) ? 'ability' : 'item'); freeze = 0.15;
       burst(cx(it), cy(it), 30, '#fff3b0', 300, 0.8, 3);
       if (it.type === 'D') { S.dash = true; showPopup(...ITEM_INFO.D); }
       else if (it.type === 'W') { S.claw = true; showPopup(...ITEM_INFO.W); }
@@ -941,7 +929,7 @@
     P.hp = S.maxHp; P.vx = 0;
     S.bench = { room: room.id, x: b.tx, y: b.ty };
     spawnEnemies();
-    saveGame(); SND.heal();
+    saveGame(); snd('rest');
     mode = 'bench'; menuIdx = 0;
   }
   function benchMenu() {
@@ -1049,11 +1037,12 @@
       if (consume('tune')) toggleTune();
       const saved = loadSave();
       const opts = saved ? ['continue', 'new'] : ['new'];
-      if (consume('up')) titleIdx = (titleIdx + opts.length - 1) % opts.length;
-      if (consume('down')) titleIdx = (titleIdx + 1) % opts.length;
+      if (consume('up')) { titleIdx = (titleIdx + opts.length - 1) % opts.length; snd('tick'); }
+      if (consume('down')) { titleIdx = (titleIdx + 1) % opts.length; snd('tick'); }
       titleIdx = Math.min(titleIdx, opts.length - 1);
       if (consume('jump') || consume('confirm')) {
         const o = opts[titleIdx];
+        snd('select');
         startTransition(() => (o === 'continue' ? continueGame(saved) : newGame()));
       }
       return;
@@ -1061,14 +1050,14 @@
     if (consume('tune')) toggleTune();
     if (mode === 'play') {
       if (consume('pause')) { mode = 'pause'; return; }
-      if (consume('map')) { mode = 'map'; return; }
+      if (consume('map')) { mode = 'map'; snd('map'); return; }
       if (!P.dead && P.hazardT <= 0 && pressed.up) {
         const b = nearBench();
         if (b) { pressed.up = false; sitBench(b); }
       }
       return;
     }
-    if (mode === 'map') { if (consume('map') || consume('pause') || consume('attack')) mode = 'play'; return; }
+    if (mode === 'map') { if (consume('map') || consume('pause') || consume('attack')) { mode = 'play'; snd('map'); } return; }
     if (mode === 'pause') {
       if (consume('pause') || consume('confirm') || consume('jump')) mode = 'play';
       if (consume('map')) mode = 'map';
@@ -1076,8 +1065,8 @@
     }
     if (mode === 'bench') {
       const list = benchMenu();
-      if (consume('up')) menuIdx = (menuIdx + list.length - 1) % list.length;
-      if (consume('down')) menuIdx = (menuIdx + 1) % list.length;
+      if (consume('up')) { menuIdx = (menuIdx + list.length - 1) % list.length; snd('tick'); }
+      if (consume('down')) { menuIdx = (menuIdx + 1) % list.length; snd('tick'); }
       if (consume('attack') || consume('pause')) { mode = 'play'; saveGame(); return; }
       if (consume('jump') || consume('confirm')) {
         const it = list[menuIdx];
@@ -1085,17 +1074,17 @@
         else if (it.kind === 'sigil') {
           if (has(it.id)) S.equipped = S.equipped.filter(x => x !== it.id);
           else if (slotsUsed() + WD.sigils[it.id].cost <= SLOT_CAP) S.equipped.push(it.id);
-          else { shake = 4; SND.hurt(); }
+          else { shake = 4; snd('deny'); }
           SND.pick();
         } else if (it.kind === 'nail') {
           if (S.shards >= NAIL_UPGRADE_COST) { S.shards -= NAIL_UPGRADE_COST; S.nail = 1; SND.item(); showPopup('바늘 연마', '바늘 공격력 +1'); menuIdx = 0; }
-          else { shake = 4; SND.hurt(); }
+          else { shake = 4; snd('deny'); }
         }
         saveGame();
       }
       return;
     }
-    if (mode === 'ending' && endT > 1.5 && (consume('jump') || consume('confirm'))) { mode = 'play'; }
+    if (mode === 'ending' && endT > 1.5 && (consume('jump') || consume('confirm'))) { mode = 'play'; AU.room(room.id, art.themeKey); }
   }
 
   // ───────────── 그리기 ─────────────
@@ -1594,7 +1583,7 @@
       else if (mode === 'pause') {
         ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, 0, VW, VH);
         ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = `bold 30px ${FONT}`; ctx.fillText('일시정지', VW / 2, VH / 2 - 10);
-        ctx.font = `14px ${FONT}`; ctx.fillStyle = '#aaa'; ctx.fillText('Esc / Z 계속 · M 지도', VW / 2, VH / 2 + 22);
+        ctx.font = `14px ${FONT}`; ctx.fillStyle = '#aaa'; ctx.fillText('Esc / Z 계속 · M 지도 · T 설정(소리·조작감)', VW / 2, VH / 2 + 22);
       } else if (mode === 'ending') drawEnding();
     }
     if (transition) {
@@ -1630,8 +1619,12 @@
         <input type="range" id="tune-${k}" min="${min}" max="${max}" step="${st}">
       </label>`).join('');
     tuneEl.innerHTML = `
-      <div class="th"><b>조작감 튜닝</b><button type="button" id="tune-close" aria-label="닫기">✕</button></div>
+      <div class="th"><b>설정</b><button type="button" id="tune-close" aria-label="닫기">✕</button></div>
       <p class="tnote">바꾸는 즉시 적용돼요. 게임을 하면서 바로 느껴 보세요. (T 키로 열고 닫기)</p>
+      <div class="tsec">소리</div>
+      <label class="tr"><span class="tl">음악</span><output id="vv-music"></output><input type="range" id="vol-music" min="0" max="1" step="0.05"></label>
+      <label class="tr"><span class="tl">효과음</span><output id="vv-sfx"></output><input type="range" id="vol-sfx" min="0" max="1" step="0.05"></label>
+      <div class="tsec">조작감</div>
       <div class="tp">${presets}</div>
       <div id="tune-read" class="tread"></div>
       ${rows}
@@ -1639,6 +1632,13 @@
     for (const [k, , , , , , unit] of TUNE_DEFS) {
       const inp = tuneEl.querySelector('#tune-' + k);
       inp.addEventListener('input', () => { TUNE[k] = parseFloat(inp.value); saveTune(); refreshTune(); });
+    }
+    for (const k of ['music', 'sfx']) {
+      const inp = tuneEl.querySelector('#vol-' + k);
+      inp.value = AU.vol[k];
+      const show = () => { tuneEl.querySelector('#vv-' + k).textContent = Math.round(AU.vol[k] * 100) + '%'; };
+      inp.addEventListener('input', () => { AU.init(); AU.setVolume(k, parseFloat(inp.value)); show(); if (k === 'sfx') snd('tick'); });
+      show();
     }
     tuneEl.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => {
       tuneDefaults(); Object.assign(TUNE, TUNE_PRESETS[b.dataset.preset]); saveTune(); refreshTune();
@@ -1702,7 +1702,7 @@
     set manual(v) { manual = v; },
     newGame, loadRoom, saveGame, resetPlayer,
     clearEnemies() { enemies = []; },
-    TUNE, TUNE_PRESETS, tuneDefaults, simulateJump, toggleTune,
+    TUNE, TUNE_PRESETS, tuneDefaults, simulateJump, toggleTune, AU,
     cancelTransition() { transition = null; freeze = 0; banner = null; popup = null; },
     frames(n) { for (let i = 0; i < n; i++) { handleMenus(); step(STEP); step(STEP); for (const k in pressed) pressed[k] = false; } },
     press, release,
