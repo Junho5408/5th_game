@@ -1,0 +1,249 @@
+// 헤드리스 브라우저로 게임을 돌려서 핵심 동선과 규칙을 확인하는 테스트
+// 실행: node tests/play.test.js
+const { chromium } = require('playwright');
+const path = require('path');
+
+const URL = 'file://' + path.resolve(__dirname, '..', 'index.html');
+let failed = 0;
+function check(name, ok, info = '') {
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${info ? '  — ' + info : ''}`);
+  if (!ok) failed++;
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  await page.goto(URL);
+  await page.waitForFunction(() => window.__game);
+  await page.screenshot({ path: path.join(__dirname, 'shot-title.png') });
+
+  // 공통 도우미를 페이지에 심는다
+  await page.evaluate(() => {
+    const g = window.__game;
+    g.manual = true;
+    window.H = {
+      reset() { for (const k in g.held) g.held[k] = false; },
+      setup(room, tx, ty, opts = {}) {
+        g.cancelTransition();
+        g.newGame();
+        Object.assign(g.S, opts);
+        g.loadRoom(room, { x: tx, y: ty });
+        if (opts.noEnemies !== false) g.clearEnemies();
+        H.reset();
+        g.frames(5);
+      },
+      tap(a) { g.press(a); g.frames(1); g.release(a); g.frames(1); },
+      hold(a, v = true) { if (v) g.press(a); else g.release(a); },
+      run(n) { g.frames(n); },
+      state() { const P = g.P; return { room: g.room.id, x: P.x, y: P.y, tx: Math.floor((P.x + 8) / 24), ty: Math.floor((P.y + 29) / 24), hp: P.hp, onGround: P.onGround, hazard: P.hazardT, dead: P.dead, mode: g.mode }; },
+    };
+  });
+  const st = () => page.evaluate(() => H.state());
+
+  // 1. 시작 방 → 오른쪽으로 걸어서 갈림길
+  await page.evaluate(() => { H.setup('start', 6, 19); H.hold('right'); H.run(260); H.reset(); H.run(30); });
+  let s = await st();
+  check('시작 방에서 오른쪽으로 걸어가면 갈림길로 이동', s.room === 'hall', JSON.stringify(s));
+
+  // 2. 갈림길 구멍으로 떨어지면 동굴
+  await page.evaluate(() => { H.setup('hall', 20, 19); H.hold('right'); H.run(25); H.reset(); H.run(120); });
+  s = await st();
+  check('갈림길 구멍 → 균사 동굴', s.room === 'cave', JSON.stringify(s));
+  check('동굴 입구 발판에 착지', s.onGround && s.ty === 4, JSON.stringify(s));
+
+  // 3. 동굴 위 발판에서 점프하면 갈림길로 복귀
+  await page.evaluate(() => { H.setup('cave', 19, 4); H.hold('jump'); H.run(60); H.reset(); H.run(40); });
+  s = await st();
+  check('동굴 꼭대기 발판에서 점프 → 갈림길 복귀', s.room === 'hall', JSON.stringify(s));
+
+  // 4. 동굴 바닥에서 계단식 발판을 타고 위까지 오를 수 있는지 (발판 높이 검사)
+  const climb = await page.evaluate(() => {
+    const g = window.__game;
+    const steps = [[25, 19, 'right', 28], [29, 16, 'right', 32], [31, 13, 'left', 26], [24, 10, 'left', 20], [19, 7, null, 19]];
+    const out = [];
+    for (const [tx, ty, dir, targetX] of steps) {
+      H.setup('cave', tx, ty);
+      H.hold('jump');
+      if (dir) H.hold(dir);
+      let landed = null;
+      for (let i = 0; i < 80; i++) {
+        H.run(1);
+        const s = H.state();
+        if (dir && (dir === 'right' ? s.tx >= targetX : s.tx <= targetX)) H.hold(dir, false);
+        if (i > 10 && s.onGround) { landed = s; break; }
+      }
+      H.reset();
+      out.push(landed ? landed.ty : null);
+    }
+    return out;
+  });
+  check('동굴 계단 발판이 모두 점프로 닿는 높이', JSON.stringify(climb) === JSON.stringify([16, 13, 10, 7, 4]), JSON.stringify(climb));
+
+  // 5. 골짜기 구덩이: 대시 없이는 못 건너고, 대시로는 건넌다
+  const noDash = await page.evaluate(() => {
+    H.setup('chasm', 14, 19, { dash: false });
+    H.hold('right'); H.run(4); H.hold('jump'); H.run(120); H.reset(); H.run(60);
+    return H.state();
+  });
+  check('대시 없이 구덩이 1 점프 → 가시에 맞고 되돌아옴', noDash.hp < 5 && noDash.tx <= 14, JSON.stringify(noDash));
+
+  const withDash = await page.evaluate(() => {
+    H.setup('chasm', 14, 19, { dash: true });
+    H.hold('right'); H.run(4); H.hold('jump'); H.run(30); H.hold('dash');
+    for (let i = 0; i < 80; i++) { H.run(1); const s = H.state(); if (s.onGround && s.tx >= 24) break; }
+    H.reset(); H.run(30);
+    return H.state();
+  });
+  check('대시로 구덩이 1 건넘', withDash.hp === 5 && withDash.tx >= 24 && withDash.tx <= 31 && withDash.onGround, JSON.stringify(withDash));
+
+  // 6. 튕김 버섯 연속 아래 공격 → 문양 2 발판
+  const pogo = await page.evaluate(() => {
+    const g = window.__game;
+    H.setup('chasm', 26, 19, { dash: true });
+    H.hold('jump');
+    let phase = 0, best = 99, owned = false;
+    for (let i = 0; i < 400; i++) {
+      const s = H.state();
+      const P = g.P;
+      // 버섯 위치까지 이동하며 아래 공격
+      const targetX = phase === 0 ? 27 : phase === 1 ? 30 : 35;
+      const cxT = Math.floor((P.x + 8) / 24);
+      H.hold('right', cxT < targetX); H.hold('left', cxT > targetX);
+      if (P.vy > 0 && !P.onGround && P.atkCd <= 0) { H.hold('down'); g.press('attack'); }
+      if (P.vy < -400 && phase < 2 && P.atkT > 0) phase++;
+      H.run(1);
+      g.release('attack');
+      best = Math.min(best, s.ty);
+      if (g.S.owned.includes('2')) { owned = true; break; }
+    }
+    H.reset();
+    return { owned, best, phase };
+  });
+  check('버섯 튕기기로 문양 2 획득', pogo.owned, JSON.stringify(pogo));
+
+  // 7. 수직 통로: 벽 타기 없이는 못 오르고, 있으면 꼭대기까지 오른다
+  async function shaftClimb(claw) {
+    return page.evaluate((claw) => {
+      const g = window.__game;
+      H.setup('shaft', 11, 42, { claw, dash: true });
+      g.P.y -= 0; // 발판 43 위
+      // 가시가 있는 벽은 피해서, 필요하면 같은 벽을 반복해서 오른다
+      const spikeNear = (wallSide, ty) => {
+        const col = wallSide < 0 ? 9 : 14;
+        for (let y = ty - 6; y <= ty + 1; y++) if (g.grid[y] && g.grid[y][col] === '^') return true;
+        return false;
+      };
+      let side = 1, minTy = 99;
+      for (let i = 0; i < 3000; i++) {
+        const P = g.P;
+        const ty = Math.floor((P.y + 15) / 24);
+        const inChannel = ty <= 40;
+        if (P.wjLock <= 0 && inChannel) { H.hold('right', side > 0); H.hold('left', side < 0); }
+        else { H.hold('right', false); H.hold('left', false); }
+        if (P.onGround || (P.wall && P.vy > -50)) {
+          const cur = P.wall || side;
+          let next = -cur;
+          if (spikeNear(next, ty)) next = cur;
+          if (P.onGround) next = side;
+          g.press('jump'); H.run(1); g.release('jump');
+          side = next;
+          H.hold('jump');
+        } else H.run(1);
+        const s = H.state();
+        if (s.room !== 'shaft') return { room: s.room, minTy, hp: s.hp };
+        minTy = Math.min(minTy, s.ty);
+        if (!claw && i > 600) break;
+      }
+      H.reset();
+      return { room: g.room.id, minTy, hp: g.P.hp };
+    }, claw);
+  }
+  const noClaw = await shaftClimb(false);
+  check('벽 타기 없이는 수직 통로를 못 오름', noClaw.room === 'shaft' && noClaw.minTy > 35, JSON.stringify(noClaw));
+  const withClaw = await shaftClimb(true);
+  check('벽 타기로 수직 통로 꼭대기 → 왕좌 앞뜰', withClaw.room === 'sanctum', JSON.stringify(withClaw));
+
+  // 8. 동굴 비밀 벽: 3번 때리면 열림
+  const wall = await page.evaluate(() => {
+    const g = window.__game;
+    H.setup('cave', 26, 19);
+    g.P.face = 1;
+    for (let i = 0; i < 3; i++) { g.press('attack'); H.run(1); g.release('attack'); H.run(50); }
+    return { tile: g.grid[19][27], got: !!g.S.got['cave:X:27,19'] };
+  });
+  check('부서지는 벽 3타 → 열림', wall.tile === '.' && wall.got, JSON.stringify(wall));
+
+  // 9. 휴식처: 앉으면 저장 + 문양 장착 메뉴
+  const bench = await page.evaluate(() => {
+    const g = window.__game;
+    H.setup('grotto', 7, 19, { owned: ['1', '3'] });
+    H.tap('up');
+    const m1 = g.mode;
+    H.tap('jump');                   // 첫 문양 장착
+    H.tap('down'); H.tap('jump');    // 두 번째 문양 장착(슬롯 1+2=3)
+    const eq = g.S.equipped.slice();
+    H.tap('attack');
+    return { m1, eq, mode: g.mode, bench: g.S.bench };
+  });
+  check('휴식처 앉기 → 메뉴', bench.m1 === 'bench', JSON.stringify(bench));
+  check('문양 장착(슬롯 3 안에서)', bench.eq.length === 2, JSON.stringify(bench));
+  check('휴식처 위치 저장', bench.bench.room === 'grotto', JSON.stringify(bench));
+
+  // 10. 사망 → 결정 떨어뜨림 → 휴식처 부활 → 되찾기
+  const death = await page.evaluate(() => {
+    const g = window.__game;
+    H.setup('hall', 10, 19);
+    g.S.shards = 42;
+    g.P.hp = 1;
+    g.P.inv = 0;
+    const e = { type: 'C', x: g.P.x, y: g.P.y + 14, w: 24, h: 16, hp: 2, drop: 3, vx: 0, vy: 0, dir: -1, t: 0, flash: 0, kx: 0, kT: 0 };
+    g.enemies.push(e);
+    H.run(5);
+    const dead = g.P.dead;
+    H.run(200);
+    return { dead, room: g.room.id, lost: g.S.lost, shards: g.S.shards, hp: g.P.hp };
+  });
+  check('체력 0 → 사망, 결정 42개 떨어뜨림', death.dead && death.lost && death.lost.amount === 42 && death.shards === 0, JSON.stringify(death));
+  check('마지막 휴식처에서 부활', death.room === 'start' && death.hp === 5, JSON.stringify(death));
+
+  // 11. 보스: 무적 상태로 계속 때려서 쓰러뜨리면 엔딩
+  const bossRun = await page.evaluate(() => {
+    const g = window.__game;
+    H.setup('throne', 3, 19, { dash: true, claw: true });
+    H.hold('right'); H.run(120); H.reset();
+    const woke = g.boss && g.boss.state !== 'sleep';
+    const gate = g.grid[18][0];
+    const seen = new Set();
+    for (let i = 0; i < 6000 && g.mode === 'play'; i++) {
+      g.P.inv = 1; g.P.hp = 5;
+      if (g.boss) {
+        seen.add(g.boss.state);
+        const dx = (g.boss.x + 24) - (g.P.x + 8);
+        H.hold('right', dx > 40); H.hold('left', dx < -40);
+        if (Math.abs(dx) < 60 && g.P.atkCd <= 0) { g.P.face = Math.sign(dx) || 1; g.press('attack'); }
+      }
+      H.run(1); g.release('attack');
+    }
+    H.reset();
+    return { woke, gate, mode: g.mode, bossDead: g.S.bossDead, states: [...seen].sort(), gateAfter: g.grid[18][0] };
+  });
+  check('보스가 깨어나고 문이 닫힘', bossRun.woke && bossRun.gate === 'G', JSON.stringify(bossRun));
+  check('보스 패턴 3종(돌진·도약·포자) 모두 나옴', ['charge', 'leap', 'tele_spore'].every(k => bossRun.states.includes(k)), JSON.stringify(bossRun.states));
+  check('보스 처치 → 엔딩, 문 열림', bossRun.bossDead && bossRun.mode === 'ending' && bossRun.gateAfter === '.', JSON.stringify(bossRun));
+
+  // 스크린샷 몇 장
+  await page.evaluate(() => { H.setup('chasm', 20, 19, { dash: true }); window.__game.loadRoom('chasm', { x: 27, y: 19 }); H.run(10); window.__game.manual = false; window.__game.mode = 'play'; });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: path.join(__dirname, 'shot-chasm.png') });
+  await page.evaluate(() => { const g = window.__game; g.manual = true; g.newGame(); g.S.bossDead = false; g.loadRoom('throne', { x: 12, y: 19 }); g.manual = false; });
+  await page.waitForTimeout(1600);
+  await page.screenshot({ path: path.join(__dirname, 'shot-boss.png') });
+
+  check('페이지 오류 없음', errors.length === 0, errors.join(' | '));
+  await browser.close();
+  console.log(failed ? `\n${failed}개 실패` : '\n모두 통과');
+  process.exit(failed ? 1 : 0);
+})();
