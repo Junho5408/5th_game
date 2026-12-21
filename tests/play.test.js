@@ -560,6 +560,139 @@ function check(name, ok, info = '') {
   });
   check('올빼미 깃털: 공중 공격 2번은 떠오르고 3번째는 안 됨', hov.length >= 3 && hov[0] && hov[1] && !hov[2], JSON.stringify(hov));
 
+  // 25. 바람 고원 입구: 갈림길 굴뚝은 벽 타기가 있어야 오름
+  async function chimney(claw) {
+    return page.evaluate((claw) => {
+      const g = window.__game;
+      H.setup('hall', 43, 19, { claw, dash: true });
+      let side = 1, minTy = 99;
+      for (let i = 0; i < 2000; i++) {
+        const P = g.P, ty = Math.floor((P.y + 15) / 24);
+        if (P.wjLock <= 0) { H.hold('right', side > 0); H.hold('left', side < 0); }
+        if (P.onGround || (P.wall && P.vy > -50)) {
+          const next = P.onGround ? side : -(P.wall || side);
+          g.press('jump'); H.run(1); g.release('jump'); side = next; H.hold('jump');
+        } else H.run(1);
+        if (g.room.id !== 'hall') break;
+        minTy = Math.min(minTy, ty);
+      }
+      H.reset(); H.run(30);
+      return { room: g.room.id, minTy };
+    }, claw);
+  }
+  const ch0 = await chimney(false), ch1 = await chimney(true);
+  check('벽 타기 없이는 바람 고원 굴뚝을 못 오름', ch0.room !== 'sky1' && ch0.minTy > 12, JSON.stringify(ch0));
+  check('벽 타기로 굴뚝을 올라 바람 계단 도착', ch1.room === 'sky1', JSON.stringify(ch1));
+
+  // 26. 위로 부는 바람: 바람 계단에서 바람 기둥을 타고 선반 → 솜털 들판
+  const ride = await page.evaluate(() => {
+    const g = window.__game;
+    H.setup('sky1', 28, 19, { claw: true, dash: true });
+    let minY = 1e9;
+    for (let i = 0; i < 900 && g.room.id === 'sky1'; i++) {
+      const P = g.P;
+      minY = Math.min(minY, P.y);
+      const high = P.y < 7 * 24;
+      H.hold('left', high || P.x > 24 * 24); H.hold('right', false);
+      H.run(1);
+    }
+    H.reset(); H.run(20);
+    return { room: g.room.id, minTy: Math.floor(minY / 24) };
+  });
+  check('바람 기둥을 타면 높이 떠올라 선반으로 (→ 솜털 들판)', ride.room === 'sky2' && ride.minTy <= 6, JSON.stringify(ride));
+
+  // 27. 방향이 바뀌는 옆바람 / 숨 쉬는 바람
+  const gust = await page.evaluate(() => {
+    const g = window.__game;
+    H.setup('sky2', 20, 19, { claw: true, dash: true });
+    const dirs = new Set();
+    for (let i = 0; i < 6; i++) {
+      g.P.x = 20 * 24 + 4; g.P.y = 19 * 24 - 6; g.P.vx = 0; g.P.vy = 0;
+      const x0 = g.P.x; H.run(20); dirs.add(Math.sign(Math.round(g.P.x - x0)));
+      H.run(60);
+    }
+    H.setup('sky4', 15, 19, { claw: true, dash: true });
+    let rose = false, grounded = false;
+    for (let i = 0; i < 400; i++) {
+      g.P.x = 15 * 24 + 4; H.run(1);
+      if (g.P.y < 14 * 24) rose = true;
+      if (g.P.onGround) grounded = true;
+    }
+    return { dirs: [...dirs].sort(), rose, grounded };
+  });
+  check('옆바람이 2.6초마다 방향을 바꿈 (양쪽으로 밀림)', gust.dirs.includes(1) && gust.dirs.includes(-1), JSON.stringify(gust.dirs));
+  check('숨 쉬는 바람: 불 때는 떠오르고 멈추면 내려옴', gust.rose && gust.grounded, JSON.stringify(gust));
+
+  // 28. 상승 기류 협곡: 바람 기둥 세 개를 이어 타고 꼭대기 생명 그릇까지
+  const canyon = await page.evaluate(() => {
+    const g = window.__game;
+    H.setup('sky3', 27, 47, { claw: true, dash: true, djump: false });
+    const mhp = g.S.maxHp; let stage = 0; const log = [];
+    for (let i = 0; i < 3000; i++) {
+      const P = g.P, x = (P.x + 8) / 24, y = (P.y + 15) / 24;
+      g.P.inv = 1; g.P.hp = g.S.maxHp;
+      let L = false, R = false;
+      if (stage === 0) { if (P.onGround && y < 35 && x < 21) stage = 1; else if (y > 31 && x > 21) { L = x > 23.8; R = x < 23.2; } else L = true; }
+      else if (stage === 1) { L = true; if (P.onGround && x < 8.2) { g.press('jump'); H.run(1); g.release('jump'); stage = 2; } }
+      else if (stage === 2) { L = x > 3.5 && y > 19; R = y < 18; if (P.onGround && y < 22) stage = 3; }
+      else if (stage === 3) { R = true; if (P.onGround && x > 19.6) { g.press('jump'); stage = 4; } }
+      else if (stage === 4) { if (P.vy > 0) g.release('jump'); R = y > 7 && x < 22.5; L = y < 6; if (g.S.maxHp > mhp) break; }
+      H.hold('left', L); H.hold('right', R); H.run(1);
+      if (i % 100 === 0) log.push([stage, +x.toFixed(1), +y.toFixed(1)]);
+      if (g.S.maxHp > mhp) break;
+    }
+    H.reset();
+    return { stage, heart: g.S.maxHp > mhp, log: log.slice(-6) };
+  });
+  check('상승 기류 협곡: 바람 기둥 3개를 이어 타고 생명 그릇 획득', canyon.heart, JSON.stringify(canyon));
+
+  // 29. 새 적: 바람새 급강하 · 솔방울 가시 셋 · 바람개비 씨앗이 바람에 실려 감
+  const foes = await page.evaluate(() => {
+    const g = window.__game, out = {};
+    H.setup('sky2', 12, 19, { claw: true, dash: true, noEnemies: false });
+    g.P.inv = 99;
+    const v = g.enemies.find(e => e.type === 'V' && e.hx < 20 * 24), z = g.enemies.find(e => e.type === 'Z');
+    const vy0 = v.hy; let vmax = 0; const vst = new Set();
+    for (let i = 0; i < 300; i++) { H.run(1); vmax = Math.max(vmax, v.y - vy0); vst.add(v.st); }
+    out.v = { dive: vst.has('dive'), back: vst.has('back'), drop: Math.round(vmax) };
+    H.setup('sky2', 8, 19, { claw: true, dash: true, noEnemies: false });
+    g.P.inv = 99;
+    const zz = g.enemies.find(e => e.type === 'Z'); zz.t = 2.3;
+    let maxSp = 0; for (let i = 0; i < 120; i++) { H.run(1); maxSp = Math.max(maxSp, g.projs.filter(q => q.spine).length); }
+    out.z = maxSp;
+    H.setup('sky1', 28, 19, { claw: true, dash: true, noEnemies: false });
+    const q = g.enemies.find(e => e.type === 'Q');
+    q.hx = 23 * 24; q.hy = 12 * 24; q.x = q.hx; q.y = q.hy; q.vx = q.vy = 0;
+    let qmin = q.y; for (let i = 0; i < 120; i++) { H.run(1); qmin = Math.min(qmin, q.y); }
+    out.q = Math.round(q.hy - qmin);
+    return out;
+  });
+  check('바람새: 예고 후 급강하하고 제자리로', foes.v.dive && foes.v.back && foes.v.drop > 60, JSON.stringify(foes.v));
+  check('솔방울 투척꾼: 가시 3개를 던짐', foes.z >= 3, JSON.stringify(foes.z));
+  check('바람개비 씨앗: 위로 부는 바람에 실려 떠오름', foes.q > 50, JSON.stringify(foes.q));
+
+  // 30. 바람개비 언덕 꼭대기 문양 6 + 산들바람 망토 효과
+  const cape = await page.evaluate(() => {
+    const g = window.__game;
+    H.setup('sky4', 15, 19, { claw: true, dash: true });
+    let got = false;
+    for (let i = 0; i < 1500 && !got; i++) {
+      const P = g.P, x = (P.x + 8) / 24;
+      g.P.inv = 1;
+      const up = P.y < 6.5 * 24;
+      H.hold('right', up && x < 18.4); H.hold('left', !up && x > 15.4);
+      H.run(1);
+      got = g.S.owned.includes('6');
+    }
+    H.reset();
+    g.S.equipped = []; H.setup('hall', 10, 19); H.hold('right'); H.run(40); const v0 = g.P.vx;
+    g.S.owned = ['6']; g.S.equipped = ['6']; H.reset(); H.run(10); H.hold('right'); H.run(40); const v1 = g.P.vx; H.reset();
+    g.S.equipped = []; g.S.owned = [];
+    return { got, v0: Math.round(v0), v1: Math.round(v1) };
+  });
+  check('바람개비 언덕: 숨 쉬는 바람을 타고 풍차 꼭대기 문양 6', cape.got, JSON.stringify(cape));
+  check('산들바람 망토: 달리기 12% 빨라짐', cape.v1 > cape.v0 * 1.1, JSON.stringify(cape));
+
   // 스크린샷 몇 장
   await page.evaluate(() => { H.setup('chasm', 20, 19, { dash: true }); window.__game.loadRoom('chasm', { x: 27, y: 19 }); H.run(10); window.__game.manual = false; window.__game.mode = 'play'; });
   await page.waitForTimeout(400);

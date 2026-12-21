@@ -56,7 +56,7 @@
   const ATK_CD = 0.36, ATK_LIFE = 0.16, ATK_ACTIVE = 0.1, NAIL = 42;
   const HEAL_COST = 33, HEAL_TIME = 0.85, GAUGE_MAX = 99, GAUGE_HIT = 11;
   const INVULN = 1.1, SLOT_CAP = 3, NAIL_UPGRADE_COST = 100, BOSS_HP = 36, WARDEN_HP = 28, OWL_HP = 32;
-  const ENEMY_TYPES = 'CFSKYL', COLLECTIBLES = 'DWUH12345';
+  const ENEMY_TYPES = 'CFSKYLQZV', COLLECTIBLES = 'DWUH123456';
   const SOLID = { '#': 1, X: 1, G: 1 };
 
   const PAL = {
@@ -135,7 +135,7 @@
     return null;
   }
   const has = id => S.equipped.includes(id);
-  // 수집 요소: 능력 3, 생명 그릇 2, 문양 5
+  // 수집 요소: 능력 3, 생명 그릇 3, 문양 6
   function collectStats() {
     let total = 0, got = 0;
     for (const id in WD.rooms) for (const e of WD.rooms[id].ents) {
@@ -250,6 +250,9 @@
       K: { w: 28, h: 20, hp: 4, drop: 6 },
       Y: { w: 18, h: 16, hp: 2, drop: 3 },
       L: { w: 20, h: 18, hp: 3, drop: 4 },
+      Q: { w: 18, h: 18, hp: 2, drop: 3 },
+      Z: { w: 22, h: 22, hp: 4, drop: 6 },
+      V: { w: 22, h: 16, hp: 3, drop: 5 },
     }[type];
     const e = Object.assign({ type, vx: 0, vy: 0, dir: -1, t: Math.random() * 2, flash: 0, kx: 0, kT: 0, aggro: false }, base);
     e.x = tx * T + (T - e.w) / 2;
@@ -450,7 +453,7 @@
       /* 넉백·벽 점프 중에는 조작 잠금 */
     } else if (healing) p.vx = 0;
     else {
-      const target = dir * TUNE.run;
+      const target = dir * TUNE.run * (has('6') ? 1.12 : 1);
       const ctrl = p.onGround ? 1 : TUNE.airControl;
       if (TUNE.accel <= 0 && ctrl >= 1) p.vx = target;
       else {
@@ -461,8 +464,17 @@
       if (dir && p.atkT <= 0) p.face = dir;
     }
 
-    // 중력: 떨어질 때는 더 세게, 점프를 누른 채 정점 근처에서는 약하게
-    if (p.dashT <= 0) {
+    // 바람: 위로 부는 바람은 그 속도까지 띄우고, 옆바람은 몸을 밀어냄
+    const wd = p.dashT <= 0 && !p.dead ? windAt(cx(p), cy(p)) : null, lift = wd && wd.fy < 0 && !p.wall;
+    p.inWind = !!wd;
+    if (wd) {
+      if (lift) { p.vy += (wd.fy - p.vy) * Math.min(1, dt * 5); p.jumping = false; }
+      if (wd.fx) { let f = wd.fx; if (has('6') && dir && Math.sign(f) !== dir) f *= 0.5; moveX(p, f * dt); }
+      if (Math.random() < 0.3) parts.push({ x: cx(p) + (Math.random() - 0.5) * 16, y: p.y + p.h, vx: (wd.fx || 0) * 0.5, vy: wd.fy ? wd.fy * 0.4 : 0, life: 0.35, max: 0.35, color: '#eef5ff', size: 2, g: 0 });
+    }
+
+    // 중력: 떨어질 때는 더 세게, 점프를 누른 채 정점 근처에서는 약하게 (위로 부는 바람 속에서는 바람이 대신)
+    if (p.dashT <= 0 && !lift) {
       let g = pGrav();
       if (p.vy > 0) g *= TUNE.fallMul;
       else if (p.jumping && held.jump && Math.abs(p.vy) < 140) g *= 1 - TUNE.apexHang;
@@ -551,7 +563,8 @@
         continue;
       }
       e.hp -= dmg; e.flash = 0.12; e.kT = 0.15;
-      e.kx = (P.atkDir === 'side' ? P.face : Math.sign(cx(e) - cx(P)) || 1) * (e.type === 'F' ? 280 : 160);
+      e.kx = (P.atkDir === 'side' ? P.face : Math.sign(cx(e) - cx(P)) || 1) * ('FQV'.includes(e.type) ? 280 : 160);
+      if (e.type === 'V' && e.st === 'dive') { e.st = 'back'; e.t = 0; }
       if (P.atkDir === 'up' && e.type === 'F') e.vy = -200;
       addGauge(GAUGE_HIT); freeze = Math.max(freeze, TUNE.hitstop); shake = Math.max(shake, 2.5); SND.hit();
       slashSpark(cx(e), cy(e));
@@ -638,6 +651,30 @@
     for (let i = 0; i < n; i++) shardDrops.push({ x: x - 3, y: y - 3, w: 7, h: 7, vx: (Math.random() - 0.5) * 260, vy: -200 - Math.random() * 220, t: 0 });
   }
 
+  // ───────────── 바람 ─────────────
+  let windT = 0, lastFlip = 0;
+  const windOn = z => !z.on || (windT % (z.on + z.off)) < z.on;
+  const windFx = z => z.flip ? z.fx * (Math.floor(windT / z.flip) % 2 ? -1 : 1) : (z.fx || 0);
+  function windAt(x, y) {
+    if (!room.wind) return null;
+    const tx = x / T, ty = y / T;
+    let fx = 0, fy = 0;
+    for (const z of room.wind) {
+      if (tx < z.x0 || tx >= z.x1 + 1 || ty < z.y0 || ty >= z.y1 + 1 || !windOn(z)) continue;
+      fx += windFx(z); if (z.fy) fy = Math.min(fy, z.fy);
+    }
+    return fx || fy ? { fx, fy } : null;
+  }
+  function updateWind(dt) {
+    windT += dt;
+    if (!room.wind) return;
+    const fz = room.wind.find(z => z.flip);
+    if (fz) {
+      const f = Math.sign(windFx(fz));
+      if (f !== lastFlip) { if (lastFlip) snd('gust', ((fz.x0 + fz.x1) / 2) * T); lastFlip = f; }
+    }
+  }
+
   // ───────────── 적 ─────────────
   function updateEnemies(dt) {
     for (const e of enemies) {
@@ -715,6 +752,52 @@
         } else if (e.st === 'wait') { if (e.t > 0.9) e.st = 'rise'; }
         else if (e.st === 'rise') { e.y -= 140 * dt; if (e.y <= e.hy) { e.y = e.hy; e.st = 'idle'; } }
         if (e.kT > 0) moveX(e, e.kx * dt * 0.3);
+      } else if (e.type === 'Q') {
+        // 바람개비 씨앗: 집 근처를 떠돌다가 바람을 만나면 실려 갔다 돌아옴
+        const wd = windAt(cx(e), cy(e));
+        if (e.kT > 0) e.vx = e.kx;
+        else {
+          const ax = (e.hx - e.x) * 0.8 + (dist < 220 ? Math.sign(dx) * 40 : 0) + (wd ? wd.fx * 0.8 : 0);
+          const ay = (e.hy + Math.sin(e.t * 1.7) * 18 - e.y) * 1.2 + (wd && wd.fy ? wd.fy * 0.4 : 0);
+          e.vx = (e.vx + ax * dt) * 0.985; e.vy = (e.vy + ay * dt) * 0.985;
+          const sp = Math.hypot(e.vx, e.vy); if (sp > 200) { e.vx *= 200 / sp; e.vy *= 200 / sp; }
+        }
+        moveX(e, e.vx * dt); moveY(e, e.vy * dt, false);
+        e.dir = Math.sign(e.vx) || 1;
+      } else if (e.type === 'Z') {
+        // 솔방울 투척꾼: 다가오면 부풀었다가 가시 셋을 포물선으로 던짐
+        e.dir = Math.sign(dx) || 1;
+        e.vy = Math.min(MAXFALL, e.vy + GRAV * dt);
+        if (moveY(e, e.vy * dt) === 'down') e.vy = 0;
+        if (e.kT > 0) moveX(e, e.kx * dt * 0.4);
+        if (e.st === 'idle' && e.t > 2.2 && dist < 380 && !P.dead) { e.st = 'puff'; e.t = 0; }
+        if (e.st === 'puff' && e.t > 0.5) {
+          e.st = 'idle'; e.t = 0;
+          const tt = 0.85, g = 900;
+          for (const k of [-1, 0, 1]) {
+            const vx = Math.max(-360, Math.min(360, dx / tt + k * 90));
+            const vy = (dy - 0.5 * g * tt * tt) / tt - Math.abs(k) * 60;
+            projs.push({ x: cx(e) - 4, y: e.y - 4, w: 8, h: 8, vx, vy: Math.max(-720, vy), g, life: 4, color: '#d9b26a', spine: true });
+          }
+          snd('spit', cx(e));
+        }
+      } else if (e.type === 'V') {
+        // 바람새: 맴돌다가 퍼덕이며 예고 → 일직선 급강하 → 제자리로
+        if (e.kT > 0) moveX(e, e.kx * dt);
+        else if (e.st === 'idle') {
+          e.x += (e.hx + Math.sin(e.t * 1.3) * 30 - e.x) * Math.min(1, dt * 2);
+          e.y += (e.hy + Math.sin(e.t * 2.1) * 10 - e.y) * Math.min(1, dt * 2);
+          e.dir = Math.sign(dx) || 1;
+          if (dist < 300 && e.t > 1.5 && !P.dead) { e.st = 'tele'; e.t = 0; snd('chirp', cx(e)); }
+        } else if (e.st === 'tele') {
+          if (e.t > 0.45) { const d = Math.max(1, dist); e.vx = dx / d * 520; e.vy = dy / d * 520; e.st = 'dive'; e.t = 0; e.dir = Math.sign(e.vx) || 1; }
+        } else if (e.st === 'dive') {
+          const bx = moveX(e, e.vx * dt), by = moveY(e, e.vy * dt, false);
+          if (bx || by || e.t > 0.65) { e.st = 'back'; e.t = 0; }
+        } else if (e.st === 'back') {
+          const hx = e.hx - e.x, hy = e.hy - e.y, hd = Math.hypot(hx, hy);
+          if (hd < 6) { e.st = 'idle'; e.t = 0; } else { const sp = Math.min(hd, 200 * dt); e.x += hx / hd * sp; e.y += hy / hd * sp; }
+        }
       }
       if (!P.dead && P.hazardT <= 0 && overlap(P, e)) hurt(1, cx(e));
     }
@@ -1180,6 +1263,7 @@
     updateBoss(dt);
     updateWarden(dt);
     updateOwl(dt);
+    updateWind(dt);
     if (bell) { bell.swing = Math.max(0, bell.swing - dt * 0.5); }
     updateCrumbles(dt);
     updateProjectiles(dt);
@@ -1443,6 +1527,36 @@
       for (let i = 0; i < 3; i++) { ctx.moveTo(x + 4, y + 6 + i * 3); ctx.lineTo(x - 3, y + 2 + i * 5); ctx.moveTo(x + 16, y + 6 + i * 3); ctx.lineTo(x + 23, y + 2 + i * 5); }
       ctx.stroke();
       ctx.fillStyle = '#ff6a8a'; ctx.fillRect(x + 6, y + 11, 3, 3); ctx.fillRect(x + 11, y + 11, 3, 3);
+    } else if (e.type === 'Q') {
+      // 바람개비 씨앗: 씨앗 몸통 + 빙글빙글 도는 날개 두 장
+      const spin = time * 12 + e.hx, c = Math.cos(spin);
+      ctx.fillStyle = 'rgba(240,232,210,0.75)';
+      for (const d of [-1, 1]) { ctx.beginPath(); ctx.ellipse(x + 9 + d * 10 * c, y + 4, Math.max(1, 11 * Math.abs(c)), 3, 0, 0, 7); ctx.fill(); }
+      ctx.fillStyle = e.flash > 0 ? '#fff' : '#8a6a4a';
+      ctx.beginPath(); ctx.ellipse(x + 9, y + 11, 6, 8, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#ffd166'; ctx.fillRect(x + 7, y + 9, 2, 2); ctx.fillRect(x + 10, y + 9, 2, 2);
+    } else if (e.type === 'Z') {
+      // 솔방울 투척꾼: 비늘 겹친 솔방울, 던지기 전에 부풀며 가시를 세움
+      const puff = e.st === 'puff' ? Math.min(1, e.t / 0.5) : 0;
+      ctx.translate(x + 11, y + 13); ctx.scale(1 + puff * 0.15, 1 + puff * 0.15);
+      if (puff > 0) { ctx.strokeStyle = '#d9b26a'; ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i < 7; i++) { const a = -Math.PI + i * Math.PI / 6; ctx.moveTo(Math.cos(a) * 10, Math.sin(a) * 12); ctx.lineTo(Math.cos(a) * (14 + puff * 5), Math.sin(a) * (16 + puff * 5)); } ctx.stroke(); }
+      ctx.fillStyle = e.flash > 0 ? '#fff' : '#7a5a3a';
+      ctx.beginPath(); ctx.ellipse(0, 0, 11, 13, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = e.flash > 0 ? '#ddd' : '#4a3420'; ctx.lineWidth = 1.5;
+      for (let r = 0; r < 3; r++) for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.arc(i * 6 + (r % 2) * 3 - 1, -8 + r * 6, 4, 0, Math.PI); ctx.stroke(); }
+      ctx.fillStyle = '#ffe9a8'; ctx.fillRect(e.dir * 3 - 4, -3, 3, 3); ctx.fillRect(e.dir * 3 + 1, -3, 3, 3);
+    } else if (e.type === 'V') {
+      // 바람새: 하얀 동그란 새, 급강하 땐 몸을 곧게
+      const tele = e.st === 'tele', dive = e.st === 'dive';
+      ctx.translate(x + 11, y + 8);
+      if (dive) ctx.rotate(Math.atan2(e.vy, Math.abs(e.vx)) * (e.vx < 0 ? -1 : 1));
+      const flap = dive ? -0.9 : Math.sin(time * (tele ? 40 : 14)) * 0.7;
+      ctx.fillStyle = e.flash > 0 || (tele && Math.floor(time * 16) % 2 === 0) ? '#fff' : '#6a8ab0';
+      for (const d of [-1, 1]) { ctx.save(); ctx.scale(d, 1); ctx.rotate(-flap); ctx.beginPath(); ctx.ellipse(10, -2, 10, 3.5, -0.3, 0, 7); ctx.fill(); ctx.restore(); }
+      ctx.fillStyle = e.flash > 0 ? '#fff' : '#eef3fa';
+      ctx.beginPath(); ctx.ellipse(0, 0, 9, 7, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#f0a040'; ctx.beginPath(); ctx.moveTo(e.dir * 8, -1); ctx.lineTo(e.dir * 13, 1); ctx.lineTo(e.dir * 8, 3); ctx.fill();
+      ctx.fillStyle = '#223'; ctx.fillRect(e.dir * 4 - 1, -3, 2, 2);
     } else if (e.type === 'S') {
       const pump = Math.max(0, e.t - 1.5) * 8;
       ctx.fillStyle = '#2f5a3f'; ctx.fillRect(x + 9, y + 10, 4, 12);
@@ -1509,6 +1623,30 @@
     ctx.fillStyle = w.state === 'sleep' ? '#555' : '#ffd166';
     ctx.fillRect(w.face > 0 ? x + 40 : x + 12, y + 16, 5, 5);
     ctx.restore();
+  }
+  // 바람 구역: 흐르는 바람 줄기
+  function drawWind() {
+    if (!room.wind) return;
+    for (const z of room.wind) {
+      const x0 = z.x0 * T, y0 = z.y0 * T, w = (z.x1 - z.x0 + 1) * T, h = (z.y1 - z.y0 + 1) * T, on = windOn(z);
+      const fx = windFx(z), up = !!z.fy;
+      ctx.fillStyle = on ? 'rgba(238,245,255,0.05)' : 'rgba(238,245,255,0.015)'; ctx.fillRect(x0, y0, w, h);
+      const n = Math.round(w * h / 1400), sp = on ? 260 : 40;
+      ctx.strokeStyle = on ? 'rgba(238,245,255,0.35)' : 'rgba(238,245,255,0.1)'; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let i = 0; i < n; i++) {
+        const a = (i * 0.6180339) % 1, b = (i * 0.4142 + 0.3) % 1;
+        if (up) {
+          const x = x0 + a * w, y = y0 + h - ((windT * sp + b * h) % h);
+          ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(windT * 3 + i) * 3, y - 14);
+        } else {
+          const d = Math.sign(fx) || 1, len = w, off = (windT * sp + a * len) % len;
+          const x = d > 0 ? x0 + off : x0 + w - off, y = y0 + b * h;
+          ctx.moveTo(x, y); ctx.lineTo(x - d * 18, y + Math.sin(windT * 4 + i) * 2);
+        }
+      }
+      ctx.stroke();
+    }
   }
   function drawBell(time) {
     if (!bell) return;
@@ -1589,6 +1727,7 @@
     ctx.translate(Math.round(-cam.x + sx), Math.round(-cam.y + sy));
     drawTiles();
     drawBell(time);
+    drawWind();
     // 안내문
     ctx.font = `14px ${FONT}`; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,0.45)';
     for (const t of room.texts) ctx.fillText(t.str, t.x * T, t.y * T + 16);
@@ -1645,6 +1784,11 @@
         }
         ctx.fillStyle = q.color; ctx.beginPath(); ctx.moveTo(q.x + 4, q.y); ctx.lineTo(q.x + q.w, q.y + 5); ctx.lineTo(q.x + q.w - 3, q.y + q.h); ctx.lineTo(q.x, q.y + q.h - 4); ctx.fill();
         continue;
+      }
+      if (q.spine) {
+        ctx.save(); ctx.translate(q.x + q.w / 2, q.y + q.h / 2); ctx.rotate(Math.atan2(q.vy, q.vx));
+        ctx.fillStyle = q.color; ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(-6, -3); ctx.lineTo(-6, 3); ctx.fill();
+        ctx.restore(); continue;
       }
       if (q.feather) {
         ctx.save(); ctx.translate(q.x + q.w / 2, q.y + q.h / 2); ctx.rotate(Math.atan2(q.vy, q.vx));
@@ -1920,7 +2064,7 @@
       warn.map(w => `<div class="twarn">⚠ ${w}</div>`).join('');
   }
   const TRACK_NAMES = { title: '타이틀', forest: '숲', fungus: '버섯 동굴', dusk: '황혼 협곡', stone: '돌 굴뚝', grove: '이끼 정원',
-    royal: '왕궁', mine: '광산', crystal: '수정 동굴', boss: '보스전', warden: '수호자전', owl: '종탑전', ending: '엔딩' };
+    royal: '왕궁', mine: '광산', crystal: '수정 동굴', boss: '보스전', warden: '수호자전', owl: '종탑전', sky: '바람 고원', ending: '엔딩' };
   const SFX_TEST = [['jump', '점프'], ['djump', '이단 점프'], ['land', '착지'], ['step', '발소리'], ['swing', '공격'], ['hit', '타격'], ['clink', '막힘'],
     ['dash', '대시'], ['pogo', '튕기기'], ['hurt', '피격'], ['heal', '회복'], ['shard', '조각'], ['boom', '폭발'], ['roar', '포효'], ['toll', '종소리'], ['feather', '깃털'], ['item', '아이템'], ['ability', '능력']];
   let previewing = false;
@@ -1964,7 +2108,7 @@
     P, held, pressed, lastSafe,
     get S() { return S; }, get mode() { return mode; }, set mode(v) { mode = v; },
     get room() { return room; }, get grid() { return grid; }, get enemies() { return enemies; },
-    get boss() { return boss; }, get warden() { return warden; }, get owl() { return owl; }, get items() { return items; },
+    get boss() { return boss; }, get warden() { return warden; }, get owl() { return owl; }, get projs() { return projs; }, get windT() { return windT; }, windAt: (x, y) => windAt(x, y), get items() { return items; },
     set manual(v) { manual = v; },
     newGame, loadRoom, saveGame, resetPlayer,
     clearEnemies() { enemies = []; },

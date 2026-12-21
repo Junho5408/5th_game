@@ -15,9 +15,11 @@
     royal: { sky: ['#3a1622', '#12060a'], far: '#2a0f19', mid: '#1d0a11', tile: '#5e2a3a', hi: '#9a4a5e', dk: '#331520', edge: '#ff9a8a', glow: '#ffc8c0', motif: 'mushroom', deco: 'mushroom', under: 'roots', plank: 'fungus', dark: 0.42, rays: 'rgba(255,190,190,0.05)', fog: 'rgba(255,138,122,0.09)', grade: '#7a2a3a' },
     mine: { sky: ['#1e2236', '#080912'], far: '#181b2c', mid: '#10121f', tile: '#46435e', hi: '#726e94', dk: '#24223a', edge: '#8fd0ff', glow: '#bfe8ff', motif: 'crystal', deco: 'crystal', under: 'drips', plank: 'rail', dark: 0.55, rays: null, fog: 'rgba(143,208,255,0.07)', grade: '#3a3a7a', hang: false },
     crystal: { sky: ['#14284a', '#050b16'], far: '#11213d', mid: '#0b172b', tile: '#2f4a72', hi: '#5a80b0', dk: '#18263f', edge: '#a5f0ff', glow: '#e0fbff', motif: 'crystal', deco: 'crystal', under: 'drips', plank: 'rail', dark: 0.48, rays: 'rgba(180,240,255,0.05)', fog: 'rgba(165,240,255,0.10)', grade: '#2a5a8a' },
+    // 바람 고원: 새벽 하늘빛, 구름이 걸린 바위 첨탑
+    sky: { sky: ['#7f9fc0', '#22304a'], far: '#5a7696', mid: '#3d5470', tile: '#5f7088', hi: '#a6b8cc', dk: '#36435a', edge: '#eef5ff', glow: '#fff1cf', motif: 'cloud', deco: 'grass', under: 'roots', plank: 'wood', hang: false, dark: 0.12, rays: 'rgba(255,244,214,0.10)', fog: 'rgba(225,238,255,0.14)', grade: '#7a92b4' },
   };
   const ROOM_THEME = {
-    start: 'forest', hall: 'forest', cave: 'fungus', shrine: 'fungus', chasm: 'dusk', belfry: 'dusk', shaft: 'stone',
+    start: 'forest', hall: 'forest', cave: 'fungus', shrine: 'fungus', chasm: 'dusk', belfry: 'dusk', sky1: 'sky', sky2: 'sky', sky3: 'sky', sky4: 'sky', shaft: 'stone',
     grotto: 'grove', sanctum: 'royal', throne: 'royal', mine1: 'mine', mine2: 'mine', mine3: 'crystal', mine4: 'mine',
   };
   const themeOf = id => THEMES[ROOM_THEME[id] || id] || THEMES.forest;
@@ -79,6 +81,13 @@
       if (glow) { c.fillStyle = glow; c.beginPath(); c.moveTo(x + ox + tilt, base - hh); c.lineTo(x + ox + ww * 0.15 + tilt * 0.5, base - hh * 0.5); c.lineTo(x + ox + tilt * 0.6, base - hh * 0.45); c.fill(); }
     }
   }
+  // 구름이 허리에 걸린 바위 첨탑
+  function silCloud(c, x, base, h, w, color, cloud, r) {
+    silPillar(c, x, base, h * 1.15, w * 0.45, color, r);
+    c.fillStyle = cloud;
+    const cy = base - h * (0.35 + r() * 0.45), n = 4 + Math.floor(r() * 4);
+    for (let i = 0; i < n; i++) { c.beginPath(); c.ellipse(x + (i - n / 2) * w * 0.28 + (r() - 0.5) * 20, cy + (r() - 0.5) * 18, w * (0.22 + r() * 0.18), 14 + r() * 16, 0, 0, 7); c.fill(); }
+  }
   function hangRoots(c, w, color, r, count, maxLen) {
     c.strokeStyle = color; c.lineCap = 'round';
     for (let i = 0; i < count; i++) {
@@ -102,10 +111,11 @@
           const rr = rng(`${themeKey}-${depth}-${i}`);
           if (th.motif === 'mushroom') silMushroom(c, x + dx, LAYER_H, h, w * 1.3, color, glow, rr);
           else if (th.motif === 'pillar') silPillar(c, x + dx, LAYER_H, h * 1.1, w * 0.7, color, rr);
+          else if (th.motif === 'cloud') silCloud(c, x + dx, LAYER_H, h, w, color, mix(color, th.edge, depth ? 0.35 : 0.22), rr);
           else silCrystal(c, x + dx, LAYER_H, h, w, color, glow, rr);
         }
       }
-      if (th.hang || th.motif !== 'mushroom') hangRoots(c, LAYER_W, color, r, depth ? 26 : 18, depth ? 160 : 110);
+      if (th.hang ?? th.motif !== 'mushroom') hangRoots(c, LAYER_W, color, r, depth ? 26 : 18, depth ? 160 : 110);
       // 아래쪽 땅 띠
       c.fillStyle = color; c.fillRect(0, LAYER_H - 40, LAYER_W, 40);
       layers.push(cv);
