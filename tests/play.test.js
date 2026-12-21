@@ -708,6 +708,26 @@ function check(name, ok, info = '') {
   check('바람개비 언덕: 숨 쉬는 바람을 타고 풍차 꼭대기 문양 6', cape.got, JSON.stringify(cape));
   check('산들바람 망토: 달리기 12% 빨라짐', cape.v1 > cape.v0 * 1.1, JSON.stringify(cape));
 
+  // 31. 고주사율 모니터에서도 점프 입력이 씹히지 않음 (물리 단계가 안 도는 프레임에 입력을 버리던 버그)
+  const hz = await page.evaluate(() => {
+    const g = window.__game, out = {};
+    for (const rate of [60, 144, 165, 240]) {
+      let ok = 0;
+      for (let k = 0; k < 30; k++) {
+        H.setup('hall', 4, 19); g.press('right');
+        const adv = () => g.advance(1 / rate);
+        for (let i = 0; i < 20 + (k * 7) % 23; i++) adv();
+        g.press('jump'); adv(); g.release('jump');
+        let jumped = false; for (let i = 0; i < 10; i++) { adv(); if (g.P.vy < -100) jumped = true; }
+        if (jumped) ok++;
+        H.reset();
+      }
+      out[rate] = ok;
+    }
+    return out;
+  });
+  check('이동 중 점프: 60·144·165·240Hz 모두 30번 중 30번 나감', Object.values(hz).every(v => v === 30), JSON.stringify(hz));
+
   // 스크린샷 몇 장
   await page.evaluate(() => { H.setup('chasm', 20, 19, { dash: true }); window.__game.loadRoom('chasm', { x: 27, y: 19 }); H.run(10); window.__game.manual = false; window.__game.mode = 'play'; });
   await page.waitForTimeout(400);

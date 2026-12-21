@@ -2117,14 +2117,18 @@
 
   // ───────────── 루프 ─────────────
   let last = performance.now(), acc = 0;
+  // 화면 한 프레임만큼 게임을 진행. 물리 단계가 한 번도 안 돈 프레임(120Hz 이상 모니터에서 생김)에는
+  // 방금 누른 입력을 지우지 않고 다음 단계로 넘겨야 점프·공격이 씹히지 않는다.
+  function advance(dt) {
+    handleMenus();
+    acc += dt;
+    let ran = false;
+    while (acc >= STEP) { step(STEP); acc -= STEP; ran = true; }
+    if (ran) for (const k in pressed) pressed[k] = false;
+  }
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (!manual) {
-      handleMenus();
-      acc += dt;
-      while (acc >= STEP) { step(STEP); acc -= STEP; }
-      for (const k in pressed) pressed[k] = false;
-    }
+    if (!manual) advance(dt);
     render(now / 1000);
     requestAnimationFrame(frame);
   }
@@ -2136,7 +2140,7 @@
     get S() { return S; }, get mode() { return mode; }, set mode(v) { mode = v; },
     get room() { return room; }, get grid() { return grid; }, get enemies() { return enemies; },
     get boss() { return boss; }, get warden() { return warden; }, get owl() { return owl; }, get projs() { return projs; }, get windT() { return windT; }, windAt: (x, y) => windAt(x, y), get items() { return items; },
-    set manual(v) { manual = v; },
+    set manual(v) { manual = v; }, advance,
     newGame, loadRoom, saveGame, resetPlayer,
     clearEnemies() { enemies = []; },
     TUNE, TUNE_PRESETS, tuneDefaults, simulateJump, toggleTune, AU, setDifficulty, DIFFS, get difficulty() { return diffName; },
