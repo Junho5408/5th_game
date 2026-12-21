@@ -11,10 +11,48 @@
 
   // ───────────── 상수 ─────────────
   const STEP = 1 / 120;
-  const GRAV = 2000, MAXFALL = 900, RUN = 250, JUMP = 650, JUMP_CUT = 0.45;
-  const COYOTE = 0.09, JBUF = 0.12;
-  const DASH_V = 760, DASH_T = 0.16, DASH_CD = 0.5;
-  const POGO = 560, WALL_SLIDE = 110, WJ_X = 300, WJ_Y = 600, WJ_LOCK = 0.16;
+  const GRAV = 2000, MAXFALL = 900; // 적·보스용 고정값
+  const WALL_SLIDE = 110, WJ_X = 300, WJ_Y = 600, WJ_LOCK = 0.16;
+
+  // ───────────── 조작감 튜닝값 (튜닝 패널에서 실시간 변경) ─────────────
+  // [키, 이름, 최소, 최대, 간격, 기본값, 단위, 설명]
+  const TUNE_DEFS = [
+    ['run', '달리기 속도', 150, 400, 5, 250, 'px/s', '최고 이동 속도'],
+    ['accel', '가속 시간', 0, 0.15, 0.005, 0.03, '초', '최고 속도까지 걸리는 시간 (0 = 즉시)'],
+    ['airControl', '공중 조작', 0.3, 1, 0.05, 0.85, '×', '공중에서 방향 바꾸는 힘'],
+    ['jumpH', '점프 높이', 2.5, 7, 0.1, 4.4, '칸', '꾹 눌렀을 때 최고 높이'],
+    ['jumpT', '상승 시간', 0.2, 0.5, 0.01, 0.33, '초', '정점까지 걸리는 시간 (짧을수록 경쾌)'],
+    ['fallMul', '낙하 가속', 1, 2.5, 0.05, 1.4, '×', '떨어질 때 중력 배율 (클수록 묵직)'],
+    ['apexHang', '정점 체공', 0, 0.8, 0.05, 0.4, '', '정점 근처에서 중력을 줄여 잠깐 떠 있기'],
+    ['maxFall', '최대 낙하 속도', 500, 1400, 10, 950, 'px/s', ''],
+    ['jumpCut', '점프 끊기', 0.2, 1, 0.05, 0.45, '×', '버튼을 일찍 떼면 상승 속도에 곱함'],
+    ['coyote', '코요테 타임', 0, 0.2, 0.01, 0.1, '초', '발판을 벗어난 뒤에도 점프 가능한 시간'],
+    ['jumpBuf', '점프 선입력', 0, 0.25, 0.01, 0.12, '초', '착지 직전 누른 점프를 기억'],
+    ['actBuf', '공격·대시 선입력', 0, 0.25, 0.01, 0.12, '초', '쿨다운 중 누른 입력을 기억'],
+    ['dashV', '대시 속도', 400, 1200, 10, 780, 'px/s', ''],
+    ['dashT', '대시 시간', 0.08, 0.3, 0.01, 0.16, '초', ''],
+    ['dashCd', '대시 재사용', 0.1, 1.2, 0.05, 0.45, '초', ''],
+    ['pogo', '튕기기 힘', 350, 800, 10, 580, 'px/s', '아래 공격으로 튕겨 오르는 속도'],
+    ['corner', '모서리 보정', 0, 12, 1, 7, 'px', '머리가 모서리에 살짝 걸리면 옆으로 밀어줌'],
+    ['hitstop', '타격 정지', 0, 0.12, 0.005, 0.05, '초', '적을 때렸을 때 멈칫하는 시간'],
+    ['shake', '화면 흔들림', 0, 2, 0.1, 1, '×', ''],
+    ['camLook', '카메라 앞보기', 0, 140, 5, 70, 'px', '바라보는 쪽을 더 보여줌'],
+  ];
+  const TUNE_PRESETS = {
+    '기본': {},
+    '묵직하게': { jumpT: 0.29, fallMul: 1.9, apexHang: 0.15, accel: 0.06, airControl: 0.7, hitstop: 0.07, shake: 1.3, dashV: 820 },
+    '경쾌하게': { run: 270, accel: 0, airControl: 1, jumpT: 0.3, fallMul: 1.55, apexHang: 0.45, dashCd: 0.35 },
+    '둥실둥실': { run: 220, jumpT: 0.34, fallMul: 1.3, apexHang: 0.5, airControl: 1, accel: 0.02, maxFall: 760 },
+  };
+  const TUNE_KEY = 'sporewood-tune-v1';
+  const TUNE = {};
+  function tuneDefaults() { for (const d of TUNE_DEFS) TUNE[d[0]] = d[5]; }
+  tuneDefaults();
+  try { Object.assign(TUNE, JSON.parse(localStorage.getItem(TUNE_KEY) || '{}')); } catch (e) { /* 기본값 사용 */ }
+  const saveTune = () => { try { localStorage.setItem(TUNE_KEY, JSON.stringify(TUNE)); } catch (e) { /* 무시 */ } };
+  // 점프 높이·상승 시간 → 중력·점프 속도
+  const pGrav = () => 2 * TUNE.jumpH * T / (TUNE.jumpT * TUNE.jumpT);
+  const pJump = () => 2 * TUNE.jumpH * T / TUNE.jumpT;
   const ATK_CD = 0.36, ATK_LIFE = 0.16, ATK_ACTIVE = 0.1, NAIL = 42;
   const HEAL_COST = 33, HEAL_TIME = 0.85, GAUGE_MAX = 99, GAUGE_HIT = 11;
   const INVULN = 1.1, SLOT_CAP = 3, NAIL_UPGRADE_COST = 100, BOSS_HP = 36;
@@ -36,7 +74,7 @@
   const KEYMAP = {
     ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down',
     KeyZ: 'jump', Space: 'jump', KeyX: 'attack', KeyC: 'dash', ShiftLeft: 'dash', ShiftRight: 'dash',
-    KeyA: 'heal', KeyM: 'map', Tab: 'map', Escape: 'pause', KeyP: 'pause', Enter: 'confirm',
+    KeyA: 'heal', KeyM: 'map', Tab: 'map', Escape: 'pause', KeyP: 'pause', Enter: 'confirm', KeyT: 'tune',
   };
   const held = {}, pressed = {};
   function press(a) { if (!held[a]) pressed[a] = true; held[a] = true; audioInit(); }
@@ -114,7 +152,7 @@
   // ───────────── 상태 ─────────────
   let mode = 'title';
   let room, grid, enemies, items, projs, waves, parts, shardDrops, benches, bouncers, boss, xHp;
-  let cam = { x: 0, y: 0 }, shake = 0, freeze = 0, transition = null;
+  let cam = { x: 0, y: 0, look: 0, lookY: 0 }, shake = 0, freeze = 0, transition = null, hurtFlash = 0;
   let banner = null, popup = null, menuIdx = 0, titleIdx = 0, deathT = 0, endT = 0;
   let manual = false;
   const lastSafe = { x: 0, y: 0 };
@@ -123,6 +161,7 @@
     jumping: false, dashT: 0, dashCd: 0, airDash: true, wall: 0, lastWall: 0, wallCoyote: 0,
     wjLock: 0, knockT: 0, inv: 0, hp: 5, gauge: 0, healT: 0, atkT: 0, atkCd: 0, atkDir: 'side',
     swingHits: null, dropT: 0, hazardT: 0, hazardMoved: false, dead: false, anim: 0,
+    atkBuf: 0, dashBuf: 0, sx: 1, sy: 1, lookT: 0, dustT: 0,
   };
 
   // ───────────── 타일/충돌 ─────────────
@@ -175,6 +214,22 @@
       if (solidAt(rx, ty)) return 1;
     }
     return 0;
+  }
+  function boxFree(x, y, w, h) {
+    const l = Math.floor(x / T), r = Math.floor((x + w - 0.01) / T);
+    const t = Math.floor(y / T), b = Math.floor((y + h - 0.01) / T);
+    for (let ty = t; ty <= b; ty++) for (let tx = l; tx <= r; tx++) if (solidAt(tx, ty)) return false;
+    return true;
+  }
+  // 점프하다 머리가 모서리에 몇 px 걸리면 옆으로 살짝 밀어 통과시킨다
+  function cornerCorrect(o, dy) {
+    const ny = o.y + dy;
+    if (boxFree(o.x, ny, o.w, o.h)) return;
+    for (let d = 1; d <= TUNE.corner; d++) {
+      for (const s of [1, -1]) {
+        if (boxFree(o.x + s * d, ny, o.w, o.h) && boxFree(o.x + s * d, o.y, o.w, o.h)) { o.x += s * d; return; }
+      }
+    }
   }
   const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   const cx = o => o.x + o.w / 2, cy = o => o.y + o.h / 2;
@@ -256,7 +311,7 @@
     if (P.dead || mode !== 'play') return;
     if (!ignoreInv && P.inv > 0) return;
     P.hp -= n; P.inv = INVULN; P.healT = 0; P.dashT = 0;
-    freeze = 0.12; shake = 9; SND.hurt();
+    freeze = 0.12; shake = 9; hurtFlash = 0.35; SND.hurt();
     burst(cx(P), cy(P), 14, '#ffffff', 260, 0.4, 3);
     if (srcX != null) { P.knockT = 0.18; P.vx = (cx(P) < srcX ? -1 : 1) * 280; P.vy = -320; P.jumping = false; }
     if (P.hp <= 0) die();
@@ -294,7 +349,7 @@
     return tileAt(l, fy) === '=' || tileAt(r, fy) === '=';
   }
   const nailDamage = () => 1 + S.nail + (has('3') ? 1 : 0);
-  function pogo() { P.vy = -POGO; P.airDash = true; P.jumping = false; P.dashT = 0; }
+  function pogo() { P.vy = -TUNE.pogo; P.airDash = true; P.jumping = true; P.dashT = 0; P.sx = 0.8; P.sy = 1.2; }
   function swingBox() {
     const r = NAIL;
     if (P.atkDir === 'up') return { x: P.x - 12, y: P.y - r, w: P.w + 24, h: r };
@@ -307,7 +362,9 @@
     const p = P;
     if (p.dead) return;
     p.anim += dt;
-    for (const k of ['inv', 'dashCd', 'atkCd', 'coyote', 'jumpBuf', 'knockT', 'wjLock', 'dropT', 'wallCoyote']) p[k] = Math.max(0, p[k] - dt);
+    for (const k of ['inv', 'dashCd', 'atkCd', 'coyote', 'jumpBuf', 'knockT', 'wjLock', 'dropT', 'wallCoyote', 'atkBuf', 'dashBuf']) p[k] = Math.max(0, p[k] - dt);
+    const ease = Math.min(1, dt * 14);
+    p.sx += (1 - p.sx) * ease; p.sy += (1 - p.sy) * ease;
     p.atkT = Math.max(0, p.atkT - dt);
 
     if (p.hazardT > 0) {
@@ -318,7 +375,9 @@
     }
 
     const dir = (held.right ? 1 : 0) - (held.left ? 1 : 0);
-    if (consume('jump')) p.jumpBuf = JBUF;
+    if (consume('jump')) p.jumpBuf = Math.max(TUNE.jumpBuf, STEP);
+    if (consume('attack')) p.atkBuf = Math.max(TUNE.actBuf, STEP);
+    if (consume('dash')) p.dashBuf = Math.max(TUNE.actBuf, STEP);
 
     // 회복 (게이지 소모)
     const canHeal = held.heal && p.onGround && p.dashT <= 0 && p.knockT <= 0 && p.gauge >= HEAL_COST && p.hp < S.maxHp;
@@ -330,14 +389,17 @@
     const healing = p.healT > 0;
 
     // 대시
-    if (consume('dash') && S.dash && p.dashCd <= 0 && p.airDash && !healing && p.knockT <= 0) {
-      p.dashT = DASH_T; p.dashCd = has('1') ? DASH_CD / 2 : DASH_CD;
+    if (p.dashBuf > 0 && S.dash && p.dashCd <= 0 && p.airDash && !healing && p.knockT <= 0) {
+      p.dashBuf = 0;
+      p.dashT = TUNE.dashT; p.dashCd = has('1') ? TUNE.dashCd / 2 : TUNE.dashCd;
       if (p.wall) p.face = -p.wall; else if (dir) p.face = dir;
       if (!p.onGround) p.airDash = false;
-      p.jumping = false; SND.dash();
+      p.jumping = false; p.sx = 1.35; p.sy = 0.75; SND.dash();
+      burst(cx(p) - p.face * 10, cy(p), 6, '#e8d9b5', 120, 0.25, 3, 0);
     }
     // 공격
-    if (consume('attack') && p.atkCd <= 0 && !healing) {
+    if (p.atkBuf > 0 && p.atkCd <= 0 && !healing) {
+      p.atkBuf = 0;
       p.atkT = ATK_LIFE; p.atkCd = ATK_CD; p.swingHits = new Set();
       p.atkDir = held.up ? 'up' : (held.down && !p.onGround) ? 'down' : 'side';
       if (p.atkDir === 'side' && p.wall) p.face = -p.wall;
@@ -346,17 +408,31 @@
 
     // 가로 이동
     if (p.dashT > 0) {
-      p.dashT -= dt; p.vx = p.face * DASH_V; p.vy = 0;
+      p.dashT -= dt; p.vx = p.face * TUNE.dashV; p.vy = 0;
       parts.push({ x: cx(p), y: cy(p), vx: 0, vy: 0, life: 0.2, max: 0.2, color: '#e8d9b5', size: 6, g: 0 });
+      if (p.dashT <= 0) p.vx = p.face * TUNE.run; // 대시가 끝나면 달리기 속도로 이어짐
     } else if (p.knockT > 0 || p.wjLock > 0) {
       /* 넉백·벽 점프 중에는 조작 잠금 */
     } else if (healing) p.vx = 0;
     else {
-      p.vx = dir * RUN;
+      const target = dir * TUNE.run;
+      const ctrl = p.onGround ? 1 : TUNE.airControl;
+      if (TUNE.accel <= 0 && ctrl >= 1) p.vx = target;
+      else {
+        const rate = TUNE.run / Math.max(0.001, TUNE.accel) * ctrl;
+        const d = target - p.vx, m = rate * dt;
+        p.vx = Math.abs(d) <= m ? target : p.vx + Math.sign(d) * m;
+      }
       if (dir && p.atkT <= 0) p.face = dir;
     }
 
-    if (p.dashT <= 0) p.vy = Math.min(MAXFALL, p.vy + GRAV * dt);
+    // 중력: 떨어질 때는 더 세게, 점프를 누른 채 정점 근처에서는 약하게
+    if (p.dashT <= 0) {
+      let g = pGrav();
+      if (p.vy > 0) g *= TUNE.fallMul;
+      else if (p.jumping && held.jump && Math.abs(p.vy) < 140) g *= 1 - TUNE.apexHang;
+      p.vy = Math.min(TUNE.maxFall, p.vy + g * dt);
+    }
 
     // 벽 붙기
     p.wall = 0;
@@ -375,28 +451,40 @@
     if (p.jumpBuf > 0 && !healing) {
       if (held.down && standingOnOneWay()) { p.dropT = 0.25; p.jumpBuf = 0; }
       else if (p.onGround || p.coyote > 0) {
-        p.vy = -JUMP; p.jumping = true; p.coyote = 0; p.jumpBuf = 0; p.onGround = false; SND.jump();
+        p.vy = -pJump(); p.jumping = true; p.coyote = 0; p.jumpBuf = 0; p.onGround = false; SND.jump();
+        p.sx = 0.75; p.sy = 1.28; burst(cx(p), p.y + p.h, 5, '#8a9', 90, 0.25, 2, 0);
       } else if (S.claw && (p.wall || p.wallCoyote > 0)) {
         const w = p.wall || p.lastWall;
         p.vx = -w * WJ_X; p.vy = -WJ_Y; p.wjLock = WJ_LOCK; p.face = -w;
         p.jumping = true; p.jumpBuf = 0; p.wallCoyote = 0; p.wall = 0; p.lastCling = 0; SND.jump();
+        p.sx = 0.8; p.sy = 1.2;
         burst(w > 0 ? p.x + p.w : p.x, cy(p), 6, '#cfe', 120, 0.3, 2);
       }
     }
-    if (p.jumping && !held.jump && p.vy < 0) { p.vy *= JUMP_CUT; p.jumping = false; }
+    if (p.jumping && !held.jump && p.vy < 0) { p.vy *= TUNE.jumpCut; p.jumping = false; }
     if (p.vy >= 0) p.jumping = false;
 
     // 이동
     moveX(p, p.vx * dt);
     p.dropping = p.dropT > 0;
+    if (p.vy < 0 && TUNE.corner > 0) cornerCorrect(p, p.vy * dt);
+    const fallSpeed = p.vy;
     const hit = moveY(p, p.vy * dt);
     const was = p.onGround;
     p.onGround = hit === 'down';
     if (hit === 'down') p.vy = 0;
     else if (hit === 'up') { p.vy = Math.max(0, p.vy); p.jumping = false; }
     if (p.onGround) {
-      p.coyote = COYOTE; p.airDash = true;
-      if (!was) burst(cx(p), p.y + p.h, 4, '#8a9', 80, 0.25, 2);
+      p.coyote = TUNE.coyote; p.airDash = true;
+      if (!was) {
+        const k = Math.min(1, fallSpeed / 900);
+        if (k > 0.3) { p.sx = 1 + 0.35 * k; p.sy = 1 - 0.3 * k; }
+        burst(cx(p), p.y + p.h, 3 + Math.round(8 * k), '#8a9', 60 + 120 * k, 0.3, 2, 0);
+      }
+      if (Math.abs(p.vx) > TUNE.run * 0.8) {
+        p.dustT -= dt;
+        if (p.dustT <= 0) { p.dustT = 0.11; parts.push({ x: cx(p) - Math.sign(p.vx) * 6, y: p.y + p.h - 2, vx: -p.vx * 0.15, vy: -30, life: 0.3, max: 0.3, color: '#8a9', size: 3, g: 0 }); }
+      }
       updateSafe();
     }
 
@@ -415,14 +503,15 @@
       e.hp -= dmg; e.flash = 0.12; e.kT = 0.15;
       e.kx = (P.atkDir === 'side' ? P.face : Math.sign(cx(e) - cx(P)) || 1) * (e.type === 'F' ? 280 : 160);
       if (P.atkDir === 'up' && e.type === 'F') e.vy = -200;
-      addGauge(GAUGE_HIT); freeze = Math.max(freeze, 0.045); SND.hit();
-      burst(cx(e), cy(e), 8, '#fff', 220, 0.3, 2);
+      addGauge(GAUGE_HIT); freeze = Math.max(freeze, TUNE.hitstop); shake = Math.max(shake, 2.5); SND.hit();
+      slashSpark(cx(e), cy(e));
       if (e.hp <= 0) killEnemy(e);
       if (hitsDown) pogod = true; else if (P.atkDir === 'side') recoil = true;
     }
     if (boss && boss.state !== 'dead' && boss.state !== 'sleep' && !P.swingHits.has(boss) && overlap(box, boss)) {
       P.swingHits.add(boss);
-      boss.hp -= dmg; boss.flash = 0.1; addGauge(GAUGE_HIT); freeze = Math.max(freeze, 0.05); SND.hit();
+      boss.hp -= dmg; boss.flash = 0.1; addGauge(GAUGE_HIT); freeze = Math.max(freeze, TUNE.hitstop); shake = Math.max(shake, 3); SND.hit();
+      slashSpark(cx(boss), cy(P));
       burst(cx(P) + P.face * 30, cy(P), 10, '#ffd0c0', 240, 0.35, 2);
       if (hitsDown) pogod = true; else if (P.atkDir === 'side') recoil = true;
       if (boss.hp <= 0) killBoss();
@@ -445,6 +534,14 @@
     }
     if (pogod) pogo();
     if (recoil && P.knockT <= 0) { P.vx = -P.face * 160; P.knockT = 0.06; }
+  }
+  // 베기 방향으로 튀는 불꽃
+  function slashSpark(x, y) {
+    const ang = P.atkDir === 'up' ? -Math.PI / 2 : P.atkDir === 'down' ? Math.PI / 2 : (P.face > 0 ? 0 : Math.PI);
+    for (let i = 0; i < 10; i++) {
+      const a = ang + (Math.random() - 0.5) * 1.2, s = 200 + Math.random() * 320;
+      parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.22, max: 0.22, color: i % 3 ? '#fff' : '#ffe28a', size: 3, g: 0 });
+    }
   }
   function breakWall(tx, ty) {
     // 같은 열의 이어진 X를 모두 무너뜨림
@@ -689,13 +786,21 @@
   // ───────────── 카메라 ─────────────
   function camTarget() {
     const rw = room.w * T, rh = room.h * T;
-    let x = cx(P) - VW / 2 + P.face * 40, y = cy(P) - VH / 2 - 20;
+    let x = cx(P) - VW / 2 + cam.look, y = cy(P) - VH / 2 - 20 + cam.lookY;
     x = rw <= VW ? (rw - VW) / 2 : Math.max(0, Math.min(rw - VW, x));
     y = rh <= VH ? (rh - VH) / 2 : Math.max(0, Math.min(rh - VH, y));
     return { x, y };
   }
   function snapCamera() { const t = camTarget(); cam.x = t.x; cam.y = t.y; }
   function updateCamera(dt) {
+    // 바라보는 쪽 앞보기 + 가만히 ↑/↓ 누르면 위·아래 둘러보기 + 빠르게 떨어지면 아래를 미리 보여줌
+    cam.look += (P.face * TUNE.camLook - cam.look) * Math.min(1, dt * 2.5);
+    const idle = P.onGround && Math.abs(P.vx) < 5 && P.atkT <= 0;
+    const lookDir = idle ? (held.down ? 1 : held.up ? -1 : 0) : 0;
+    P.lookT = lookDir ? P.lookT + dt : 0;
+    let ly = P.lookT > 0.35 ? lookDir * 140 : 0;
+    if (P.vy > 500) ly = Math.min(120, (P.vy - 500) * 0.4);
+    cam.lookY += (ly - cam.lookY) * Math.min(1, dt * 4);
     const t = camTarget(), k = 1 - Math.exp(-8 * dt);
     cam.x += (t.x - cam.x) * k; cam.y += (t.y - cam.y) * k;
   }
@@ -720,6 +825,7 @@
     if (banner) { banner.t -= dt; if (banner.t <= 0) banner = null; }
     if (popup) { popup.t -= dt; if (popup.t <= 0) popup = null; }
     shake = Math.max(0, shake - dt * 30);
+    hurtFlash = Math.max(0, hurtFlash - dt);
     if (mode === 'ending') { endT += dt; return; }
     if (mode !== 'play') return;
     if (freeze > 0) { freeze -= dt; return; }
@@ -744,6 +850,7 @@
   function handleMenus() {
     if (transition) return;
     if (mode === 'title') {
+      if (consume('tune')) toggleTune();
       const saved = loadSave();
       const opts = saved ? ['continue', 'new'] : ['new'];
       if (consume('up')) titleIdx = (titleIdx + opts.length - 1) % opts.length;
@@ -755,6 +862,7 @@
       }
       return;
     }
+    if (consume('tune')) toggleTune();
     if (mode === 'play') {
       if (consume('pause')) { mode = 'pause'; return; }
       if (consume('map')) { mode = 'map'; return; }
@@ -855,6 +963,8 @@
     if (p.dead) return;
     if (p.inv > 0 && Math.floor(time * 20) % 2 === 0) return;
     const x = Math.round(p.x), y = Math.round(p.y), f = p.face;
+    ctx.save();
+    ctx.translate(x + 8, y + p.h); ctx.scale(p.sx, p.sy); ctx.translate(-(x + 8), -(y + p.h));
     const run = p.onGround && Math.abs(p.vx) > 10 ? Math.sin(p.anim * 18) * 2 : 0;
     // 망토
     ctx.fillStyle = '#2b2440';
@@ -871,6 +981,7 @@
     ctx.fillRect(x - 4, y + 9, 24, 3);
     ctx.fillStyle = '#b4573f';
     ctx.beginPath(); ctx.arc(x + 4, y + 5, 2, 0, 7); ctx.arc(x + 11, y + 3, 2.4, 0, 7); ctx.fill();
+    ctx.restore();
     // 바늘(대기)
     if (p.atkT <= 0) {
       ctx.strokeStyle = '#cfd8e0'; ctx.lineWidth = 2;
@@ -941,7 +1052,8 @@
     const pal = PAL[room.id] || PAL.start;
     drawBackground(pal, time);
     ctx.save();
-    const sx = shake > 0 ? (Math.random() - 0.5) * shake : 0, sy = shake > 0 ? (Math.random() - 0.5) * shake : 0;
+    const sk = shake * TUNE.shake;
+    const sx = sk > 0 ? (Math.random() - 0.5) * sk : 0, sy = sk > 0 ? (Math.random() - 0.5) * sk : 0;
     ctx.translate(Math.round(-cam.x + sx), Math.round(-cam.y + sy));
     drawTiles(pal);
     // 안내문
@@ -988,6 +1100,11 @@
     const nb = mode === 'play' && !P.dead && nearBench();
     if (nb) { ctx.font = `14px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffdca0'; ctx.fillText('↑ 쉬기', nb.x + nb.w / 2, nb.y - 32); }
     ctx.restore();
+    if (hurtFlash > 0) {
+      const g = ctx.createRadialGradient(VW / 2, VH / 2, VH * 0.3, VW / 2, VH / 2, VW * 0.65);
+      g.addColorStop(0, 'rgba(160,0,20,0)'); g.addColorStop(1, `rgba(160,0,20,${hurtFlash * 1.4})`);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+    }
     if (P.hazardT > 0) { ctx.fillStyle = `rgba(0,0,0,${0.85 - Math.abs(P.hazardT - 0.27) * 3})`; ctx.fillRect(0, 0, VW, VH); }
   }
   function drawHUD() {
@@ -1122,6 +1239,81 @@
     }
   }
 
+  // ───────────── 조작감 튜닝 패널 ─────────────
+  // 현재 값으로 점프를 시뮬레이션해서 높이·거리를 계산 (레벨 길막힘 경고용)
+  function simulateJump() {
+    const g0 = pGrav(), dt = 1 / 240;
+    let vy = -pJump(), y = 0, t = 0, peak = 0;
+    while (t < 3) {
+      let g = g0;
+      if (vy > 0) g *= TUNE.fallMul; else if (Math.abs(vy) < 140) g *= 1 - TUNE.apexHang;
+      vy = Math.min(TUNE.maxFall, vy + g * dt); y += vy * dt; t += dt;
+      peak = Math.min(peak, y);
+      if (y >= 0 && vy > 0) break;
+    }
+    const air = t + TUNE.coyote;
+    return { height: -peak / T, dist: TUNE.run * air / T, dashDist: TUNE.dashV * TUNE.dashT / T, air: t };
+  }
+  let tuneEl = null;
+  function buildTune() {
+    tuneEl = document.getElementById('tune');
+    if (!tuneEl) return;
+    const presets = Object.keys(TUNE_PRESETS).map(k => `<button type="button" data-preset="${k}">${k}</button>`).join('');
+    const rows = TUNE_DEFS.map(([k, label, min, max, st, def, unit, desc]) => `
+      <label class="tr" title="${desc}">
+        <span class="tl">${label}<small>${desc}</small></span>
+        <output id="tv-${k}"></output>
+        <input type="range" id="tune-${k}" min="${min}" max="${max}" step="${st}">
+      </label>`).join('');
+    tuneEl.innerHTML = `
+      <div class="th"><b>조작감 튜닝</b><button type="button" id="tune-close" aria-label="닫기">✕</button></div>
+      <p class="tnote">바꾸는 즉시 적용돼요. 게임을 하면서 바로 느껴 보세요. (T 키로 열고 닫기)</p>
+      <div class="tp">${presets}</div>
+      <div id="tune-read" class="tread"></div>
+      ${rows}
+      <div class="tp"><button type="button" id="tune-copy">값 복사</button><span id="tune-msg"></span></div>`;
+    for (const [k, , , , , , unit] of TUNE_DEFS) {
+      const inp = tuneEl.querySelector('#tune-' + k);
+      inp.addEventListener('input', () => { TUNE[k] = parseFloat(inp.value); saveTune(); refreshTune(); });
+    }
+    tuneEl.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => {
+      tuneDefaults(); Object.assign(TUNE, TUNE_PRESETS[b.dataset.preset]); saveTune(); refreshTune();
+    }));
+    tuneEl.querySelector('#tune-close').addEventListener('click', () => toggleTune(false));
+    tuneEl.querySelector('#tune-copy').addEventListener('click', () => {
+      const txt = JSON.stringify(TUNE, (key, v) => typeof v === 'number' ? Math.round(v * 1000) / 1000 : v, 1);
+      const msg = tuneEl.querySelector('#tune-msg');
+      navigator.clipboard?.writeText(txt).then(() => { msg.textContent = '복사됨'; }, () => { msg.textContent = '복사가 막혀 있어요'; });
+    });
+    refreshTune();
+  }
+  function refreshTune() {
+    if (!tuneEl) return;
+    for (const [k, , , , st, , unit] of TUNE_DEFS) {
+      const inp = tuneEl.querySelector('#tune-' + k);
+      inp.value = TUNE[k];
+      const dec = st < 0.01 ? 3 : st < 1 ? 2 : 0;
+      tuneEl.querySelector('#tv-' + k).textContent = (+TUNE[k]).toFixed(dec) + (unit ? ' ' + unit : '');
+    }
+    const r = simulateJump();
+    const warn = [];
+    if (r.height < 3.2) warn.push('점프가 3칸보다 낮으면 일부 발판에 못 올라가요');
+    if (r.dist >= 8.3) warn.push('대시 없이 가시 구덩이(9칸)를 건널 수 있어서 길막힘이 풀려요');
+    if (r.dist + r.dashDist < 9.5) warn.push('대시를 써도 가시 구덩이를 건너기 빠듯해요');
+    tuneEl.querySelector('#tune-read').innerHTML =
+      `<div>점프 높이 <b>${r.height.toFixed(1)}칸</b> · 체공 <b>${r.air.toFixed(2)}초</b></div>` +
+      `<div>제자리 점프 가로 거리 <b>${r.dist.toFixed(1)}칸</b> · 대시 거리 <b>${r.dashDist.toFixed(1)}칸</b></div>` +
+      warn.map(w => `<div class="twarn">⚠ ${w}</div>`).join('');
+  }
+  function toggleTune(force) {
+    if (!tuneEl) buildTune();
+    if (!tuneEl) return;
+    const open = force ?? tuneEl.hidden;
+    tuneEl.hidden = !open;
+    if (open) refreshTune();
+  }
+  document.getElementById('tune-btn')?.addEventListener('click', () => toggleTune());
+
   // ───────────── 루프 ─────────────
   let last = performance.now(), acc = 0;
   function frame(now) {
@@ -1146,6 +1338,7 @@
     set manual(v) { manual = v; },
     newGame, loadRoom, saveGame, resetPlayer,
     clearEnemies() { enemies = []; },
+    TUNE, TUNE_PRESETS, tuneDefaults, simulateJump, toggleTune,
     cancelTransition() { transition = null; freeze = 0; banner = null; popup = null; },
     frames(n) { for (let i = 0; i < n; i++) { handleMenus(); step(STEP); step(STEP); for (const k in pressed) pressed[k] = false; } },
     press, release,

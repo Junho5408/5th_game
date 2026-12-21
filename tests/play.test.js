@@ -234,6 +234,63 @@ function check(name, ok, info = '') {
   check('보스 패턴 3종(돌진·도약·포자) 모두 나옴', ['charge', 'leap', 'tele_spore'].every(k => bossRun.states.includes(k)), JSON.stringify(bossRun.states));
   check('보스 처치 → 엔딩, 문 열림', bossRun.bossDead && bossRun.mode === 'ending' && bossRun.gateAfter === '.', JSON.stringify(bossRun));
 
+  // 12. 튜닝 프리셋마다 길막힘 규칙이 유지되는지
+  const presetNames = await page.evaluate(() => Object.keys(window.__game.TUNE_PRESETS));
+  for (const name of presetNames) {
+    const r = await page.evaluate((name) => {
+      const g = window.__game;
+      g.tuneDefaults(); Object.assign(g.TUNE, g.TUNE_PRESETS[name]);
+      // 대시 없이: 가장자리에서 달려 점프 (코요테 타임까지 최대한 활용)
+      H.setup('chasm', 13, 19, { dash: false });
+      H.hold('right');
+      for (let i = 0; i < 60; i++) { H.run(1); if (!g.P.onGround) break; }
+      H.hold('jump'); H.run(120); H.reset(); H.run(60);
+      const noDash = H.state();
+      // 대시로
+      H.setup('chasm', 13, 19, { dash: true });
+      H.hold('right');
+      for (let i = 0; i < 60; i++) { H.run(1); if (g.P.x > 14 * 24 + 4) break; }
+      H.hold('jump'); H.run(22); H.hold('dash');
+      for (let i = 0; i < 90; i++) { H.run(1); const s = H.state(); if (s.onGround && s.tx >= 24) break; }
+      H.reset(); H.run(20);
+      const dash = H.state();
+      // 가장 높은 계단(3칸) 오르기
+      H.setup('cave', 29, 16);
+      H.hold('jump'); H.hold('right');
+      let top = null;
+      for (let i = 0; i < 90; i++) { H.run(1); const s = H.state(); if (s.tx >= 32) H.hold('right', false); if (i > 10 && s.onGround) { top = s.ty; break; } }
+      H.reset();
+      g.tuneDefaults();
+      return { noDash: noDash.hp < 5, dash: dash.hp === 5 && dash.tx >= 24, step: top === 13 };
+    }, name);
+    check(`프리셋 「${name}」: 대시 없이 구덩이 못 건넘 / 대시로 건넘 / 3칸 계단 오름`, r.noDash && r.dash && r.step, JSON.stringify(r));
+  }
+
+  // 13. 모서리 보정: 천장 모서리에 머리가 몇 px 걸려도 통과
+  const corner = await page.evaluate(() => {
+    const g = window.__game;
+    H.setup('cave', 23, 12);           // 발판 B(11행 23~28칸) 바로 아래, 비밀방 천장 왼쪽
+    g.P.x = 27 * 24 - 16 + 4;           // 비밀방 천장(27칸~) 모서리에 머리가 4px 걸치게
+    g.P.y = 19 * 24 - 30 + 24;          // 바닥에 서 있는 위치
+    g.P.y = 20 * 24 - 30;
+    g.press('jump'); H.run(25); g.release('jump');
+    return { y: g.P.y, x: g.P.x };
+  });
+  check('모서리 보정: 천장 모서리 4px 걸림 → 옆으로 밀려 점프 계속', corner.y < 20 * 24 - 30 - 60, JSON.stringify(corner));
+
+  // 14. 공격 선입력: 쿨다운 중에 누른 공격이 끝나자마자 나감
+  const buf = await page.evaluate(() => {
+    const g = window.__game;
+    H.setup('start', 10, 19);
+    H.tap('attack');
+    const first = g.P.atkCd;
+    H.run(Math.floor((g.P.atkCd - 0.08) * 60));   // 쿨다운이 0.08초 남았을 때
+    H.tap('attack');
+    H.run(10);
+    return { first, swungAgain: g.P.atkCd > 0.2 };
+  });
+  check('공격 선입력이 쿨다운 끝에 발동', buf.swungAgain, JSON.stringify(buf));
+
   // 스크린샷 몇 장
   await page.evaluate(() => { H.setup('chasm', 20, 19, { dash: true }); window.__game.loadRoom('chasm', { x: 27, y: 19 }); H.run(10); window.__game.manual = false; window.__game.mode = 'play'; });
   await page.waitForTimeout(400);
