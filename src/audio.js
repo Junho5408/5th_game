@@ -2,28 +2,41 @@
 // 음악은 모두 이 게임을 위해 새로 쓴 오리지널 곡: 지역마다 음계·코드 진행·모티프가 다르다.
 (function () {
   'use strict';
-  let AC = null, master, musicBus, sfxBus, reverb, revSend, noiseBuf;
+  let AC = null, master, comp, musicBus, musicIn, sfxBus, ambBus, reverb, revSend, noiseBuf;
+  let delay = 0, lv = 1, bus = null;  // 효과음 예약 시간 오프셋 · 소리별 레벨 · 출력 버스
   const VOL_KEY = 'sporewood-volume-v1';
-  const vol = { music: 0.55, sfx: 0.8 };
+  const vol = { music: 0.55, sfx: 0.8, amb: 0.7 };
   try { Object.assign(vol, JSON.parse(localStorage.getItem(VOL_KEY) || '{}')); } catch (e) { /* 기본값 */ }
 
+  // 출력 그래프: 음악(트랙 → musicIn[덕킹] → musicBus[볼륨]) · 효과음 · 환경음 → master → 컴프레서
+  function buildGraph(ctx, useComp = true) {
+    const g = {};
+    g.master = ctx.createGain(); g.master.gain.value = 0.9;
+    g.comp = ctx.createDynamicsCompressor(); g.comp.threshold.value = -12; g.comp.knee.value = 8; g.comp.ratio.value = 3; g.comp.attack.value = 0.005; g.comp.release.value = 0.2;
+    if (useComp) g.master.connect(g.comp).connect(ctx.destination); else g.master.connect(ctx.destination);
+    g.musicBus = ctx.createGain(); g.musicBus.gain.value = vol.music; g.musicBus.connect(g.master);
+    g.musicIn = ctx.createGain(); g.musicIn.connect(g.musicBus);
+    g.sfxBus = ctx.createGain(); g.sfxBus.gain.value = vol.sfx; g.sfxBus.connect(g.master);
+    g.ambBus = ctx.createGain(); g.ambBus.gain.value = vol.amb; g.ambBus.connect(g.master);
+    // 리버브: 직접 만든 감쇠 노이즈 임펄스
+    g.reverb = ctx.createConvolver();
+    const len = Math.floor(ctx.sampleRate * 2.6), ir = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+    g.reverb.buffer = ir;
+    g.revSend = ctx.createGain(); g.revSend.gain.value = 0.5;
+    g.revSend.connect(g.reverb).connect(g.master);
+    g.noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const nd = g.noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    return g;
+  }
+  function useGraph(ctx, g) {
+    AC = ctx; ({ master, comp, musicBus, musicIn, sfxBus, ambBus, reverb, revSend, noiseBuf } = g); bus = sfxBus;
+  }
   function init() {
     if (AC) { if (AC.state === 'suspended') AC.resume().catch(() => {}); return; }
-    try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; return; }
-    master = AC.createGain(); master.gain.value = 0.9;
-    const comp = AC.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
-    master.connect(comp).connect(AC.destination);
-    musicBus = AC.createGain(); musicBus.gain.value = vol.music; musicBus.connect(master);
-    sfxBus = AC.createGain(); sfxBus.gain.value = vol.sfx; sfxBus.connect(master);
-    // 리버브: 직접 만든 감쇠 노이즈 임펄스
-    reverb = AC.createConvolver();
-    const len = AC.sampleRate * 2.6, ir = AC.createBuffer(2, len, AC.sampleRate);
-    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
-    reverb.buffer = ir;
-    revSend = AC.createGain(); revSend.gain.value = 0.55;
-    revSend.connect(reverb).connect(master);
-    noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
-    const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    let ctx;
+    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    useGraph(ctx, buildGraph(ctx));
     setInterval(schedule, 25);
     if (wanted) startTrack(wanted);
   }
@@ -31,7 +44,7 @@
     vol[kind] = v;
     try { localStorage.setItem(VOL_KEY, JSON.stringify(vol)); } catch (e) { /* 무시 */ }
     if (!AC) return;
-    (kind === 'music' ? musicBus : sfxBus).gain.setTargetAtTime(v, AC.currentTime, 0.05);
+    ({ music: musicBus, sfx: sfxBus, amb: ambBus })[kind].gain.setTargetAtTime(v, AC.currentTime, 0.05);
   }
   const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 
@@ -156,6 +169,13 @@
     ending: { bpm: 70, root: 50, scale: 'major', prog: [0, 3, 4, 0], pad: 0.9, arp: [0, 2, 4, 7, 4, 2], arpEvery: 2, arpInst: 'bell', arpOct: 12, arpVol: 0.35,
       melody: [[[0, 4, 4], [4, 5, 4], [8, 7, 8]], [[0, 8, 6], [6, 7, 2], [8, 5, 8]], [[0, 6, 4], [4, 7, 4], [8, 8, 8]], [[0, 7, 16]]], melInst: 'bell', melOct: 12 },
   };
+  // ───────────── 믹스 레벨 (tests/mix.js 측정으로 맞춘 값) ─────────────
+  const TRACK_LV = { title: 0.62, forest: 0.69, fungus: 0.66, dusk: 0.81, stone: 0.7, grove: 0.74, royal: 0.96, mine: 0.91, crystal: 1.0, boss: 0.84, warden: 0.88, ending: 0.74 };
+  const SFX_LV = { step: 18.51, tick: 3.51, healCharge: 1.75, shard: 3.04, map: 7.23, select: 3.9, deny: 2.39, spit: 2.76, crumble: 19.36, jump: 3.46, walljump: 2.89, djump: 3.62, land: 1.94, pogo: 2.71, swing: 9.56, dash: 10.53, pop: 2.86, clink: 2.72, rock: 1.96, heal: 1.46, hit: 4.03, hurt: 3.72, boom: 1.62, breakwall: 2.15, gate: 3.28, roar: 3.01, die: 2.51, item: 0.79, ability: 1.03, rest: 0.85, wake: 1.07 };
+  const AMB_LV = { drip: 1, forest: 1.86, grove: 1.49, dusk: 1.75, fungus: 4.46, stone: 2.96, royal: 4.33, mine: 3.84, crystal: 6.22 };
+  // 음악 덕킹: [몇 dB 낮출지, 유지 시간(초)]
+  const PUMP = { hurt: [5, 0.35], boom: [4, 0.4], breakwall: [4, 0.5], roar: [6, 0.9], gate: [3, 0.3], item: [8, 1.1], ability: [9, 1.6], rest: [5, 0.8] };
+
   const ROOM_TRACK = {
     start: 'forest', hall: 'forest', cave: 'fungus', shrine: 'fungus', chasm: 'dusk', shaft: 'stone', grotto: 'grove',
     sanctum: 'royal', throne: 'royal', mine1: 'mine', mine2: 'mine', mine3: 'crystal', mine4: 'mine',
@@ -175,7 +195,7 @@
     if (cur) { cur.fading = true; cur.gain.gain.setTargetAtTime(0.0001, t, 0.5); const old = cur; setTimeout(() => old.gain.disconnect(), 4000); }
     cur = null;
     if (!id || !TRACKS[id]) return;
-    const g = AC.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.setTargetAtTime(1, t + 0.15, 0.6); g.connect(musicBus);
+    const g = AC.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.setTargetAtTime(TRACK_LV[id] ?? 1, t + 0.15, 0.6); g.connect(musicIn);
     cur = { id, tr: TRACKS[id], gain: g, step: 0, next: t + 0.2 };
   }
   function schedule() {
@@ -208,14 +228,18 @@
   }
 
   // ───────────── 효과음 ─────────────
+  const now = () => AC.currentTime + delay;
+  function at(sec, fn) { const d = delay; delay += sec; try { fn(); } finally { delay = d; } }
   function tone(type, f0, f1, dur, v, pan = 0, wet = 0.15, a = 0.003) {
-    const t = AC.currentTime, g = out(sfxBus, pan, wet);
+    v *= lv;
+    const t = now(), g = out(bus, pan, wet);
     env(g, t, a, v, dur * 0.35, 0, dur * 0.25, t + a + 0.01);
     const o = osc(type, f0, t, t + dur + 0.3, g);
     if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
   }
   function hiss(fType, f0, f1, dur, v, pan = 0, wet = 0.1, q = 1) {
-    const t = AC.currentTime, g = out(sfxBus, pan, wet), f = AC.createBiquadFilter();
+    v *= lv;
+    const t = now(), g = out(bus, pan, wet), f = AC.createBiquadFilter();
     f.type = fType; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur);
     f.connect(g); env(g, t, 0.004, v, dur * 0.4, 0, dur * 0.2, t + 0.01); noise(t, dur + 0.3, f);
   }
@@ -223,7 +247,7 @@
     jump: p => { tone('triangle', 260, 420, 0.1, 0.12, p); hiss('bandpass', 1500, 3000, 0.08, 0.05, p); },
     djump: p => { hiss('bandpass', 900, 4000, 0.22, 0.12, p, 0.3, 2); tone('sine', 520, 900, 0.18, 0.08, p, 0.3); },
     walljump: p => { hiss('highpass', 2500, 1200, 0.08, 0.08, p); tone('triangle', 300, 480, 0.08, 0.1, p); },
-    land: (p, k = 1) => { tone('sine', 140, 60, 0.1, 0.18 * k, p, 0); hiss('lowpass', 900, 200, 0.08, 0.06 * k, p, 0); },
+    land: (p, k = 1) => { tone('sine', 140, 60, 0.1, 0.18 * k, p, 0); tone('triangle', 330, 150, 0.06, 0.1 * k, p, 0); hiss('bandpass', 1400, 400, 0.07, 0.08 * k, p, 0, 1.2); },
     step: p => hiss('bandpass', 1800 + Math.random() * 600, 900, 0.035, 0.035, p, 0, 3),
     swing: p => hiss('bandpass', 2600, 700, 0.12, 0.12, p, 0.1, 1.5),
     hit: p => { tone('square', 200, 80, 0.08, 0.12, p, 0.1); hiss('lowpass', 3000, 300, 0.1, 0.18, p, 0.1); },
@@ -232,29 +256,39 @@
     pogo: p => { tone('sine', 300, 700, 0.12, 0.13, p, 0.15); },
     hurt: p => { tone('sawtooth', 220, 55, 0.35, 0.16, p, 0.2); hiss('lowpass', 2500, 200, 0.3, 0.15, p); },
     die: () => { tone('sawtooth', 300, 40, 1.2, 0.18, 0, 0.5); hiss('lowpass', 2000, 100, 1.0, 0.12, 0, 0.5); },
-    heal: () => [0, 4, 7, 12].forEach((n, i) => setTimeout(() => AC && tone('sine', mtof(72 + n), mtof(72 + n), 0.5, 0.08, 0, 0.6), i * 70)),
+    heal: () => [0, 4, 7, 12].forEach((n, i) => at(i * 0.07, () => tone('sine', mtof(72 + n), mtof(72 + n), 0.5, 0.08, 0, 0.6))),
     healCharge: () => tone('sine', 300, 600, 0.6, 0.03, 0, 0.4, 0.3),
     shard: p => tone('sine', 1700 + Math.random() * 500, 2400, 0.07, 0.05, p, 0.3),
-    item: () => [0, 7, 12, 16, 19].forEach((n, i) => setTimeout(() => AC && INST.bell(67 + n, AC.currentTime, 0.5, 0.9, sfxBus, 0), i * 110)),
-    ability: () => [0, 4, 7, 11, 14, 19].forEach((n, i) => setTimeout(() => AC && INST.bell(62 + n, AC.currentTime, 0.5, 1, sfxBus, (i % 2 ? 0.3 : -0.3)), i * 130)),
-    boom: p => { tone('sine', 90, 30, 0.5, 0.3, p, 0.2); hiss('lowpass', 1200, 80, 0.45, 0.2, p, 0.3); },
+    item: () => [0, 7, 12, 16, 19].forEach((n, i) => INST.bell(67 + n, now() + i * 0.11, 0.5, 0.9 * lv, bus, 0)),
+    ability: () => [0, 4, 7, 11, 14, 19].forEach((n, i) => INST.bell(62 + n, now() + i * 0.13, 0.5, lv, bus, (i % 2 ? 0.3 : -0.3))),
+    boom: p => { tone('sine', 90, 30, 0.5, 0.3, p, 0.2); tone('sawtooth', 170, 60, 0.35, 0.09, p, 0.2); hiss('bandpass', 1100, 220, 0.4, 0.2, p, 0.3, 0.8); hiss('lowpass', 1200, 80, 0.45, 0.2, p, 0.3); },
     roar: p => { tone('sawtooth', 110, 70, 1.1, 0.14, p, 0.5, 0.15); tone('sawtooth', 113, 72, 1.1, 0.12, p, 0.5, 0.15); hiss('bandpass', 600, 250, 1.0, 0.12, p, 0.5, 0.7); },
     gate: () => { tone('square', 70, 50, 0.4, 0.15, -0.6, 0.4); hiss('lowpass', 1500, 100, 0.4, 0.15, -0.6, 0.3); },
-    crumble: p => { for (let i = 0; i < 4; i++) setTimeout(() => AC && hiss('bandpass', 900 + Math.random() * 1200, 300, 0.06, 0.06, p, 0.1, 2), i * 60); },
+    crumble: p => { for (let i = 0; i < 4; i++) at(i * 0.06, () => hiss('bandpass', 900 + Math.random() * 1200, 300, 0.06, 0.06, p, 0.1, 2)); },
     breakwall: p => { hiss('lowpass', 2500, 100, 0.6, 0.25, p, 0.3); tone('sine', 120, 40, 0.4, 0.2, p); },
     spit: p => { tone('sine', 500, 180, 0.12, 0.08, p, 0.1); hiss('bandpass', 1200, 600, 0.06, 0.04, p); },
     pop: p => { tone('sine', 700, 200, 0.12, 0.1, p, 0.2); hiss('highpass', 3000, 1500, 0.1, 0.06, p); },
     rock: p => { hiss('lowpass', 1500, 150, 0.25, 0.14, p, 0.2); tone('sine', 110, 50, 0.2, 0.12, p); },
-    rest: () => [0, 7, 12].forEach((n, i) => setTimeout(() => AC && INST.bell(64 + n, AC.currentTime, 0.5, 0.8, sfxBus, 0), i * 160)),
+    rest: () => [0, 7, 12].forEach((n, i) => INST.bell(64 + n, now() + i * 0.16, 0.5, 0.8 * lv, bus, 0)),
     tick: () => tone('square', 900, 900, 0.03, 0.04, 0, 0),
     select: () => { tone('triangle', 660, 990, 0.08, 0.08, 0, 0.2); },
     deny: () => { tone('square', 200, 150, 0.15, 0.07, 0, 0); },
     map: () => hiss('bandpass', 1200, 2500, 0.15, 0.06, 0, 0.1, 1),
-    wake: () => INST.bell(50, AC.currentTime, 2, 1, sfxBus, 0),
+    wake: () => INST.bell(50, now(), 2, lv, bus, 0),
   };
   function sfx(name, pan = 0, k) {
     if (!AC || !SFX[name] || vol.sfx <= 0) return;
-    try { SFX[name](pan, k); } catch (e) { /* 소리는 실패해도 게임은 계속 */ }
+    lv = SFX_LV[name] ?? 1;
+    try { SFX[name](pan, k); if (PUMP[name]) pump(...PUMP[name]); } catch (e) { /* 소리는 실패해도 게임은 계속 */ }
+    lv = 1;
+  }
+  // 큰 소리가 날 때 음악을 잠깐 낮춰 소리가 묻히지 않게 (사이드체인 덕킹 흉내)
+  let ducked = false;
+  function pump(db, hold) {
+    if (ducked) return;
+    const t = now(), gg = musicIn.gain, low = Math.pow(10, -db / 20);
+    gg.cancelScheduledValues(t); gg.setValueAtTime(gg.value, t);
+    gg.setTargetAtTime(low, t, 0.02); gg.setTargetAtTime(1, t + hold, hold * 0.6);
   }
 
   // ───────────── 환경음 ─────────────
@@ -264,6 +298,16 @@
     fungus: { f: 220, q: 1.2, v: 0.05, wob: 0.08, drip: 0.5 }, stone: { f: 300, q: 0.8, v: 0.05, wob: 0.1, drip: 0.3 },
     royal: { f: 260, q: 1, v: 0.04, wob: 0.06 }, mine: { f: 120, q: 1.5, v: 0.08, wob: 0.05, drip: 0.6 }, crystal: { f: 1800, q: 3, v: 0.015, wob: 0.1, drip: 0.9 },
   };
+  function dripSound() { bus = ambBus; lv = AMB_LV.drip; try { tone('sine', 1400 + Math.random() * 1600, 700, 0.12, 0.03, Math.random() * 1.6 - 0.8, 0.8); } finally { bus = sfxBus; lv = 1; } }
+  function ambSource(conf, t) {
+    const g = AC.createGain(), f = AC.createBiquadFilter();
+    f.type = 'bandpass'; f.frequency.value = conf.f; f.Q.value = conf.q;
+    g.gain.setValueAtTime(0.0001, t); g.gain.setTargetAtTime(conf.v * (AMB_LV[conf.key] ?? 1), t, 0.8);
+    const src = AC.createBufferSource(); src.buffer = noiseBuf; src.loop = true; src.connect(f).connect(g).connect(ambBus); src.start(t);
+    const lfo = AC.createOscillator(), lg = AC.createGain(); lfo.frequency.value = conf.wob; lg.gain.value = conf.f * 0.5;
+    lfo.connect(lg).connect(f.frequency); lfo.start(t);
+    return { g, src, lfo };
+  }
   function setAmbience(id) {
     if (!AC) return;
     const conf = AMB[id];
@@ -271,22 +315,46 @@
     if (amb) { const old = amb; old.g.gain.setTargetAtTime(0.0001, AC.currentTime, 0.4); setTimeout(() => { try { old.src.stop(); old.lfo.stop(); } catch (e) { /* 이미 멈춤 */ } }, 3000); clearInterval(old.drip); }
     amb = null;
     if (!conf) return;
-    const t = AC.currentTime, g = AC.createGain(), f = AC.createBiquadFilter();
-    f.type = 'bandpass'; f.frequency.value = conf.f; f.Q.value = conf.q;
-    g.gain.setValueAtTime(0.0001, t); g.gain.setTargetAtTime(conf.v, t, 0.8);
-    const src = AC.createBufferSource(); src.buffer = noiseBuf; src.loop = true; src.connect(f).connect(g).connect(sfxBus); src.start();
-    const lfo = AC.createOscillator(), lg = AC.createGain(); lfo.frequency.value = conf.wob; lg.gain.value = conf.f * 0.5;
-    lfo.connect(lg).connect(f.frequency); lfo.start();
-    const drip = conf.drip ? setInterval(() => { if (Math.random() < conf.drip * 0.35) tone('sine', 1400 + Math.random() * 1600, 700, 0.12, 0.03, Math.random() * 1.6 - 0.8, 0.8); }, 400) : 0;
+    const { g, src, lfo } = ambSource({ ...conf, key: id }, AC.currentTime);
+    const drip = conf.drip ? setInterval(() => { if (Math.random() < conf.drip * 0.35) dripSound(); }, 400) : 0;
     amb = { id, g, src, lfo, drip };
   }
 
   window.AUDIO = {
-    init, sfx, setVolume, vol, TRACKS,
+    init, sfx, setVolume, vol, TRACKS, AMB_KEYS: null,
     music(id) { startTrack(id); },
     room(id, ambKey) { startTrack(ROOM_TRACK[id] || 'forest'); setAmbience(ambKey); },
-    duck(on) { if (AC) musicBus.gain.setTargetAtTime(on ? vol.music * 0.25 : vol.music, AC.currentTime, 0.3); },
+    duck(on) {
+      ducked = on; if (!AC) return;
+      const gg = musicIn.gain; gg.cancelScheduledValues(AC.currentTime); gg.setTargetAtTime(on ? 0.25 : 1, AC.currentTime, 0.3);
+    },
+    // ── 믹스 측정용: 오프라인으로 곡/효과음/환경음을 렌더 (실제 재생과 같은 그래프·레벨) ──
+    async render(kind, id, sec = 4, opt = {}) {
+      const SR = 48000, ctx = new OfflineAudioContext(2, Math.ceil(SR * sec), SR);
+      const saved = { AC, master, comp, musicBus, musicIn, sfxBus, ambBus, reverb, revSend, noiseBuf };
+      const g = buildGraph(ctx, opt.comp !== false);
+      useGraph(ctx, g);
+      try {
+        if (kind === 'music' || kind === 'mix') {
+          const tid = kind === 'mix' ? opt.track : id, tr = TRACKS[tid], spb = 60 / tr.bpm / 4, tg = ctx.createGain();
+          tg.gain.value = TRACK_LV[tid] ?? 1; tg.connect(musicIn);
+          for (let st = 0, t = 0; t < sec; st++, t += spb) playStep(tr, st, t, spb, tg);
+        }
+        if (kind === 'sfx') { lv = SFX_LV[id] ?? 1; SFX[id](0, opt.k); lv = 1; }
+        if (kind === 'amb') {
+          const conf = AMB[id]; const a = ambSource({ ...conf, key: id }, 0); a.g.gain.setValueAtTime(conf.v * (AMB_LV[id] ?? 1), 0);
+          if (conf.drip) for (let t = 0; t < sec; t += 0.4) if (Math.random() < conf.drip * 0.35) at(t, dripSound);
+        }
+        if (kind === 'mix') for (const [t, n] of opt.events) at(t, () => { lv = SFX_LV[n] ?? 1; SFX[n](0); if (PUMP[n]) pump(...PUMP[n]); lv = 1; });
+      } finally { if (saved.AC) useGraph(saved.AC, saved); else { AC = null; bus = null; } }
+      const buf = await ctx.startRendering();
+      return [buf.getChannelData(0), buf.getChannelData(1)];
+    },
+    SFX_NAMES: null,
     get current() { return cur ? cur.id : wanted; },
     get ready() { return !!AC; },
   };
+  window.AUDIO.SFX_NAMES = Object.keys(SFX);
+  window.AUDIO.AMB_KEYS = Object.keys(AMB);
+  window.AUDIO.LV = { TRACK_LV, SFX_LV, AMB_LV };
 })();

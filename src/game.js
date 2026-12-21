@@ -1624,6 +1624,11 @@
       <div class="tsec">소리</div>
       <label class="tr"><span class="tl">음악</span><output id="vv-music"></output><input type="range" id="vol-music" min="0" max="1" step="0.05"></label>
       <label class="tr"><span class="tl">효과음</span><output id="vv-sfx"></output><input type="range" id="vol-sfx" min="0" max="1" step="0.05"></label>
+      <label class="tr"><span class="tl">환경음</span><output id="vv-amb"></output><input type="range" id="vol-amb" min="0" max="1" step="0.05"></label>
+      <div class="tsec">사운드 테스트</div>
+      <div class="tp"><select id="snd-track">${Object.keys(TRACK_NAMES).map(k => `<option value="${k}">${TRACK_NAMES[k]}</option>`).join('')}</select>
+        <button type="button" id="snd-play">▶ 듣기</button><button type="button" id="snd-stop">■ 원래 곡</button></div>
+      <div class="tp tsfx">${SFX_TEST.map(([k, n]) => `<button type="button" data-sfx="${k}">${n}</button>`).join('')}</div>
       <div class="tsec">조작감</div>
       <div class="tp">${presets}</div>
       <div id="tune-read" class="tread"></div>
@@ -1633,11 +1638,14 @@
       const inp = tuneEl.querySelector('#tune-' + k);
       inp.addEventListener('input', () => { TUNE[k] = parseFloat(inp.value); saveTune(); refreshTune(); });
     }
-    for (const k of ['music', 'sfx']) {
+    tuneEl.querySelector('#snd-play').addEventListener('click', () => { AU.init(); previewing = true; AU.music(tuneEl.querySelector('#snd-track').value); });
+    tuneEl.querySelector('#snd-stop').addEventListener('click', restoreMusic);
+    tuneEl.querySelectorAll('[data-sfx]').forEach(b => b.addEventListener('click', () => { AU.init(); AU.sfx(b.dataset.sfx, 0, 1); }));
+    for (const k of ['music', 'sfx', 'amb']) {
       const inp = tuneEl.querySelector('#vol-' + k);
       inp.value = AU.vol[k];
       const show = () => { tuneEl.querySelector('#vv-' + k).textContent = Math.round(AU.vol[k] * 100) + '%'; };
-      inp.addEventListener('input', () => { AU.init(); AU.setVolume(k, parseFloat(inp.value)); show(); if (k === 'sfx') snd('tick'); });
+      inp.addEventListener('input', () => { AU.init(); AU.setVolume(k, parseFloat(inp.value)); show(); if (k === 'sfx') snd('jump'); });
       show();
     }
     tuneEl.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => {
@@ -1669,12 +1677,27 @@
       `<div>제자리 점프 가로 거리 <b>${r.dist.toFixed(1)}칸</b> · 대시 거리 <b>${r.dashDist.toFixed(1)}칸</b></div>` +
       warn.map(w => `<div class="twarn">⚠ ${w}</div>`).join('');
   }
+  const TRACK_NAMES = { title: '타이틀', forest: '숲', fungus: '버섯 동굴', dusk: '황혼 협곡', stone: '돌 굴뚝', grove: '이끼 정원',
+    royal: '왕궁', mine: '광산', crystal: '수정 동굴', boss: '보스전', warden: '수호자전', ending: '엔딩' };
+  const SFX_TEST = [['jump', '점프'], ['djump', '이단 점프'], ['land', '착지'], ['step', '발소리'], ['swing', '공격'], ['hit', '타격'], ['clink', '막힘'],
+    ['dash', '대시'], ['pogo', '튕기기'], ['hurt', '피격'], ['heal', '회복'], ['shard', '조각'], ['boom', '폭발'], ['roar', '포효'], ['item', '아이템'], ['ability', '능력']];
+  let previewing = false;
+  // 미리 듣기 뒤 지금 상황에 맞는 곡으로 되돌리기
+  function restoreMusic() {
+    previewing = false;
+    if (mode === 'title') AU.music('title');
+    else if (mode === 'ending') AU.music('ending');
+    else if (boss && !['sleep', 'dead'].includes(boss.state)) AU.music('boss');
+    else if (warden && !['sleep', 'dead'].includes(warden.state)) AU.music('warden');
+    else if (room) AU.room(room.id, art.themeKey);
+  }
   function toggleTune(force) {
     if (!tuneEl) buildTune();
     if (!tuneEl) return;
     const open = force ?? tuneEl.hidden;
     tuneEl.hidden = !open;
     if (open) refreshTune();
+    else if (previewing) restoreMusic();
   }
   document.getElementById('tune-btn')?.addEventListener('click', () => toggleTune());
 

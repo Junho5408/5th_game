@@ -481,6 +481,13 @@ function check(name, ok, info = '') {
     const before = g.AU.current; H.hold('right'); H.run(60); H.reset();
     return { before, after: g.AU.current };
   });
+  const prev = await page.evaluate(() => {
+    const g = window.__game; H.setup('mine3', 20, 13); g.toggleTune(true);
+    document.querySelector('#snd-track').value = 'ending'; document.querySelector('#snd-play').click();
+    const during = g.AU.current; document.querySelector('[data-sfx="hit"]').click(); g.toggleTune(false);
+    return { during, after: g.AU.current, amb: g.AU.vol.amb };
+  });
+  check('사운드 테스트: 미리 듣기 후 닫으면 지역 곡으로 복귀', prev.during === 'ending' && prev.after === 'crystal' && prev.amb > 0, JSON.stringify(prev));
   check('보스가 깨어나면 전투 음악', auBoss.before === 'royal' && auBoss.after === 'boss', JSON.stringify(auBoss));
 
   // 스크린샷 몇 장
