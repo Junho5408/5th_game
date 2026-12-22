@@ -12,7 +12,7 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:#050b0d;color:#ece4cc;font:15px/1.5 "Gowun Dodum","Noto Sans KR",sans-serif;overflow:hidden}
 #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
-canvas{display:block;width:min(100vw,calc(100vh * 16 / 9));height:auto;aspect-ratio:16/9;image-rendering:pixelated;background:#000}
+canvas{display:block;width:min(100vw,calc(100vh * 16 / 9));height:auto;aspect-ratio:16/9;background:#000}
 #touch{position:fixed;inset:auto 0 0 0;display:none;justify-content:space-between;align-items:flex-end;padding:12px 14px calc(12px + env(safe-area-inset-bottom));pointer-events:none}
 @media (pointer:coarse){#touch{display:flex}}
 .pad,.acts{display:grid;gap:8px;pointer-events:auto}
@@ -22,12 +22,15 @@ canvas{display:block;width:min(100vw,calc(100vh * 16 / 9));height:auto;aspect-ra
 #touch button.on{background:rgba(242,195,91,.35);border-color:#f2c35b}
 .sys{position:fixed;top:10px;right:10px;display:none;gap:8px;pointer-events:auto}
 @media (pointer:coarse){.sys{display:flex}}
-.sys button{width:44px;height:44px}
+.sys button{width:46px;height:46px;border:1.5px solid rgba(236,228,204,.4);background:rgba(9,18,20,.6);color:#ece4cc;border-radius:50%;font:700 13px "Gowun Dodum","Noto Sans KR",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+.sys button.on{background:rgba(242,195,91,.35);border-color:#f2c35b}
 #tune-btn{position:fixed;top:10px;right:12px;height:34px;padding:0 14px;border-radius:17px;border:1px solid rgba(236,228,204,.3);background:rgba(9,18,20,.6);color:#ece4cc;font:13px "Gowun Dodum","Noto Sans KR",sans-serif;cursor:pointer}
 #tune-btn b{display:inline-block;margin-left:6px;padding:0 6px;border:1px solid rgba(236,228,204,.4);border-radius:5px;font-size:11px}
 #tune-btn:focus-visible{outline:2px solid #f2c35b;outline-offset:2px}
 @media (pointer:coarse){#tune-btn{right:auto;left:12px}}
 #tune-btn:hover{background:rgba(236,228,204,.16)}
+body:not([data-mode="play"]) #touch,body:not([data-mode="play"]) .sys{display:none}
+@media (pointer:coarse){#tune-btn b{display:none}}
 #tune-btn{transition:opacity .15s}
 #tune-btn.hide{opacity:0;pointer-events:none}
 #tune{position:fixed;top:0;right:0;bottom:0;width:min(350px,100vw);overflow-y:auto;background:linear-gradient(#112022fc,#060d0ffc);border-left:1px solid rgba(236,228,204,.22);box-shadow:-12px 0 40px rgba(0,0,0,.5);padding:16px 18px 28px;z-index:5}

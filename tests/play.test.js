@@ -853,6 +853,32 @@ function check(name, ok, info = '') {
   });
   check('엔딩: 에필로그 건너뛰기 → 결과 카드 → 계속 탐험하기', endRun.skipped && endRun.stillEnding && endRun.mode === 'play' && endRun.lines === 4 && endRun.lit === 3 && endRun.pct > 0 && !endRun.full, JSON.stringify(endRun));
 
+  // 41. 디자인 점검에서 나온 버그 재발 방지
+  const uiFix = await page.evaluate(async () => {
+    const g = window.__game, raf = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    H.setup('start', 6, 19, { owned: ['1', '2', '3', '4', '5', '6', '7', '8'], shards: 200 });
+    H.tap('up'); await raf();
+    const L = g.benchLayout, last = L.rows.length, inside = L.rows.every(r => r.x >= L.x && r.y >= L.y && r.x + r.w <= L.x + L.w && r.y + r.h <= L.y + L.h - 40) && L.y >= 0 && L.y + L.h <= 540;
+    H.tap('down'); H.tap('right'); H.tap('jump'); const byKey = g.S.equipped.join();   // 2번째 줄 → 옆 줄 = 문양 6
+    const c = g.canvas.getBoundingClientRect(), r = L.rows[0];                       // 마우스로 첫 문양
+    g.canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: c.left + (r.x + 20) / 960 * c.width, clientY: c.top + (r.y + 20) / 540 * c.height }));
+    const byMouse = g.S.equipped.join(), mode = g.mode; H.tap('attack');
+    let pumpMax = 0; for (let t = 0; t < 60; t += 0.05) pumpMax = Math.max(pumpMax, g.spitPump(t));
+    return { rows: last, inside, byKey, byMouse, mode, pumpMax, ratio: g.canvas.width / g.canvas.height };
+  });
+  check('문양 8개를 다 모아도 휴식처 메뉴가 창 안에 들어감', uiFix.rows === 10 && uiFix.inside, JSON.stringify(uiFix));
+  check('휴식처 메뉴: 방향키로 옆 줄 이동, 마우스로 장착', uiFix.byKey === '6' && uiFix.byMouse === '6,1' && uiFix.mode === 'bench', JSON.stringify(uiFix));
+  check('포자꽃은 멀리서 기다려도 끝없이 부풀지 않음', uiFix.pumpMax > 2 && uiFix.pumpMax < 4, String(uiFix.pumpMax));
+
+  // 42. 균사 군주: 넓은 갓도 맞는 판정, 하지만 갓 아래에 서 있기만 해서는 다치지 않음
+  const cap = await page.evaluate(() => {
+    const g = window.__game; H.setup('throne', 20, 19); const b = g.boss; b.state = 'idle'; b.t = 99; const hp0 = b.hp;
+    g.P.x = b.x + b.w + 4; g.P.y = b.y + b.h - g.P.h; g.P.inv = 0; const hp = g.P.hp; H.run(20); const safe = g.P.hp === hp;
+    g.P.x = b.x + b.w + 50; g.P.face = -1; H.tap('attack'); H.run(4);
+    return { safe, hit: b.hp < hp0 };
+  });
+  check('균사 군주: 갓을 베면 맞고, 갓 아래는 안전', cap.safe && cap.hit, JSON.stringify(cap));
+
   // 스크린샷 몇 장
   await page.evaluate(() => { H.setup('chasm', 20, 19, { dash: true }); window.__game.loadRoom('chasm', { x: 27, y: 19 }); H.run(10); window.__game.manual = false; window.__game.mode = 'play'; });
   await page.waitForTimeout(400);

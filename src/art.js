@@ -8,16 +8,16 @@
   // ───────────── 테마 ─────────────
   const THEMES = {
     forest: { sky: ['#2b4148', '#0e171b'], far: '#1d2f35', mid: '#14232a', tile: '#34524f', hi: '#5b8a7a', dk: '#1d302f', edge: '#8fd6b0', glow: '#c8ffd9', motif: 'mushroom', deco: 'mushroom', under: 'roots', plank: 'fungus', dark: 0.38, rays: 'rgba(210,255,225,0.06)', fog: 'rgba(143,214,176,0.10)', grade: '#3f7a6a' },
-    fungus: { sky: ['#2a2140', '#0e0b17'], far: '#211a33', mid: '#181226', tile: '#4a3a63', hi: '#7a62a0', dk: '#271e38', edge: '#c49be0', glow: '#f0c8ff', motif: 'mushroom', deco: 'mushroom', under: 'roots', plank: 'fungus', dark: 0.5, rays: null, fog: 'rgba(196,155,224,0.10)', grade: '#5a3a7a', hang: true },
+    fungus: { sky: ['#2a2140', '#0e0b17'], far: '#211a33', mid: '#181226', tile: '#4a3a63', hi: '#7a62a0', dk: '#271e38', edge: '#c49be0', glow: '#f0c8ff', motif: 'mushroom', deco: 'mushroom', under: 'roots', plank: 'fungus', dark: 0.4, rays: null, fog: 'rgba(196,155,224,0.10)', grade: '#5a3a7a', hang: true },
     dusk: { sky: ['#4a2d26', '#140c0b'], far: '#33201c', mid: '#231512', tile: '#5e4038', hi: '#9a6a52', dk: '#33221d', edge: '#e0a77a', glow: '#ffd6a8', motif: 'pillar', deco: 'grass', under: 'drips', plank: 'wood', dark: 0.25, rays: 'rgba(255,210,170,0.07)', fog: 'rgba(224,167,122,0.10)', grade: '#8a4a30' },
-    stone: { sky: ['#222c35', '#0a0e12'], far: '#1a232b', mid: '#121a21', tile: '#3e4e5a', hi: '#6a8290', dk: '#222c34', edge: '#a6c3c9', glow: '#d8f4ff', motif: 'pillar', deco: 'grass', under: 'drips', plank: 'wood', dark: 0.45, rays: 'rgba(200,230,255,0.04)', fog: 'rgba(166,195,201,0.08)', grade: '#3a5a6a' },
+    stone: { sky: ['#222c35', '#0a0e12'], far: '#1a232b', mid: '#121a21', tile: '#3e4e5a', hi: '#6a8290', dk: '#222c34', edge: '#a6c3c9', glow: '#d8f4ff', motif: 'pillar', deco: 'grass', under: 'drips', plank: 'wood', dark: 0.32, rays: 'rgba(200,230,255,0.04)', fog: 'rgba(166,195,201,0.08)', grade: '#3a5a6a', paintDim: 0.12, lift: 0.14 },
     grove: { sky: ['#1b3a28', '#08130d'], far: '#16301f', mid: '#0f2316', tile: '#2f5a3f', hi: '#5c9a63', dk: '#183220', edge: '#9be08a', glow: '#e4ffb0', motif: 'mushroom', deco: 'fern', under: 'roots', plank: 'fungus', dark: 0.3, rays: 'rgba(220,255,180,0.07)', fog: 'rgba(155,224,138,0.10)', grade: '#3f7a3a' },
     royal: { sky: ['#3a1622', '#12060a'], far: '#2a0f19', mid: '#1d0a11', tile: '#5e2a3a', hi: '#9a4a5e', dk: '#331520', edge: '#ff9a8a', glow: '#ffc8c0', motif: 'mushroom', deco: 'mushroom', under: 'roots', plank: 'fungus', dark: 0.42, rays: 'rgba(255,190,190,0.05)', fog: 'rgba(255,138,122,0.09)', grade: '#7a2a3a' },
-    mine: { sky: ['#1e2236', '#080912'], far: '#181b2c', mid: '#10121f', tile: '#46435e', hi: '#726e94', dk: '#24223a', edge: '#8fd0ff', glow: '#bfe8ff', motif: 'crystal', deco: 'crystal', under: 'drips', plank: 'rail', dark: 0.55, rays: null, fog: 'rgba(143,208,255,0.07)', grade: '#3a3a7a', hang: false },
+    mine: { sky: ['#1e2236', '#080912'], far: '#181b2c', mid: '#10121f', tile: '#5a5676', hi: '#8a84b0', dk: '#2e2b48', edge: '#8fd0ff', glow: '#bfe8ff', motif: 'crystal', deco: 'crystal', under: 'drips', plank: 'rail', dark: 0.26, rays: null, fog: 'rgba(143,208,255,0.07)', grade: '#3a3a7a', hang: false, paintDim: 0.04, lift: 0.34 },
     crystal: { sky: ['#14284a', '#050b16'], far: '#11213d', mid: '#0b172b', tile: '#2f4a72', hi: '#5a80b0', dk: '#18263f', edge: '#a5f0ff', glow: '#e0fbff', motif: 'crystal', deco: 'crystal', under: 'drips', plank: 'rail', dark: 0.48, rays: 'rgba(180,240,255,0.05)', fog: 'rgba(165,240,255,0.10)', grade: '#2a5a8a' },
     // 바람 고원: 새벽 하늘빛, 구름이 걸린 바위 첨탑
     sky: { sky: ['#7f9fc0', '#22304a'], far: '#5a7696', mid: '#3d5470', tile: '#5f7088', hi: '#a6b8cc', dk: '#36435a', edge: '#eef5ff', glow: '#fff1cf', motif: 'cloud', deco: 'grass', under: 'roots', plank: 'wood', hang: false, dark: 0.12, rays: 'rgba(255,244,214,0.10)', fog: 'rgba(225,238,255,0.14)', grade: '#7a92b4' },
-    fen: { sky: ['#183a3a', '#061312'], far: '#143130', mid: '#0d2423', tile: '#2c4a40', hi: '#5e8f72', dk: '#16291f', edge: '#a8e6b0', glow: '#f4ffb8', motif: 'mushroom', deco: 'fern', under: 'roots', plank: 'fungus', hang: true, dark: 0.42, rays: null, fog: 'rgba(168,230,176,0.12)', grade: '#2f6a5a' },
+    fen: { sky: ['#183a3a', '#061312'], far: '#143130', mid: '#0d2423', tile: '#2c4a40', hi: '#5e8f72', dk: '#16291f', edge: '#a8e6b0', glow: '#f4ffb8', motif: 'mushroom', deco: 'fern', under: 'roots', plank: 'fungus', hang: true, dark: 0.32, rays: null, fog: 'rgba(168,230,176,0.12)', grade: '#2f6a5a' },
   };
   const ROOM_THEME = {
     start: 'forest', hall: 'forest', cave: 'fungus', shrine: 'fungus', chasm: 'dusk', belfry: 'dusk', sky1: 'sky', sky2: 'sky', sky3: 'sky', sky4: 'sky', shaft: 'stone',
@@ -171,6 +171,7 @@
       const oy = Math.max(VH - PAINT_H, -Math.min(PAINT_H - VH, cam.y * 0.06));
       ctx.drawImage(art, ox, oy); if (ox + W < VW) ctx.drawImage(art, ox + W, oy);
       // 대기 원근: 먼 그림은 하늘색으로 살짝 눌러 앞쪽 지형이 또렷하게, 아래로 갈수록 더 어둡게
+      if (th.lift) { ctx.save(); ctx.globalCompositeOperation = 'color-dodge'; ctx.globalAlpha = th.lift; ctx.fillStyle = '#9fa8c8'; ctx.fillRect(0, 0, VW, VH); ctx.restore(); }
       ctx.fillStyle = hexA(th.sky[1], th.paintDim ?? 0.22); ctx.fillRect(0, 0, VW, VH);
       const low = ctx.createLinearGradient(0, VH * 0.35, 0, VH);
       low.addColorStop(0, hexA(th.sky[1], 0)); low.addColorStop(1, hexA(th.sky[1], 0.6));
@@ -201,147 +202,220 @@
   }
 
   // ───────────── 지형 (방마다 한 번 그림) ─────────────
+  // 충돌은 24px 타일 그대로 두고, 그림만 유기적으로: 타일 덩어리의 윤곽선을 따라 구불구불한 외곽을 만들고
+  // 배경과 같은 붓결의 흙·바위·뿌리 질감(assets/terrain.jpg)을 지역색으로 물들여 채운다.
   const STATIC_SOLID = '#';
-  function buildRoom(room, grid) {
+  let terrainImg = null;
+  if (typeof document !== 'undefined') { const im = new Image(); im.onload = () => { terrainImg = im; }; im.src = 'assets/terrain.jpg'; }
+  const wob = (x, y) => Math.sin(x * 0.061 + y * 0.043) * 0.5 + Math.sin(x * 0.137 - y * 0.119 + 1.7) * 0.32 + Math.sin(x * 0.29 + y * 0.23 + 4.1) * 0.18;
+  // 타일 경계를 이어 닫힌 고리들로 (진행 방향의 오른쪽이 땅)
+  function traceLoops(isSolid, x0, y0, x1, y1) {
+    const next = new Map(), key = (x, y) => x + ',' + y;
+    const add = (ax, ay, bx, by) => { const k = key(ax, ay); if (!next.has(k)) next.set(k, []); next.get(k).push([bx, by]); };
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      if (!isSolid(x, y)) continue;
+      if (y > y0 && !isSolid(x, y - 1)) add(x, y, x + 1, y); else if (y === y0) add(x, y, x + 1, y);
+      if (x === x1 || !isSolid(x + 1, y)) add(x + 1, y, x + 1, y + 1);
+      if (y === y1 || !isSolid(x, y + 1)) add(x + 1, y + 1, x, y + 1);
+      if (x === x0 || !isSolid(x - 1, y)) add(x, y + 1, x, y);
+    }
+    const loops = [];
+    for (const [k, list] of next) while (list.length) {
+      const start = k.split(',').map(Number), pts = [start]; let cur = list.pop(), dir = [cur[0] - start[0], cur[1] - start[1]];
+      while (cur[0] !== start[0] || cur[1] !== start[1]) {
+        pts.push(cur);
+        const outs = next.get(key(cur[0], cur[1])); if (!outs || !outs.length) break;
+        // 모서리가 맞닿은 곳에서는 오른쪽으로 꺾어 덩어리를 따로 유지
+        let pick = 0; if (outs.length > 1) for (let i = 0; i < outs.length; i++) { const d = [outs[i][0] - cur[0], outs[i][1] - cur[1]]; if (d[0] === -dir[1] && d[1] === dir[0]) pick = i; }
+        const n = outs.splice(pick, 1)[0]; dir = [n[0] - cur[0], n[1] - cur[1]]; cur = n;
+      }
+      loops.push(pts);
+    }
+    return loops;
+  }
+  // 고리를 부드럽게: 윗면은 거의 평평(밟는 높이 유지), 벽은 살짝, 천장은 많이 울퉁불퉁, 모서리는 둥글게
+  function organicLoop(pts) {
+    const n = pts.length, out = [];
+    for (let i = 0; i < n; i++) {
+      const p = pts[(i + n - 1) % n], a = pts[i], b = pts[(i + 1) % n], q = pts[(i + 2) % n];
+      const dx = b[0] - a[0], dy = b[1] - a[1], nx = dy, ny = -dx;   // 바깥 방향
+      const cornerA = (a[0] - p[0]) !== dx || (a[1] - p[1]) !== dy, cornerB = (q[0] - b[0]) !== dx || (q[1] - b[1]) !== dy;
+      const top = ny < 0, bottom = ny > 0;
+      for (let s = 0; s < 4; s++) {
+        const t = (s + 0.5) / 4; let inset = 0;
+        if (cornerA && s === 0) inset = top ? 1.5 : 3.5; if (cornerB && s === 3) inset = top ? 1.5 : 3.5;
+        const wx = (a[0] + dx * t) * T, wy = (a[1] + dy * t) * T, w = wob(wx, wy);
+        const off = top ? w * 0.8 : bottom ? 2.5 + w * 4.5 : w * 2.6 - 0.6;
+        out.push([wx + nx * (off - inset), wy + ny * (off - inset)]);
+      }
+    }
+    return out;
+  }
+  function pathLoops(c, loops) {
+    c.beginPath();
+    for (const L of loops) {
+      const n = L.length, m = (i, j) => [(L[i][0] + L[j][0]) / 2, (L[i][1] + L[j][1]) / 2];
+      const s = m(n - 1, 0); c.moveTo(s[0], s[1]);
+      for (let i = 0; i < n; i++) { const e = m(i, (i + 1) % n); c.quadraticCurveTo(L[i][0], L[i][1], e[0], e[1]); }
+      c.closePath();
+    }
+  }
+  function paintTexture(c, x, y, w, h, scale, alpha, mode) {
+    if (!terrainImg) return;
+    const iw = terrainImg.width * scale, ih = terrainImg.height * scale;
+    c.save(); c.globalAlpha = alpha; c.globalCompositeOperation = mode;
+    const i0 = Math.floor(x / iw), i1 = Math.floor((x + w) / iw), j0 = Math.floor(y / ih), j1 = Math.floor((y + h) / ih);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {   // 한 칸씩 뒤집어 이음매 없이
+      c.save(); c.translate(i * iw + (i & 1 ? iw : 0), j * ih + (j & 1 ? ih : 0)); c.scale(i & 1 ? -1 : 1, j & 1 ? -1 : 1); c.drawImage(terrainImg, 0, 0, iw, ih); c.restore();
+    }
+    c.restore();
+  }
+  function tuft(c, r, x, y, th, tall) {
+    const n = 4 + Math.floor(r() * 4), lean = (r() - 0.5) * 5;
+    for (let i = 0; i < n; i++) {
+      const bx = x + (i - n / 2) * 2.1 + r() * 1.5, h = (0.45 + r() * 0.55) * tall, l = lean + (i - n / 2) * 1.1, w = 0.9 + r() * 0.7;
+      c.fillStyle = mix(mix(th.edge, th.dk, 0.25 + r() * 0.45), '#ffffff', r() * 0.08);
+      c.beginPath(); c.moveTo(bx - w, y + 2); c.quadraticCurveTo(bx + l * 0.2 - w * 0.4, y - h * 0.6, bx + l, y - h); c.quadraticCurveTo(bx + l * 0.35 + w * 0.6, y - h * 0.5, bx + w, y + 2); c.fill();
+    }
+  }
+  function capMushroom(c, r, x, y, h, rad, th, lights) {
+    const lean = (r() - 0.5) * 4, tx = x + lean, ty = y - h;
+    c.strokeStyle = mix('#efe6d2', th.dk, 0.25); c.lineWidth = Math.max(1.4, rad * 0.36); c.lineCap = 'round';
+    c.beginPath(); c.moveTo(x, y + 2); c.quadraticCurveTo(x - lean * 0.4, y - h * 0.5, tx, ty); c.stroke();
+    c.fillStyle = mix(th.dk, '#000000', 0.2); c.beginPath(); c.ellipse(tx, ty + 0.4, rad * 0.96, rad * 0.28, lean * 0.03, 0, 7); c.fill();
+    const g = c.createLinearGradient(tx - rad, ty - rad, tx + rad, ty); g.addColorStop(0, mix(th.glow, '#ffffff', 0.25)); g.addColorStop(0.45, th.edge); g.addColorStop(1, mix(th.edge, th.dk, 0.55));
+    c.fillStyle = g; c.beginPath(); c.moveTo(tx - rad, ty); c.bezierCurveTo(tx - rad * 0.9, ty - rad * 1.15, tx + rad * 0.9, ty - rad * 1.15, tx + rad, ty); c.quadraticCurveTo(tx, ty + rad * 0.3, tx - rad, ty); c.fill();
+    lights.push({ x: tx, y: ty, r: 26 + rad * 5, i: 0.4, c: th.glow });
+  }
+  function crystalShard(c, x, y, h, w, tilt, th) {
+    const tx = x + tilt, ty = y - h, mx = x + tilt * 0.55;
+    const f = (col, pts) => { c.fillStyle = col; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.fill(); };
+    f(mix(th.edge, '#ffffff', 0.3), [[x - w, y + 2], [mx - w * 0.9, y - h * 0.62], [tx, ty], [mx + w * 0.1, y - h * 0.5], [x, y + 2]]);
+    f(mix(th.edge, th.dk, 0.5), [[x, y + 2], [mx + w * 0.1, y - h * 0.5], [tx, ty], [mx + w * 0.9, y - h * 0.55], [x + w, y + 2]]);
+  }
+  // 발판 한 줄: 지역마다 다른 재료. 윗면은 충돌선(py)과 정확히 맞춘다.
+  function platform(c, r, x0, x1, y, th) {
+    const w = x1 - x0, k = th.plank;
+    if (k === 'fungus') {
+      const ht = 15, a = x0 - 5, b = x1 + 5, m = (a + b) / 2;
+      const body = () => { c.beginPath(); c.moveTo(a, y + 3); c.quadraticCurveTo(a + 2, y - 0.5, a + 12, y); c.lineTo(b - 12, y); c.quadraticCurveTo(b - 2, y - 0.5, b, y + 3); c.bezierCurveTo(b - 6, y + 9, b - w * 0.2, y + ht, m, y + ht - 1); c.bezierCurveTo(a + w * 0.2, y + ht, a + 6, y + 9, a, y + 3); c.closePath(); };
+      const g = c.createLinearGradient(0, y, 0, y + ht); g.addColorStop(0, mix(th.edge, th.tile, 0.35)); g.addColorStop(0.35, mix(th.tile, th.dk, 0.15)); g.addColorStop(1, mix(th.dk, '#04070a', 0.45));
+      body(); c.fillStyle = g; c.fill();
+      c.save(); body(); c.clip(); c.lineWidth = 1;
+      for (let x = a + 6; x < b - 4; x += 4.5) { c.strokeStyle = hexA(th.edge, 0.13 + r() * 0.1); c.beginPath(); c.moveTo(x, y + 6); c.quadraticCurveTo(x + (m - x) * 0.05, y + 10, x + (m - x) * 0.14, y + ht); c.stroke(); }
+      for (let i = 0; i < w / 26; i++) { c.fillStyle = hexA(th.glow, 0.25 + r() * 0.25); c.beginPath(); c.ellipse(a + 10 + r() * (w - 10), y + 3 + r() * 1.5, 1.5 + r() * 2.5, 0.9, 0, 0, 7); c.fill(); }
+      c.restore();
+      c.strokeStyle = mix(th.edge, '#ffffff', 0.22); c.lineWidth = 1.8; c.lineCap = 'round'; c.beginPath(); c.moveTo(a + 3, y + 1.8); c.quadraticCurveTo(a + 5, y + 0.6, a + 12, y + 0.8); c.lineTo(b - 12, y + 0.8); c.quadraticCurveTo(b - 5, y + 0.6, b - 3, y + 1.8); c.stroke();
+      for (let i = 0; i < w / 40; i++) { const hx = a + 14 + r() * (w - 20), l = 6 + r() * 14; c.strokeStyle = hexA(th.edge, 0.35); c.lineWidth = 0.9; c.beginPath(); c.moveTo(hx, y + 9); c.quadraticCurveTo(hx + (r() - 0.5) * 5, y + 9 + l * 0.6, hx + (r() - 0.5) * 4, y + 9 + l); c.stroke(); c.fillStyle = hexA(th.glow, 0.7); c.beginPath(); c.arc(hx, y + 9 + l, 1, 0, 7); c.fill(); }
+      return;
+    }
+    // 통나무(wood) / 갱목(rail)
+    const rail = k === 'rail', wood = rail ? mix('#6e6584', th.dk, 0.2) : mix('#8a6248', th.dk, 0.15), ht = rail ? 11 : 13;
+    const body = () => { c.beginPath(); c.moveTo(x0 - 3, y + 2); c.lineTo(x0 + 2, y); c.lineTo(x1 - 2, y); c.lineTo(x1 + 3, y + 2); c.quadraticCurveTo(x1 + 1, y + ht * 0.7, x1 - 2, y + ht - 1); for (let x = x1 - 14; x > x0 + 8; x -= 14) c.lineTo(x, y + ht + wob(x, y) * 1.6); c.lineTo(x0 + 2, y + ht - 1); c.quadraticCurveTo(x0 - 1, y + ht * 0.7, x0 - 3, y + 2); c.closePath(); };
+    const g = c.createLinearGradient(0, y, 0, y + ht); g.addColorStop(0, mix(wood, '#ffffff', 0.18)); g.addColorStop(0.3, wood); g.addColorStop(1, mix(wood, '#05060a', 0.7));
+    body(); c.fillStyle = g; c.fill();
+    c.save(); body(); c.clip();
+    for (let i = 0; i < w / 9; i++) { const sx = x0 + r() * w, l = 8 + r() * 22, yy = y + 2.5 + r() * (ht - 4); c.strokeStyle = `rgba(15,8,8,${0.2 + r() * 0.25})`; c.lineWidth = 0.7 + r() * 0.7; c.beginPath(); c.moveTo(sx, yy); c.quadraticCurveTo(sx + l / 2, yy + (r() - 0.5) * 2, sx + l, yy); c.stroke(); }
+    c.restore();
+    c.strokeStyle = mix(rail ? th.edge : mix(wood, th.edge, 0.7), '#ffffff', 0.12); c.lineWidth = 1.6; c.beginPath(); c.moveTo(x0 - 1, y + 1); c.lineTo(x1 + 1, y + 1); c.stroke();
+    if (rail) for (const bx of [x0 + 8, x1 - 14]) { c.fillStyle = mix(th.dk, '#8890a8', 0.45); c.beginPath(); c.roundRect(bx, y - 0.5, 6, ht + 2, 1.5); c.fill(); c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(bx + 1, y + 0.5, 1, ht - 1); c.fillStyle = 'rgba(0,0,0,0.5)'; c.beginPath(); c.arc(bx + 3.2, y + ht * 0.55, 1.1, 0, 7); c.fill(); }
+    else for (let i = 0; i < w / 34; i++) { const hx = x0 + 4 + r() * (w - 12), l = 5 + r() * 9; c.fillStyle = hexA(mix(th.edge, th.dk, 0.4), 0.8); c.beginPath(); c.moveTo(hx - 3, y + 1); c.quadraticCurveTo(hx - 1, y + l, hx, y + l + 2); c.quadraticCurveTo(hx + 1.5, y + l * 0.7, hx + 4, y + 1); c.fill(); }
+  }
+  function buildRoom(room, grid, RS = 1) {
     const th = themeOf(room.id), r = rng('room-' + room.id);
-    const W = room.w * T, H = room.h * T;
-    const cv = canvas(W, H), c = cv.getContext('2d');
+    // 방 밖까지 땅이 이어지도록 여유를 두고 그림 (좁은 방에서 벽이 기둥처럼 떠 보이지 않게)
+    const px = Math.max(2, Math.ceil((40 - room.w) / 2) + 2), py = 2;
+    const W = (room.w + px * 2) * T, H = (room.h + py * 2) * T;
+    const cv = canvas(W * RS, H * RS), c = cv.getContext('2d');
+    c.scale(RS, RS); c.translate(px * T, py * T);
     const lights = [];
-    const at = (x, y) => (x < 0 || y < 0 || x >= room.w || y >= room.h) ? (y < 0 || y >= room.h ? '#' : '.') : grid[y][x];
-    const solid = (x, y) => at(x, y) === STATIC_SOLID;
-    // 바깥(방 밖)은 열린 출구 쪽만 비어 있도록: 좌우 밖은 같은 행의 가장자리 타일을 따름
-    const solidE = (x, y) => (x < 0 || x >= room.w) ? solid(Math.max(0, Math.min(room.w - 1, x)), y) : solid(x, y);
+    const cl = (v, a, b) => Math.max(a, Math.min(b, v));
+    const at = (x, y) => (x < 0 || y < 0 || x >= room.w || y >= room.h) ? '.' : grid[y][x];
+    const solid = (x, y) => grid[cl(y, 0, room.h - 1)][cl(x, 0, room.w - 1)] === STATIC_SOLID;
+    const X0 = -px, Y0 = -py, X1 = room.w + px - 1, Y1 = room.h + py - 1;
+    const loops = traceLoops(solid, X0, Y0, X1, Y1).map(organicLoop);
 
-    // 1) 깊이에 따라 색이 어두워지는 바탕
-    const depth = [];
-    for (let y = 0; y < room.h; y++) {
-      depth.push([]);
-      for (let x = 0; x < room.w; x++) {
-        if (!solid(x, y)) { depth[y].push(-1); continue; }
-        let d = 0;
-        for (d = 1; d <= 3; d++) {
-          let open = false;
-          for (let oy = -d; oy <= d && !open; oy++) for (let ox = -d; ox <= d; ox++) if (!solidE(x + ox, y + oy)) { open = true; break; }
-          if (open) break;
-        }
-        depth[y].push(d);
-      }
+    // 1) 바탕: 지역색 + 붓결 질감
+    pathLoops(c, loops); c.save(); c.clip();
+    c.fillStyle = mix(th.tile, th.dk, 0.25); c.fillRect(X0 * T, Y0 * T, W, H);
+    paintTexture(c, X0 * T, Y0 * T, W, H, 0.5, 0.95, 'multiply');
+    paintTexture(c, X0 * T, Y0 * T, W, H, 0.5, 0.5, 'overlay');
+    c.globalCompositeOperation = 'soft-light'; c.globalAlpha = 0.55; c.fillStyle = th.hi; c.fillRect(X0 * T, Y0 * T, W, H);
+    c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+    // 깊이: 타일당 1픽셀 거리 그림을 부드럽게 늘려 안쪽으로 갈수록 어둠에 잠김 (네모 단차 없음)
+    const gw = X1 - X0 + 1, gh = Y1 - Y0 + 1, dm = canvas(gw, gh), dc = dm.getContext('2d');
+    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
+      let best = 9; if (!solid(x + X0, y + Y0)) best = 0; else for (let oy = -4; oy <= 4; oy++) for (let ox = -4; ox <= 4; ox++) if (!solid(x + X0 + ox, y + Y0 + oy)) best = Math.min(best, Math.hypot(ox, oy));
+      dc.fillStyle = hexA(mix(th.dk, '#020406', 0.72), cl((best - 0.55) / 2.7, 0, 1) * 0.94); dc.fillRect(x, y, 1, 1);
     }
-    for (let y = 0; y < room.h; y++) for (let x = 0; x < room.w; x++) {
-      const d = depth[y][x]; if (d < 0) continue;
-      const px = x * T, py = y * T;
-      const up = !solidE(x, y - 1), dn = !solidE(x, y + 1), lf = !solidE(x - 1, y), rt = !solidE(x + 1, y);
-      const rad = 9;
-      // 전경은 그림 배경과 분리되도록 어두운 실루엣 쪽으로 (깊을수록 더 어둡게)
-      c.fillStyle = mix(mix(th.tile, th.dk, 0.55), '#05080a', 0.3 + 0.45 * Math.min(1, (d - 1) / 3));
-      c.beginPath();
-      c.roundRect(px, py, T, T, [up && lf ? rad : 0, up && rt ? rad : 0, dn && rt ? rad : 0, dn && lf ? rad : 0]);
-      c.fill();
-      // 질감 점
-      if (r() < 0.55) { c.fillStyle = hexA('#000000', 0.12 + r() * 0.1); c.beginPath(); c.ellipse(px + 4 + r() * 16, py + 4 + r() * 16, 1.5 + r() * 3, 1 + r() * 2, 0, 0, 7); c.fill(); }
-      if (d >= 2 && r() < 0.15) { c.strokeStyle = hexA('#000000', 0.15); c.lineWidth = 1; c.beginPath(); c.moveTo(px, py + 6 + r() * 12); c.lineTo(px + T, py + 6 + r() * 12); c.stroke(); }
-      // 노출면 테두리 빛
-      c.fillStyle = hexA(th.hi, 0.4);
-      if (lf) c.fillRect(px, py + (up ? rad : 0), 2, T - (up ? rad : 0) - (dn ? rad : 0));
-      if (rt) c.fillRect(px + T - 2, py + (up ? rad : 0), 2, T - (up ? rad : 0) - (dn ? rad : 0));
-      if (dn) { c.fillStyle = hexA('#000000', 0.25); c.fillRect(px + (lf ? rad : 0), py + T - 3, T - (lf ? rad : 0) - (rt ? rad : 0), 3); }
-    }
-    // 2) 윗면: 이끼 띠 + 풀 + 장식 / 아랫면: 뿌리·종유석
-    for (let y = 0; y < room.h; y++) for (let x = 0; x < room.w; x++) {
-      if (!solid(x, y)) continue;
-      const px = x * T, py = y * T;
-      if (!solidE(x, y - 1) && y > 0) {
-        const lf = !solidE(x - 1, y), rt = !solidE(x + 1, y);
-        c.fillStyle = th.edge; c.globalAlpha = 0.85;
-        c.beginPath(); c.roundRect(px + (lf ? 3 : 0), py, T - (lf ? 3 : 0) - (rt ? 3 : 0), 4, 2); c.fill();
-        c.globalAlpha = 1;
-        // 풀잎
-        c.strokeStyle = th.edge; c.lineWidth = 1.5; c.lineCap = 'round';
-        const blades = th.deco === 'crystal' ? 1 : 3 + Math.floor(r() * 3);
-        for (let i = 0; i < blades; i++) {
-          const bx = px + 2 + r() * (T - 4), bh = 3 + r() * (th.deco === 'fern' ? 10 : 6);
-          c.globalAlpha = 0.5 + r() * 0.5;
-          c.beginPath(); c.moveTo(bx, py + 1); c.quadraticCurveTo(bx + (r() - 0.5) * 4, py - bh * 0.6, bx + (r() - 0.5) * 6, py - bh); c.stroke();
-        }
-        c.globalAlpha = 1;
-        // 장식
-        const roll = r();
-        if (th.deco === 'mushroom' && roll < 0.2) {
-          const n = 1 + Math.floor(r() * 3);
-          for (let i = 0; i < n; i++) {
-            const mx = px + 4 + r() * 16, mh = 4 + r() * 7, mr = 2.5 + r() * 3;
-            c.fillStyle = hexA('#e8e0d0', 0.8); c.fillRect(mx - 0.8, py - mh, 1.6, mh);
-            c.fillStyle = th.glow; c.beginPath(); c.ellipse(mx, py - mh, mr, mr * 0.7, 0, Math.PI, 0); c.fill();
-            lights.push({ x: mx, y: py - mh, r: 46, i: 0.55, c: th.glow });
-          }
-        } else if (th.deco === 'crystal' && roll < 0.22) {
-          const n = 2 + Math.floor(r() * 2), bx = px + 4 + r() * 14;
-          for (let i = 0; i < n; i++) {
-            const hh = 6 + r() * 12, ww = 3 + r() * 3, ox = (i - n / 2) * 4, tilt = (r() - 0.5) * 6;
-            c.fillStyle = hexA(th.glow, 0.9);
-            c.beginPath(); c.moveTo(bx + ox - ww / 2, py + 1); c.lineTo(bx + ox + tilt, py - hh); c.lineTo(bx + ox + ww / 2, py + 1); c.fill();
-            c.fillStyle = hexA('#ffffff', 0.6); c.beginPath(); c.moveTo(bx + ox + tilt, py - hh); c.lineTo(bx + ox + 0.5, py - hh * 0.4); c.lineTo(bx + ox - 1, py - hh * 0.45); c.fill();
-          }
-          lights.push({ x: bx, y: py - 8, r: 70, i: 0.7, c: th.glow });
-        } else if (th.deco === 'fern' && roll < 0.25) {
-          const fx = px + 6 + r() * 12, dir = r() < 0.5 ? -1 : 1;
-          c.strokeStyle = mix(th.edge, '#ffffff', 0.15); c.lineWidth = 1.5;
-          c.beginPath(); c.moveTo(fx, py); c.quadraticCurveTo(fx + dir * 4, py - 14, fx + dir * 10, py - 16); c.stroke();
-          for (let i = 1; i < 5; i++) { const t = i / 5; c.beginPath(); c.moveTo(fx + dir * 10 * t * t, py - 16 * t); c.lineTo(fx + dir * (10 * t * t + 4), py - 16 * t + 2); c.stroke(); }
-        } else if (th.deco === 'grass' && roll < 0.12) {
-          c.fillStyle = hexA(th.glow, 0.8); c.beginPath(); c.arc(px + 6 + r() * 12, py - 3, 1.8, 0, 7); c.fill();
-          lights.push({ x: px + 12, y: py - 4, r: 34, i: 0.35, c: th.glow });
-        }
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(dm, X0 * T, Y0 * T, W, H);
+    // 가장자리 빛: 넓고 옅은 번짐 + 가는 선
+    c.lineJoin = 'round';
+    for (const [lw, a] of [[20, 0.07], [11, 0.1], [5, 0.16]]) { pathLoops(c, loops); c.strokeStyle = hexA(th.hi, a); c.lineWidth = lw; c.stroke(); }
+    c.restore();
+    pathLoops(c, loops); c.strokeStyle = hexA(mix(th.hi, th.dk, 0.35), 0.75); c.lineWidth = 1.4; c.stroke();
+
+    // 2) 윗면: 불규칙하게 흘러내린 이끼(또는 서리) + 풀포기 + 장식 / 아랫면: 뿌리·종유석
+    const icy = th.deco === 'crystal';
+    for (let y = 0; y <= Y1; y++) for (let x = X0; x <= X1; x++) {
+      if (!solid(x, y) || solid(x, y - 1)) continue;
+      let e = x; while (e < X1 && solid(e + 1, y) && !solid(e + 1, y - 1)) e++;
+      const a = x * T, b = (e + 1) * T, yy = y * T, L = !solid(x - 1, y), R = !solid(e + 1, y);
+      const drip = icy ? 4 : 7;
+      const cap = extra => { c.beginPath(); c.moveTo(a + (L ? 1 : -2), yy + (L ? 3 : 0)); if (L) c.quadraticCurveTo(a + 1, yy - 1, a + 6, yy - 1); else c.lineTo(a, yy - 1);
+        for (let q = a + 8; q < b - 6; q += 8) c.lineTo(q, yy - 1 + wob(q, yy) * 0.8);
+        if (R) { c.lineTo(b - 6, yy - 1); c.quadraticCurveTo(b - 1, yy - 1, b - 1, yy + 3); } else c.lineTo(b + 2, yy - 1);
+        for (let q = b - 2; q > a + 2; q -= 6) { const d = Math.max(2, (drip + Math.abs(wob(q * 1.7, yy + 40)) * drip * 1.5) * extra); c.quadraticCurveTo(q - 1, yy + d, q - 4, yy + d * 0.62); }
+        c.closePath(); };
+      const g = c.createLinearGradient(0, yy - 1, 0, yy + 14); g.addColorStop(0, mix(th.edge, th.hi, 0.3)); g.addColorStop(0.3, mix(th.hi, th.dk, 0.25)); g.addColorStop(1, mix(th.dk, '#04070a', 0.25));
+      cap(1); c.fillStyle = 'rgba(0,0,0,0.35)'; c.save(); c.translate(0, 2.5); cap(1); c.fill(); c.restore(); cap(1); c.fillStyle = g; c.fill();
+      // 이끼 결
+      for (let q = a + 3; q < b - 3; q += 3 + r() * 3) { c.strokeStyle = hexA(r() < 0.5 ? th.edge : th.dk, 0.18 + r() * 0.2); c.lineWidth = 0.8; const l = 3 + r() * drip; c.beginPath(); c.moveTo(q, yy); c.lineTo(q + (r() - 0.5) * 1.5, yy + l); c.stroke(); }
+      c.strokeStyle = mix(th.edge, '#ffffff', 0.18); c.lineWidth = 1.7; c.lineCap = 'round'; c.beginPath(); c.moveTo(a + (L ? 5 : -2), yy - 0.4); for (let q = a + 12; q < b - 6; q += 8) c.lineTo(q, yy - 0.4 + wob(q, yy) * 0.8); c.lineTo(b - (R ? 5 : -2), yy - 0.4); c.stroke();
+      // 풀포기: 무리 지어, 사이에는 빈 자리
+      for (let q = a + 6; q < b - 6;) { const dense = wob(q * 0.6, yy * 3) > -0.15; if (!icy && dense) { tuft(c, r, q, yy - 0.5, th, th.deco === 'fern' ? 11 : 8); q += 8 + r() * 9; } else q += 14 + r() * 26; }
+      for (let q = a + 12; q < b - 10; q += 24) {
+        const roll = r(), dx = q + (r() - 0.5) * 14;
+        if (th.deco === 'mushroom' && roll < 0.2) { const n = 1 + Math.floor(r() * 3); for (let i = 0; i < n; i++) capMushroom(c, r, dx + i * 7 - 4, yy, 5 + r() * 10, 3 + r() * 3.5, th, lights); }
+        else if (icy && roll < 0.3) { const n = 2 + Math.floor(r() * 3); for (let i = 0; i < n; i++) crystalShard(c, dx + (i - n / 2) * 5, yy, 7 + r() * 16, 2 + r() * 2, (i - n / 2) * 3 + (r() - 0.5) * 4, th); lights.push({ x: dx, y: yy - 8, r: 70, i: 0.6, c: th.glow }); }
+        else if (th.deco === 'fern' && roll < 0.26) { for (const d of [-1, 1, r() < 0.5 ? -0.5 : 0.5]) { const l = 12 + r() * 9; c.strokeStyle = mix(th.edge, th.dk, 0.25 + r() * 0.3); c.lineWidth = 1.3; const ex = dx + d * l * 0.8, ey = yy - l; c.beginPath(); c.moveTo(dx, yy); c.quadraticCurveTo(dx + d * 2, ey, ex, ey + 2); c.stroke(); c.lineWidth = 1; for (let i = 2; i < 8; i++) { const t = i / 8, qx = (1 - t) * (1 - t) * dx + 2 * t * (1 - t) * (dx + d * 2) + t * t * ex, qy = (1 - t) * (1 - t) * yy + 2 * t * (1 - t) * ey + t * t * (ey + 2), ll = 4.5 * (1.1 - t); c.beginPath(); c.moveTo(qx - ll * 0.8, qy + ll * 0.5); c.lineTo(qx, qy); c.lineTo(qx + ll * 0.8, qy + ll * 0.5); c.stroke(); } } }
+        else if (th.deco === 'grass' && roll < 0.16) { const h = 8 + r() * 6; c.strokeStyle = mix(th.edge, th.dk, 0.4); c.lineWidth = 1.1; c.beginPath(); c.moveTo(dx, yy); c.quadraticCurveTo(dx + 2, yy - h * 0.6, dx + 1, yy - h); c.stroke(); c.fillStyle = th.glow; for (let i = 0; i < 5; i++) { const an = i / 5 * 6.28; c.beginPath(); c.ellipse(dx + 1 + Math.cos(an) * 1.8, yy - h + Math.sin(an) * 1.8, 1.5, 0.9, an, 0, 7); c.fill(); } lights.push({ x: dx, y: yy - h, r: 30, i: 0.35, c: th.glow }); }
       }
-      if (!solidE(x, y + 1) && y < room.h - 1) {
-        if (th.under === 'roots' && r() < 0.45) {
-          c.strokeStyle = hexA(th.tile, 0.95); c.lineCap = 'round';
-          const n = 1 + Math.floor(r() * 2);
-          for (let i = 0; i < n; i++) {
-            const rx = px + 3 + r() * 18, len = 6 + r() * 22;
-            c.lineWidth = 1 + r() * 2;
-            c.beginPath(); c.moveTo(rx, py + T - 1); c.bezierCurveTo(rx + (r() - 0.5) * 8, py + T + len * 0.4, rx + (r() - 0.5) * 8, py + T + len * 0.8, rx + (r() - 0.5) * 6, py + T + len); c.stroke();
-          }
-        } else if (th.under === 'drips' && r() < 0.4) {
-          c.fillStyle = mix(th.tile, th.dk, 0.3);
-          const sx = px + 4 + r() * 14, len = 5 + r() * 12;
-          c.beginPath(); c.moveTo(sx - 4, py + T - 1); c.lineTo(sx, py + T + len); c.lineTo(sx + 4, py + T - 1); c.fill();
-        }
+      x = e;
+    }
+    for (let y = Y0; y < Y1; y++) for (let x = X0; x <= X1; x++) {
+      if (!solid(x, y) || solid(x, y + 1)) continue;
+      const bx = x * T, by = (y + 1) * T;
+      if (th.under === 'roots' && r() < 0.5) for (let i = 0, n = 1 + Math.floor(r() * 3); i < n; i++) {
+        const rx = bx + r() * T, len = 8 + r() * r() * 44, sw = (r() - 0.5) * 12, w0 = 1.2 + r() * 1.6;
+        c.fillStyle = mix(th.tile, '#05080a', 0.35 + r() * 0.3); c.beginPath(); c.moveTo(rx - w0, by); c.quadraticCurveTo(rx + sw - w0 * 0.5, by + len * 0.6, rx + sw * 0.6, by + len); c.quadraticCurveTo(rx + sw + w0 * 0.5, by + len * 0.55, rx + w0, by); c.fill();
+        if (r() < 0.3) { c.fillStyle = hexA(th.glow, 0.55); c.beginPath(); c.arc(rx + sw * 0.6, by + len, 1.2, 0, 7); c.fill(); }
+      } else if (th.under === 'drips' && r() < 0.42) {
+        const sx = bx + 4 + r() * 14, len = 8 + r() * 20, w0 = 3 + r() * 4;
+        c.fillStyle = mix(th.tile, '#05080a', 0.45); c.beginPath(); c.moveTo(sx - w0, by); c.quadraticCurveTo(sx - w0 * 0.3, by + len * 0.5, sx, by + len); c.quadraticCurveTo(sx + w0 * 0.3, by + len * 0.5, sx + w0, by); c.fill();
+        c.strokeStyle = hexA(th.hi, 0.4); c.lineWidth = 0.9; c.beginPath(); c.moveTo(sx - w0 * 0.7, by); c.quadraticCurveTo(sx - w0 * 0.25, by + len * 0.5, sx, by + len); c.stroke();
       }
     }
     // 3) 발판·가시
     for (let y = 0; y < room.h; y++) for (let x = 0; x < room.w; x++) {
-      const t = grid[y][x], px = x * T, py = y * T;
-      if (t === '=') {
-        const lf = at(x - 1, y) !== '=', rt = at(x + 1, y) !== '=';
-        if (th.plank === 'fungus') {
-          // 선반버섯: 둥근 윗면 + 아래 주름
-          c.fillStyle = mix(th.edge, th.tile, 0.45);
-          c.beginPath(); c.roundRect(px - (lf ? 2 : 0), py, T + (lf ? 2 : 0) + (rt ? 2 : 0), 7, [lf ? 6 : 0, rt ? 6 : 0, rt ? 6 : 0, lf ? 6 : 0]); c.fill();
-          c.fillStyle = hexA(th.edge, 0.9); c.fillRect(px, py, T, 2);
-          c.strokeStyle = hexA('#000000', 0.3); c.lineWidth = 1;
-          for (let i = 2; i < T; i += 4) { c.beginPath(); c.moveTo(px + i, py + 7); c.lineTo(px + i + 1, py + 10); c.stroke(); }
-        } else {
-          // 나무/레일 판자
-          c.fillStyle = th.plank === 'rail' ? '#6a6480' : '#7a5a44';
-          c.fillRect(px, py, T, 6);
-          c.fillStyle = hexA('#ffffff', 0.18); c.fillRect(px, py, T, 1.5);
-          c.fillStyle = hexA('#000000', 0.35); c.fillRect(px + T - 1, py, 1, 6);
-          c.fillStyle = th.plank === 'rail' ? '#a6a0c0' : '#3a2a20';
-          c.fillRect(px + 4, py + 2, 2, 2); c.fillRect(px + T - 7, py + 2, 2, 2);
-          if (lf || rt) { c.fillStyle = hexA('#000000', 0.4); c.fillRect(lf ? px + 2 : px + T - 5, py + 6, 3, 6); }
-        }
-      } else if (t === '^') {
-        for (let i = 0; i < 3; i++) {
-          const sx = px + i * 8, tip = py + 3 + (i % 2) * 3;
-          const g = c.createLinearGradient(0, py + T, 0, tip);
-          g.addColorStop(0, '#2a1f24'); g.addColorStop(1, '#efe2d4');
-          c.fillStyle = g;
-          c.beginPath(); c.moveTo(sx, py + T); c.quadraticCurveTo(sx + 3, py + T * 0.55, sx + 4, tip); c.quadraticCurveTo(sx + 5, py + T * 0.55, sx + 8, py + T); c.fill();
+      const t = grid[y][x];
+      if (t === '=' && at(x - 1, y) !== '=') { let e = x; while (at(e + 1, y) === '=') e++; platform(c, r, x * T, (e + 1) * T, y * T, th); }
+      else if (t === '^') {
+        const bx = x * T, by = (y + 1) * T;
+        for (const [n, hh, dk] of [[3, 13, 0.55], [4, 21, 0]]) for (let i = 0; i < n; i++) {
+          const sx = bx + (i + 0.5) / n * T + (r() - 0.5) * 3, h = hh * (0.75 + r() * 0.3), l = (r() - 0.5) * 6, w0 = 2.6 + r();
+          const g = c.createLinearGradient(0, by, 0, by - h); g.addColorStop(0, mix(th.dk, '#0a0508', 0.5)); g.addColorStop(0.6, mix('#7a5450', th.dk, dk + 0.2)); g.addColorStop(1, mix('#f6e6d6', th.dk, dk));
+          c.fillStyle = g; c.beginPath(); c.moveTo(sx - w0, by + 1); c.quadraticCurveTo(sx - w0 * 0.3 + l * 0.2, by - h * 0.5, sx + l, by - h); c.quadraticCurveTo(sx + w0 * 0.5 + l * 0.2, by - h * 0.45, sx + w0, by + 1); c.fill();
         }
       }
     }
-    return { theme: th, themeKey: ROOM_THEME[room.id] || 'forest', canvas: cv, lights };
+    return { theme: th, themeKey: ROOM_THEME[room.id] || 'forest', canvas: cv, lights, ox: -px * T, oy: -py * T, RS, textured: !!terrainImg };
+  }
+  // 부서지는 벽·무너지는 발판도 같은 질감으로
+  function rockTile(c, x, y, w, h, th, light) {
+    c.save(); c.beginPath(); c.roundRect(x, y, w, h, 5); c.clip();
+    c.fillStyle = mix(th.tile, '#ffffff', light); c.fillRect(x, y, w, h); paintTexture(c, x, y, w, h, 0.5, 0.85, 'multiply');
+    c.restore(); c.strokeStyle = hexA(mix(th.hi, '#ffffff', 0.2), 0.7); c.lineWidth = 1.3; c.beginPath(); c.roundRect(x + 0.6, y + 0.6, w - 1.2, h - 1.2, 5); c.stroke();
   }
 
   // ───────────── 조명 ─────────────
@@ -390,5 +464,5 @@
     ctx.drawImage(vignette, 0, 0);
   }
 
-  window.ART = { THEMES, ROOM_THEME, themeOf, buildRoom, drawBackground, lighting, post, hexA, mix, keyart: () => keyartImg, painted };
+  window.ART = { THEMES, ROOM_THEME, themeOf, buildRoom, drawBackground, lighting, post, hexA, mix, keyart: () => keyartImg, painted, rockTile, terrainReady: () => !!terrainImg };
 })();

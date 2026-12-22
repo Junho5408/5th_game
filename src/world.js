@@ -55,9 +55,9 @@
     r.ent('H', 19, 5);
     r.ent('R', 6, 19);
     r.mark('a', 37, 19);
-    r.text(6, 14, '← → 이동   Z 점프');
-    r.text(20, 8, 'X 공격   ↑/↓ + X 위·아래 공격');
-    r.text(6, 11, '휴식처에서 ↑ : 쉬기 · 저장');
+    r.text(6, 14, '[←] [→] 이동   [Z] 점프');
+    r.text(20, 8, '[X] 공격   [↑] [↓] 누른 채 [X] 위아래 베기');
+    r.text(6, 11, '휴식처에서 [↑] 쉬고 저장하기');
     r.links.right = { to: 'hall', at: 'a' };
     rooms.start = r;
   }
@@ -137,8 +137,8 @@
     r.fill(44, 15, 48, 15, '=').fill(44, 10, 48, 10, '=').fill(44, 5, 48, 5, '=');
     r.mark('a', 2, 19).mark('b', 61, 19).mark('c', 46, 4);
     r.text(41, 13, '높은 곳에서 종소리가…');
-    r.text(4, 14, 'C 대시');
-    r.text(24, 6, '버섯 위에서 ↓ + X 로 튕겨 오르기');
+    r.text(4, 14, '[C] 대시');
+    r.text(24, 6, '버섯 위에서 [↓] 누른 채 [X] 튕겨 오르기');
     r.links.left = { to: 'hall', at: 'b' };
     r.links.right = { to: 'shaft', at: 'a' };
     r.links.up = { to: 'belfry', at: 'a' };
@@ -182,7 +182,7 @@
     r.fill(14, 16, 19, 16, '=');
     r.ent('S', 17, 15).ent('S', 24, 19).ent('C', 12, 19);
     r.mark('a', 2, 19).mark('b', 37, 19);
-    r.text(30, 13, '벽에 붙어서 Z');
+    r.text(30, 13, '벽에 붙어서 [Z]');
     r.links.left = { to: 'shaft', at: 'b' };
     r.links.right = { to: 'mine1', at: 'a' };
     rooms.grotto = r;
@@ -233,7 +233,7 @@
     r.ent('L', 25, 2).ent('L', 33, 4);
     r.ent('Y', 16, 19).ent('K', 36, 19);
     r.mark('a', 2, 19).mark('b', 45, 19);
-    r.text(9, 10, '방패 딱정벌레는 앞을 막는다 — 뒤나 위에서 노려라');
+    r.text(9, 10, '방패 딱정벌레는 앞을 막는다. 뒤나 위에서 노려라');
     r.links.left = { to: 'grotto', at: 'b' };
     r.links.right = { to: 'mine2', at: 'a' };
     rooms.mine1 = r;
@@ -321,7 +321,7 @@
     r.wind = [{ x0: 22, y0: 3, x1: 25, y1: 19, fy: -380 }];
     r.ent('Q', 10, 5).ent('Q', 12, 15);
     r.mark('a', 28, 19).mark('b', 2, 7);
-    r.text(8, 13, '바람 기둥 안에서는 몸이 떠오른다 ↗');
+    r.text(8, 13, '바람 기둥 안에서는 몸이 떠오른다');
     r.links.down = { to: 'hall', at: 'd' };
     r.links.left = { to: 'sky2', at: 'a' };
     rooms.sky1 = r;
@@ -386,7 +386,7 @@
     ];
     r.ent('Q', 8, 10).ent('Q', 23, 12).ent('V', 6, 5);
     r.mark('a', 37, 7);
-    r.text(3, 17, '바람이 숨을 쉰다 — 불 때 올라타기');
+    r.text(3, 17, '바람이 숨을 쉰다. 불 때 올라타기');
     r.links.right = { to: 'sky3', at: 'b' };
     rooms.sky4 = r;
   }
@@ -404,8 +404,8 @@
     r.wind = [{ x0: 13, y0: 2, x1: 15, y1: 31, fy: -380, on: 2.8, off: 2.0 }];   // 늪 김: 물 바닥에서 뿜어져 나옴, 불 때 올라타면 위로
     r.ent('E', 12, 29).ent('J', 22, 9).ent('J', 6, 11);
     r.mark('a', 10, 3).mark('b', 2, 23);
-    r.text(2, 19, '물속에서는 몸이 느려진다 · 점프로 헤엄쳐 오르기');
-    r.text(17, 23, '김이 뿜어질 때 올라타면 위로 ↑');
+    r.text(2, 19, '물속에서는 몸이 느려진다. [Z] 연달아 눌러 헤엄치기');
+    r.text(17, 23, '김이 뿜어질 때 올라타면 떠오른다');
     r.links.up = { to: 'shrine', at: 'b' };
     r.links.left = { to: 'fen2', at: 'a' };
     rooms.fen1 = r;
@@ -444,7 +444,7 @@
     r.fill(20, 33, 24, 33, '=').fill(22, 26, 26, 26, '=').fill(18, 19, 22, 19, '=');
     r.ent('J', 22, 15).ent('J', 9, 24).ent('E', 7, 40).ent('L', 24, 2);
     r.mark('a', 27, 39).mark('b', 2, 39);
-    r.text(18, 36, '등불나무 꼭대기에서 무언가 빛난다 ↑');
+    r.text(18, 36, '등불나무 꼭대기에서 무언가 빛난다');
     r.text(1, 34, '← 깊은 물 쪽에서 등불 하나가 흔들린다');
     r.links.right = { to: 'fen2', at: 'b' };
     r.links.left = { to: 'fen4', at: 'a' };
