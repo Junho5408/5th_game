@@ -1193,7 +1193,7 @@
     const mx = cx(k) + k.face * 39, my = k.y + 10;
     for (let i = 0; i < n; i++) {
       const a = -Math.PI / 2 + (i - (n - 1) / 2) * 0.5;
-      projs.push({ x: mx - 8, y: my - 8, w: 16, h: 16, vx: Math.cos(a) * 170 + k.face * 40, vy: Math.sin(a) * 170, g: 0, life: 4.2, color: k.phase === 2 ? '#ffb07a' : '#e8ff9a', bubble: true, delay: i * 0.12, hp: 1 });
+      projs.push({ x: mx - 8, y: my - 8, w: 16, h: 16, vx: Math.cos(a) * 170 + k.face * 40, vy: Math.sin(a) * 170, g: 0, life: 3.3, color: k.phase === 2 ? '#ffb07a' : '#e8ff9a', bubble: true, delay: i * 0.12, hp: 1 });
     }
     snd('spit', cx(k));
   }
@@ -1243,14 +1243,15 @@
       }
       case 'tele_tongue':   // 볼이 부풀며 입을 앙다묾
         k.puff = Math.min(1, k.puff + dt * 3);
-        if (k.t <= 0) { k.state = 'tongue'; k.t = 0.75; k.tongue = 0; k.tongueDir = k.face; k.puff = 0; snd('swoop', cx(k)); }
+        if (k.t <= 0) { k.state = 'tongue'; k.t = 0.62; k.tongue = 0; k.tongueDir = k.face; k.puff = 0; snd('swoop', cx(k)); }
         break;
       case 'tongue': {
-        const e = 0.75 - k.t, reach = 9.5 * T;
-        k.tongue = e < 0.22 ? e / 0.22 : e < 0.38 ? 1 : Math.max(0, 1 - (e - 0.38) / 0.37);
-        const len = reach * k.tongue, mx = cx(k) + k.tongueDir * 42, ty = floorY - 18;
-        const box = k.tongueDir > 0 ? { x: mx, y: ty - 7, w: len, h: 14 } : { x: mx - len, y: ty - 7, w: len, h: 14 };
-        if (len > 8 && P.hazardT <= 0 && overlap(P, box)) hurt(1, cx(k));
+        // 뻗기 0.16초 → 머묾 0.12초 → 거둬들이기(피해 없음). 피해 구간 0.28초라 한 번의 점프로 넘을 수 있음
+        const e = 0.62 - k.t, reach = 9.5 * T, live = e < 0.28;
+        k.tongue = e < 0.16 ? e / 0.16 : e < 0.28 ? 1 : Math.max(0, 1 - (e - 0.28) / 0.34);
+        const len = reach * k.tongue, mx = cx(k) + k.tongueDir * 42, ty = floorY - 16;
+        const box = k.tongueDir > 0 ? { x: mx, y: ty - 5, w: len, h: 10 } : { x: mx - len, y: ty - 5, w: len, h: 10 };
+        if (live && len > 8 && P.hazardT <= 0 && overlap(P, box)) hurt(1, cx(k));
         if (k.t <= 0) { k.tongue = 0; k.state = fast ? 'tele_bubbles' : 'recover'; k.t = fast ? TL(0.4) : 0.9; }
         break;
       }
@@ -1304,14 +1305,14 @@
         break;
     }
     // 몸에 닿으면 피해 (잠겨 있을 때는 제외)
-    if (k.sink < 0.5 && !['sleep', 'wake'].includes(k.state) && P.hazardT <= 0 && overlap(P, { x: k.x + 8, y: k.y + 8, w: k.w - 16, h: k.h - 12 })) hurt(1, cx(k));
+    if (k.sink < 0.5 && !['sleep', 'wake', 'beached', 'return'].includes(k.state) && P.hazardT <= 0 && overlap(P, { x: k.x + 8, y: k.y + 8, w: k.w - 16, h: k.h - 12 })) hurt(1, cx(k));
   }
   function updateBubbles(dt) {
     for (const q of projs) {
       if (!q.bubble || q.delay > 0) continue;
       // 천천히 플레이어 쪽으로 휘어 들어옴 (빠르게 움직이면 따돌릴 수 있게 회전 한계)
       const dx = cx(P) - (q.x + q.w / 2), dy = cy(P) - (q.y + q.h / 2), d = Math.hypot(dx, dy) || 1;
-      const sp = 120;
+      const sp = 108;
       q.vx += (dx / d * sp - q.vx) * Math.min(1, dt * 1.1); q.vy += (dy / d * sp - q.vy) * Math.min(1, dt * 1.1);
       if (q.life < 0.25 && !q.popped) { q.popped = true; burst(q.x + 8, q.y + 8, 8, q.color, 120, 0.3, 2); snd('pop', q.x); }
     }
@@ -2176,9 +2177,9 @@
     ctx.restore();
     // 혀
     if (k.tongue > 0) {
-      const sx = mx + k.tongueDir * 42, ty = 17 * T - 18, ex = sx + k.tongueDir * 9.5 * T * k.tongue;
+      const sx = mx + k.tongueDir * 42, ty = 17 * T - 16, ex = sx + k.tongueDir * 9.5 * T * k.tongue;
       ctx.strokeStyle = INK; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(sx, ty); ctx.lineTo(ex, ty); ctx.stroke();
-      ctx.strokeStyle = '#e07a8a'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(sx, ty); ctx.lineTo(ex, ty); ctx.stroke();
+      ctx.strokeStyle = k.t < 0.34 ? '#a86070' : '#e07a8a'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(sx, ty); ctx.lineTo(ex, ty); ctx.stroke();
       ctx.fillStyle = '#f0a0aa'; ctx.beginPath(); ctx.arc(ex, ty, 6, 0, 7); ctx.fill();
       ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke();
     }

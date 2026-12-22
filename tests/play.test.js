@@ -546,7 +546,9 @@ function check(name, ok, info = '') {
         H.hold('right', dx > 20); H.hold('left', dx < -20);
         if (dy < -50 && p.onGround) g.press('jump');
         else if (dy < -50 && !p.onGround && p.vy > -60 && p.airJumps > 0) g.press('jump');
-        if (Math.abs(dx) < 60 && Math.abs(dy) < 80 && p.atkCd <= 0) { H.hold('up', dy < -25); p.face = Math.sign(dx) || 1; g.press('attack'); }
+        // 패턴을 다 본 뒤에만 때림 (2단계에서는 내리꽂기를 본 뒤) — 너무 빨리 쓰러져 패턴을 못 보는 일 방지
+        const allow = (o.phase === 1 ? ['swoop', 'tele_feathers', 'tele_toll'].every(k => seen.has(k)) : seen.has('plunge')) || i > 9000;
+        if (allow && Math.abs(dx) < 60 && Math.abs(dy) < 80 && p.atkCd <= 0) { H.hold('up', dy < -25); p.face = Math.sign(dx) || 1; g.press('attack'); }
       } else {
         H.hold('up', false);
         const it = g.items.find(x => x.type === '5');
