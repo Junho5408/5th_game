@@ -96,6 +96,24 @@
       c.beginPath(); c.moveTo(x, -4); c.bezierCurveTo(x + (r() - 0.5) * 30, len * 0.4, x + (r() - 0.5) * 30, len * 0.7, x + (r() - 0.5) * 16, len); c.stroke();
     }
   }
+  // ───────────── 그린 배경 (assets/bg/<테마>.jpg) ─────────────
+  // 먼 풍경은 손그림 한 장, 가까운 실루엣·안개·포자는 코드로 — 그림이 없으면 코드 배경만으로 그린다.
+  const PAINT_H = 648, painted = {};
+  let lastPainted = false;
+  let keyartImg = null;
+  function loadPainted(key) {
+    const im = new Image();
+    im.onload = () => {
+      // 좌우 뒤집은 그림을 이어 붙여 이음매 없는 띠를 만든다
+      const w = Math.round(PAINT_H * im.width / im.height), cv = canvas(w * 2, PAINT_H), c = cv.getContext('2d');
+      c.drawImage(im, 0, 0, w, PAINT_H);
+      c.save(); c.translate(w * 2, 0); c.scale(-1, 1); c.drawImage(im, 0, 0, w, PAINT_H); c.restore();
+      painted[key] = cv;
+    };
+    im.src = `assets/bg/${key}.jpg`;
+  }
+  function loadKeyart() { const im = new Image(); im.onload = () => { keyartImg = im; }; im.src = 'assets/keyart.jpg'; }
+  if (typeof document !== 'undefined') { for (const k in THEMES) loadPainted(k); loadKeyart(); }
   const bgCache = {};
   const LAYER_W = 1400, LAYER_H = 700;
   function background(themeKey) {
@@ -144,8 +162,21 @@
       }
       ctx.restore();
     }
-    // 시차 레이어 2장
-    bg.layers.forEach((layer, i) => {
+    // 손그림 먼 풍경
+    const art = painted[ROOM_THEME[themeKey] || themeKey];
+    if (art) {
+      const W = art.width, ox = -(((cam.x * 0.12) % W) + W) % W;
+      const oy = Math.max(VH - PAINT_H, -Math.min(PAINT_H - VH, cam.y * 0.06));
+      ctx.drawImage(art, ox, oy); if (ox + W < VW) ctx.drawImage(art, ox + W, oy);
+      // 대기 원근: 먼 그림은 하늘색으로 살짝 눌러 앞쪽 지형이 또렷하게, 아래로 갈수록 더 어둡게
+      ctx.fillStyle = hexA(th.sky[1], th.paintDim ?? 0.22); ctx.fillRect(0, 0, VW, VH);
+      const low = ctx.createLinearGradient(0, VH * 0.35, 0, VH);
+      low.addColorStop(0, hexA(th.sky[1], 0)); low.addColorStop(1, hexA(th.sky[1], 0.6));
+      ctx.fillStyle = low; ctx.fillRect(0, 0, VW, VH);
+    }
+    lastPainted = !!art;
+    // 시차 레이어 (그림이 있으면 가까운 실루엣 1장만)
+    if (!art) bg.layers.forEach((layer, i) => {
       const f = i === 0 ? 0.18 : 0.38;
       const ox = -(((cam.x * f) % LAYER_W) + LAYER_W) % LAYER_W;
       const oy = VH - LAYER_H + 120 - Math.min(160, cam.y * f * 0.25) + (i === 0 ? -30 : 40);
@@ -199,7 +230,8 @@
       const px = x * T, py = y * T;
       const up = !solidE(x, y - 1), dn = !solidE(x, y + 1), lf = !solidE(x - 1, y), rt = !solidE(x + 1, y);
       const rad = 9;
-      c.fillStyle = mix(th.tile, th.dk, Math.min(1, (d - 1) / 3));
+      // 전경은 그림 배경과 분리되도록 어두운 실루엣 쪽으로 (깊을수록 더 어둡게)
+      c.fillStyle = mix(mix(th.tile, th.dk, 0.55), '#05080a', 0.3 + 0.45 * Math.min(1, (d - 1) / 3));
       c.beginPath();
       c.roundRect(px, py, T, T, [up && lf ? rad : 0, up && rt ? rad : 0, dn && rt ? rad : 0, dn && lf ? rad : 0]);
       c.fill();
@@ -207,7 +239,7 @@
       if (r() < 0.55) { c.fillStyle = hexA('#000000', 0.12 + r() * 0.1); c.beginPath(); c.ellipse(px + 4 + r() * 16, py + 4 + r() * 16, 1.5 + r() * 3, 1 + r() * 2, 0, 0, 7); c.fill(); }
       if (d >= 2 && r() < 0.15) { c.strokeStyle = hexA('#000000', 0.15); c.lineWidth = 1; c.beginPath(); c.moveTo(px, py + 6 + r() * 12); c.lineTo(px + T, py + 6 + r() * 12); c.stroke(); }
       // 노출면 테두리 빛
-      c.fillStyle = hexA(th.hi, 0.55);
+      c.fillStyle = hexA(th.hi, 0.4);
       if (lf) c.fillRect(px, py + (up ? rad : 0), 2, T - (up ? rad : 0) - (dn ? rad : 0));
       if (rt) c.fillRect(px + T - 2, py + (up ? rad : 0), 2, T - (up ? rad : 0) - (dn ? rad : 0));
       if (dn) { c.fillStyle = hexA('#000000', 0.25); c.fillRect(px + (lf ? rad : 0), py + T - 3, T - (lf ? rad : 0) - (rt ? rad : 0), 3); }
@@ -317,7 +349,7 @@
     const lc = lightCv.getContext('2d');
     lc.globalCompositeOperation = 'source-over';
     lc.clearRect(0, 0, VW, VH);
-    lc.fillStyle = `rgba(4,5,10,${art.theme.dark})`;
+    lc.fillStyle = `rgba(4,5,10,${art.theme.dark * (lastPainted ? 0.6 : 1)})`;
     lc.fillRect(0, 0, VW, VH);
     lc.globalCompositeOperation = 'destination-out';
     const vis = [];
@@ -356,5 +388,5 @@
     ctx.drawImage(vignette, 0, 0);
   }
 
-  window.ART = { THEMES, ROOM_THEME, themeOf, buildRoom, drawBackground, lighting, post, hexA, mix };
+  window.ART = { THEMES, ROOM_THEME, themeOf, buildRoom, drawBackground, lighting, post, hexA, mix, keyart: () => keyartImg, painted };
 })();
