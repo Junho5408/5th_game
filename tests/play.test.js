@@ -840,6 +840,19 @@ function check(name, ok, info = '') {
   });
   check('멈춤 메뉴: ↓+확인 → 지도, ↓↓↓+확인 → 타이틀', pauseNav.m0 === 'pause' && pauseNav.m1 === 'map' && pauseNav.m2 === 'title', JSON.stringify(pauseNav));
 
+  // 엔딩: 빛 번짐 → 에필로그(건너뛰기 가능) → 결과 카드(보스 인장, 완료율) → 계속 탐험하기
+  const endRun = await page.evaluate(() => {
+    const g = window.__game, tap = a => { g.press(a); g.frames(1); g.release(a); g.frames(1); };
+    H.setup('throne', 20, 19, { bossDead: true, wardenDead: true, owlDead: false, fenDead: true });
+    g.startEnding(); g.frames(90);
+    tap('jump'); const skipped = g.endT >= 18;
+    tap('jump'); const stillEnding = g.mode === 'ending';   // 결과가 뜬 직후의 입력은 무시
+    g.frames(90); tap('right'); tap('left'); tap('jump');
+    const info = g.endInfo;
+    return { skipped, stillEnding, mode: g.mode, lines: info.lines.length, lit: info.bosses.filter(b => b[1]).length, pct: info.pct, full: info.full };
+  });
+  check('엔딩: 에필로그 건너뛰기 → 결과 카드 → 계속 탐험하기', endRun.skipped && endRun.stillEnding && endRun.mode === 'play' && endRun.lines === 4 && endRun.lit === 3 && endRun.pct > 0 && !endRun.full, JSON.stringify(endRun));
+
   // 스크린샷 몇 장
   await page.evaluate(() => { H.setup('chasm', 20, 19, { dash: true }); window.__game.loadRoom('chasm', { x: 27, y: 19 }); H.run(10); window.__game.manual = false; window.__game.mode = 'play'; });
   await page.waitForTimeout(400);

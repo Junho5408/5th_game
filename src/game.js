@@ -1340,7 +1340,7 @@
     if (b.state === 'dead') {
       b.t -= dt;
       if (Math.random() < 0.4) burst(cx(b) + (Math.random() - 0.5) * 40, cy(b) + (Math.random() - 0.5) * 50, 3, '#ff8a7a', 120, 0.5, 3);
-      if (b.t <= 0) { boss = null; mode = 'ending'; endT = 0; AU.music('ending'); }
+      if (b.t <= 0) { boss = null; startEnding(); }
       return;
     }
     const toP = Math.sign(cx(P) - cx(b)) || 1;
@@ -1612,7 +1612,7 @@
       }
       return;
     }
-    if (mode === 'ending' && endT > 1.5 && (consume('jump') || consume('confirm'))) { mode = 'play'; AU.room(room.id, art.themeKey); }
+    if (mode === 'ending') updateEnding();
   }
 
   // ───────────── 그리기 ─────────────
@@ -2879,21 +2879,140 @@
     } else { hints([...H1, ...H2.slice(0, 2)], VW / 2, 474); hints([H2[2]], VW / 2, 512, 'rgba(236,228,204,0.6)'); }
     ctx.restore();
   }
+  // ───────────── 엔딩: 빛이 번짐 → 에필로그 4줄 → 결과 카드 ─────────────
+  const END_BLOOM = 3.0, END_LINE = 3.8, END_EPI = END_BLOOM + END_LINE * 4;
+  const BEST_KEY = 'sporewood-best-v1';
+  let endInfo = null, endIdx = 0;
+  function startEnding() {
+    mode = 'ending'; endT = 0; endIdx = 0; AU.music('ending');
+    const cs = collectStats(), bossesAll = [['균사 군주', S.bossDead], ['광맥 수호자', S.wardenDead], ['종지기 올빼미', S.owlDead], ['늪의 등롱지기', S.fenDead]];
+    const pct = Math.round((cs.got + bossesAll.filter(b => b[1]).length) / (cs.total + bossesAll.length) * 100);
+    let best = null; try { best = JSON.parse(localStorage.getItem(BEST_KEY) || 'null'); } catch (e) { /* 무시 */ }
+    const newTime = !best || S.time < best.time, newPct = !best || pct > best.pct;
+    try { localStorage.setItem(BEST_KEY, JSON.stringify({ time: best ? Math.min(best.time, S.time) : S.time, pct: best ? Math.max(best.pct, pct) : pct })); } catch (e) { /* 무시 */ }
+    const full = pct >= 100;
+    endInfo = { cs, pct, bosses: bossesAll, newTime: newTime && !!best, newPct: newPct && !!best, full, fx: {},
+      lines: ['군주의 숨이 잦아들자, 숲을 덮던 붉은 포자가 천천히 가라앉았다.',
+        '잠들어 있던 버섯들이 하나둘, 다시 제 불빛을 켠다.',
+        '작은 나그네는 마지막 휴식처에 앉아 처음으로 아무것도 서두르지 않았다.',
+        full ? '꺼져 있던 모든 빛이 제자리로 돌아왔다. 숲은 오래도록 밝을 것이다.' : '그래도 아직 어딘가, 꺼진 채 기다리는 빛이 남아 있다.'] };
+    saveGame();
+  }
+  const END_OPTS = [['explore', '계속 탐험하기'], ['title', '타이틀로']];
+  function endAct(a) {
+    snd('select');
+    if (a === 'explore') { mode = 'play'; AU.room(room.id, art.themeKey); }
+    else startTransition(() => { mode = 'title'; titleIdx = 0; room = null; AU.music('title'); });
+  }
+  function updateEnding() {
+    const res = endT - END_EPI;
+    if (res < 0) {   // 연출 중: 누르면 결과로 건너뜀
+      if (endT > 1 && (consume('jump') || consume('confirm') || consume('attack'))) endT = END_EPI;
+      return;
+    }
+    if (res < 0.9) { consume('jump'); consume('confirm'); return; }
+    if (consume('left') || consume('up')) { endIdx = 0; snd('tick'); }
+    if (consume('right') || consume('down')) { endIdx = 1; snd('tick'); }
+    if (consume('jump') || consume('confirm')) endAct(END_OPTS[endIdx][0]);
+  }
+  // 화면 공간의 떠오르는 포자 빛 (상태 없이 시간으로 계산)
+  function endSpores(t, n, alpha) {
+    for (let i = 0; i < n; i++) {
+      const sd = (i * 97.13) % 1, sp = 18 + ((i * 53.7) % 1) * 30;
+      const y = VH + 20 - ((t * sp + i * 61) % (VH + 60)), x = ((i * 137.5) % VW) + Math.sin(t * 0.6 + i) * 18;
+      const r = 1.2 + sd * 2.2, a = alpha * (0.35 + 0.65 * Math.abs(Math.sin(t * 1.3 + i * 2.1)));
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r * 5); g.addColorStop(0, `rgba(255,226,150,${a})`); g.addColorStop(1, 'rgba(255,226,150,0)');
+      ctx.fillStyle = g; ctx.fillRect(x - r * 5, y - r * 5, r * 10, r * 10);
+    }
+  }
+  function wrapText(str, maxW) {
+    const out = []; let cur = '';
+    for (const w of str.split(' ')) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { out.push(cur); cur = w; } else cur = t; }
+    if (cur) out.push(cur); return out;
+  }
   function drawEnding() {
-    const a = Math.min(1, endT / 1.5);
-    ctx.fillStyle = `rgba(2,6,8,${0.8 * a})`; ctx.fillRect(0, 0, VW, VH);
-    ctx.globalAlpha = a; ctx.textAlign = 'center';
-    ctx.fillStyle = UI.gold; ctx.font = `50px ${DISPLAY}`; ctx.fillText('균사 군주가 잠들었다', VW / 2, 180);
-    flourish(VW / 2, 202, 180, UI.bone);
-    const m = Math.floor(S.time / 60), s = Math.floor(S.time % 60), cs = collectStats();
-    const stats = [[`${m}:${String(s).padStart(2, '0')}`, '플레이 시간'], [String(S.deaths), '쓰러진 횟수'], [`${cs.got} / ${cs.total}`, '수집']];
-    stats.forEach(([v, l], i) => {
-      const x = VW / 2 + (i - 1) * 200;
-      ctx.font = `40px ${DISPLAY}`; ctx.fillStyle = UI.bone; ctx.fillText(v, x, 290);
-      ctx.font = `14px ${FONT}`; ctx.fillStyle = 'rgba(236,228,204,0.6)'; ctx.fillText(l, x, 316);
+    const t = endT, E = endInfo; if (!E) return;
+    const clamp = v => Math.max(0, Math.min(1, v));
+    // 1) 빛이 번짐: 아레나 위로 따뜻한 빛과 포자가 차오름
+    if (t < END_BLOOM + 0.8) {
+      const k = clamp(t / END_BLOOM), g = ctx.createRadialGradient(VW / 2, VH * 0.55, 10, VW / 2, VH * 0.55, 80 + 700 * k);
+      g.addColorStop(0, `rgba(255,236,190,${0.9 * k})`); g.addColorStop(0.5, `rgba(255,210,140,${0.45 * k})`); g.addColorStop(1, 'rgba(255,210,140,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+      endSpores(t * 1.6, 40, k);
+      ctx.fillStyle = `rgba(255,246,225,${clamp((t - END_BLOOM + 0.9) / 0.9)})`; ctx.fillRect(0, 0, VW, VH);
+    }
+    // 2) 에필로그: 키아트 위로 천천히 다가가는 카메라 + 문장
+    if (t >= END_BLOOM) {
+      const e = t - END_BLOOM, ka = window.ART.keyart && window.ART.keyart();
+      ctx.save(); ctx.globalAlpha = clamp(e / 1.2);
+      ctx.fillStyle = '#04090b'; ctx.fillRect(0, 0, VW, VH);
+      if (ka) { const z = 1.08 + Math.min(e, 30) * 0.006, iw = VW * z, ih = iw * ka.height / ka.width; ctx.drawImage(ka, (VW - iw) / 2, (VH - ih) / 2 - Math.min(e, 30) * 1.2, iw, ih); }
+      const res = t - END_EPI;
+      ctx.fillStyle = `rgba(3,8,10,${res > 0 ? 0.55 + 0.25 * clamp(res / 0.8) : 0.55})`; ctx.fillRect(0, 0, VW, VH);
+      const vg = ctx.createRadialGradient(VW / 2, VH / 2, VH * 0.3, VW / 2, VH / 2, VW * 0.65); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.7)');
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, VW, VH);
+      endSpores(t, 34, 0.9);
+      // 흰 화면에서 서서히 풀려남
+      ctx.globalAlpha = 1; ctx.fillStyle = `rgba(255,246,225,${clamp(1 - e / 1.0) * clamp((t - END_BLOOM + 0.9) / 0.9)})`; ctx.fillRect(0, 0, VW, VH);
+      ctx.restore();
+      if (res < 0) {
+        const li = Math.min(3, Math.floor(e / END_LINE)), le = e - li * END_LINE;
+        const a = clamp(le / 0.9) * clamp((END_LINE - le) / 0.7);
+        ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center';
+        ctx.font = `28px ${DISPLAY}`; ctx.fillStyle = li === 3 && E.full ? UI.gold : UI.bone;
+        ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 14;
+        const ls = wrapText(E.lines[li], 720);
+        ls.forEach((s, j) => ctx.fillText(s, VW / 2, VH / 2 + 6 + (j - (ls.length - 1) / 2) * 42 + (1 - clamp(le / 0.9)) * 8));
+        ctx.restore();
+        // 진행 점 4개
+        for (let j = 0; j < 4; j++) knot(VW / 2 + (j - 1.5) * 18, VH - 70, j === li ? 3.5 : 2.5, j <= li ? UI.gold : 'rgba(236,228,204,0.35)', j === li);
+        if (t > 1.5) { ctx.globalAlpha = 0.55; hints([['Z', '건너뛰기']], VW / 2, VH - 36); ctx.globalAlpha = 1; }
+      } else drawEndResults(res);
+    }
+  }
+  function drawEndResults(res) {
+    const E = endInfo, clamp = v => Math.max(0, Math.min(1, v)), ease = v => 1 - Math.pow(1 - clamp(v), 3);
+    ctx.save(); ctx.globalAlpha = clamp(res / 0.8); ctx.textAlign = 'center';
+    ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 16;
+    ctx.fillStyle = UI.gold; ctx.font = `46px ${DISPLAY}`; ctx.fillText('균사 군주가 잠들었다', VW / 2, 104 - (1 - ease(res / 0.8)) * 10);
+    ctx.shadowBlur = 0;
+    flourish(VW / 2, 124, 190 * ease(res / 1.0), UI.bone);
+    // 숫자가 차오르는 기록
+    const cnt = (v, i) => v * ease((res - 0.5 - i * 0.18) / 1.1);
+    const tm = cnt(S.time, 0), m = Math.floor(tm / 60), s = Math.floor(tm % 60);
+    const stats = [[`${m}:${String(s).padStart(2, '0')}`, '플레이 시간', E.newTime], [String(Math.round(cnt(S.deaths, 1))), '쓰러진 횟수'],
+      [`${Math.round(cnt(E.cs.got, 2))} / ${E.cs.total}`, '수집'], [`${Math.round(cnt(E.pct, 3))}%`, '완료율', E.newPct]];
+    stats.forEach(([v, l, rec], i) => {
+      const x = VW / 2 + (i - 1.5) * 190, a = clamp((res - 0.4 - i * 0.18) / 0.5);
+      ctx.globalAlpha = a;
+      ctx.font = `38px ${DISPLAY}`; ctx.fillStyle = UI.bone; ctx.fillText(v, x, 200);
+      ctx.font = `14px ${FONT}`; ctx.fillStyle = 'rgba(236,228,204,0.6)'; ctx.fillText(l, x, 226);
+      if (rec && res > 1.8) { ctx.font = `bold 11px ${FONT}`; ctx.fillStyle = UI.gold; ctx.fillText('새 기록', x, 158); }
     });
-    if (endT > 1.5) hints([['Z', '계속 탐험하기']], VW / 2, 400);
-    ctx.globalAlpha = 1;
+    // 보스 인장: 쓰러뜨린 보스는 불이 켜짐
+    ctx.globalAlpha = clamp((res - 1.4) / 0.5);
+    ctx.font = `13px ${FONT}`; ctx.fillStyle = 'rgba(236,228,204,0.5)'; ctx.fillText('잠재운 수호자', VW / 2, 272);
+    E.bosses.forEach(([name, done], i) => {
+      const x = VW / 2 + (i - 1.5) * 170, on = done && res > 1.6 + i * 0.25;
+      if (on && !E.fx['b' + i]) { E.fx['b' + i] = true; snd('ready'); }
+      if (on) { const g = ctx.createRadialGradient(x, 306, 0, x, 306, 26); g.addColorStop(0, 'rgba(242,195,91,0.45)'); g.addColorStop(1, 'rgba(242,195,91,0)'); ctx.fillStyle = g; ctx.fillRect(x - 26, 280, 52, 52); }
+      knot(x, 306, on ? 7 : 5, on ? UI.gold : 'rgba(236,228,204,0.25)', on);
+      ctx.font = `15px ${DISPLAY}`; ctx.fillStyle = on ? UI.bone : 'rgba(236,228,204,0.35)'; ctx.fillText(done ? name : '? ? ?', x, 340);
+    });
+    ctx.globalAlpha = clamp((res - 2.6) / 0.6);
+    ctx.font = `italic 15px ${FONT}`; ctx.fillStyle = E.full ? UI.gold : 'rgba(236,228,204,0.72)';
+    ctx.fillText(E.full ? '숲의 모든 빛을 되찾았다 — 고마워요, 나그네.' : '아직 꺼진 빛이 남아 있다. 숲은 기다릴 것이다.', VW / 2, 386);
+    // 버튼 (클릭 / ←→ + Z)
+    END_OPTS.forEach(([a, label], i) => {
+      const bw = 200, bx = VW / 2 - 210 + i * 220, by = 418, sel = i === endIdx;
+      ctx.fillStyle = sel ? 'rgba(242,195,91,0.16)' : 'rgba(236,228,204,0.05)'; roundRect(bx, by, bw, 40, 9); ctx.fill();
+      ctx.strokeStyle = sel ? 'rgba(242,195,91,0.75)' : 'rgba(236,228,204,0.2)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.font = `19px ${DISPLAY}`; ctx.fillStyle = sel ? '#fff' : 'rgba(236,228,204,0.75)'; ctx.fillText(label, bx + bw / 2, by + 27);
+      if (res > 0.9) zone(bx, by, bw, 40, () => { endIdx = i; endAct(a); }, () => { if (endIdx !== i) { endIdx = i; snd('tick'); } });
+    });
+    ctx.globalAlpha = clamp((res - 3) / 0.8) * 0.5; ctx.font = `12px ${FONT}`; ctx.fillStyle = UI.bone;
+    ctx.fillText('포자의 숲 · 끝까지 함께 걸어 줘서 고마워요', VW / 2, VH - 26);
+    ctx.restore();
   }
   function render(time) {
     rdt = Math.max(0, Math.min(0.05, time - lastRT)); lastRT = time;
@@ -2901,7 +3020,7 @@
     clickZones = [];
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     // 지도·멈춤 창이 떠 있을 때는 오른쪽 위 설정 버튼을 숨김 (창 테두리와 겹침 방지)
-    if (tuneBtn) tuneBtn.classList.toggle('hide', mode === 'map' || mode === 'pause');
+    if (tuneBtn) tuneBtn.classList.toggle('hide', mode === 'map' || mode === 'pause' || mode === 'ending');
     // 터치 대시 버튼은 대시를 얻은 뒤에만
     if (dashBtn) dashBtn.style.visibility = mode === 'title' || !S || !S.dash ? 'hidden' : '';
     if (mode === 'title' || !room) drawTitle(time);
@@ -3069,7 +3188,7 @@
   // 테스트·디버그용 훅
   window.__game = {
     P, held, pressed, lastSafe,
-    get S() { return S; }, get mode() { return mode; }, set mode(v) { mode = v; },
+    get S() { return S; }, get mode() { return mode; }, set mode(v) { mode = v; }, startEnding, get endT() { return endT; }, set endT(v) { endT = v; }, get endInfo() { return endInfo; },
     get room() { return room; }, get grid() { return grid; }, get enemies() { return enemies; },
     get boss() { return boss; }, get warden() { return warden; }, get owl() { return owl; }, get keeper() { return keeper; }, get projs() { return projs; }, get windT() { return windT; }, windAt: (x, y) => windAt(x, y), get items() { return items; },
     set manual(v) { manual = v; }, advance,
