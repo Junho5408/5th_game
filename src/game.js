@@ -34,7 +34,7 @@
     ['dashCd', '대시 재사용', 0.1, 1.2, 0.05, 0.45, '초', ''],
     ['pogo', '튕기기 힘', 350, 800, 10, 580, 'px/s', '아래 공격으로 튕겨 오르는 속도'],
     ['corner', '모서리 보정', 0, 12, 1, 7, 'px', '머리가 모서리에 살짝 걸리면 옆으로 밀어줌'],
-    ['hitstop', '타격 정지', 0, 0.12, 0.005, 0.05, '초', '적을 때렸을 때 멈칫하는 시간'],
+    ['hitstop', '타격 정지', 0, 0.12, 0.005, 0.06, '초', '적을 때렸을 때 멈칫하는 시간'],
     ['shake', '화면 흔들림', 0, 2, 0.1, 1, '×', ''],
     ['camLook', '카메라 앞보기', 0, 140, 5, 70, 'px', '바라보는 쪽을 더 보여줌'],
   ];
@@ -167,6 +167,7 @@
   let mode = 'title';
   let room, grid, enemies, items, projs, waves, parts, shardDrops, benches, bouncers, boss, warden, owl, bell, xHp, crumbles, art;
   let cam = { x: 0, y: 0, look: 0, lookY: 0 }, shake = 0, freeze = 0, transition = null, hurtFlash = 0;
+  const kick = { x: 0, y: 0 }, impacts = []; let budPulse = 0;  // 타격감: 화면 밀림, 타격 섬광, 꽃봉오리 맥동
   let banner = null, popup = null, menuIdx = 0, titleIdx = 0, deathT = 0, endT = 0;
   let manual = false;
   const lastSafe = { x: 0, y: 0 };
@@ -385,7 +386,12 @@
     if (P.atkDir === 'down') return { x: P.x - 12, y: P.y + P.h - 4, w: P.w + 24, h: r };
     return { x: P.face > 0 ? P.x + P.w : P.x - r, y: P.y - 6, w: r, h: P.h + 4 };
   }
-  function addGauge(n) { P.gauge = Math.min(GAUGE_MAX, P.gauge + n * DIFF.gauge); }
+  function addGauge(n) {
+    const before = P.gauge;
+    P.gauge = Math.min(GAUGE_MAX, P.gauge + n * DIFF.gauge);
+    budPulse = Math.max(budPulse, 0.25);
+    if (Math.floor(before / HEAL_COST) < Math.floor(P.gauge / HEAL_COST)) { budPulse = 0.7; snd('ready'); }
+  }
 
   // 무너지는 발판
   function stepOnCrumble() {
@@ -641,8 +647,13 @@
     if (recoil && P.knockT <= 0) { P.vx = -P.face * 160; P.knockT = 0.06; }
   }
   // 베기 방향으로 튀는 불꽃
+  function impact(x, y, ang, big) {
+    impacts.push({ x, y, ang, t: 0, max: big ? 0.34 : 0.2, big, tw: (Math.random() - 0.5) * 0.5 });
+    const k = big ? 7 : 4; kick.x += Math.cos(ang) * k; kick.y += Math.sin(ang) * k;
+  }
   function slashSpark(x, y) {
     const ang = P.atkDir === 'up' ? -Math.PI / 2 : P.atkDir === 'down' ? Math.PI / 2 : (P.face > 0 ? 0 : Math.PI);
+    impact(x, y, ang, false);
     for (let i = 0; i < 10; i++) {
       const a = ang + (Math.random() - 0.5) * 1.2, s = 200 + Math.random() * 320;
       parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.22, max: 0.22, color: i % 3 ? '#fff' : '#ffe28a', size: 3, g: 0 });
@@ -659,7 +670,11 @@
   }
   function killEnemy(e) {
     e.dead = true;
-    burst(cx(e), cy(e), 18, '#e8d9b5', 260, 0.6, 3);
+    freeze = Math.max(freeze, 0.09); shake = Math.max(shake, 5);
+    impact(cx(e), cy(e), P.atkDir === 'up' ? -Math.PI / 2 : P.atkDir === 'down' ? Math.PI / 2 : (P.face > 0 ? 0 : Math.PI), true);
+    snd('crunch', cx(e));
+    burst(cx(e), cy(e), 26, '#e8d9b5', 320, 0.6, 3);
+    burst(cx(e), cy(e), 8, hexA(window.ART.themeOf(room.id).edge, 1), 180, 0.9, 4);
     snd('pop', cx(e));
     dropShards(cx(e), cy(e), e.drop);
   }
@@ -1857,7 +1872,8 @@
     ctx.save();
     const sk = shake * TUNE.shake;
     const sx = sk > 0 ? (Math.random() - 0.5) * sk : 0, sy = sk > 0 ? (Math.random() - 0.5) * sk : 0;
-    ctx.translate(Math.round(-cam.x + sx), Math.round(-cam.y + sy));
+    kick.x *= Math.exp(-rdt * 22); kick.y *= Math.exp(-rdt * 22);
+    ctx.translate(Math.round(-cam.x + sx + kick.x), Math.round(-cam.y + sy + kick.y));
     drawTiles();
     drawBell(time);
     drawWind();
@@ -1949,6 +1965,7 @@
     ctx.restore();
     for (const q of parts) { ctx.globalAlpha = Math.max(0, q.life / q.max); ctx.fillStyle = q.color; ctx.fillRect(q.x - q.size / 2, q.y - q.size / 2, q.size, q.size); }
     ctx.globalAlpha = 1;
+    drawImpacts();
     // 휴식처 안내
     const nb = mode === 'play' && !P.dead && nearBench();
     ctx.restore();
@@ -2046,6 +2063,32 @@
   // HUD: 왼쪽 위 "포자 덩굴" — 꽃봉오리(회복 게이지 6장 꽃잎) + 실에 매달린 씨앗 꼬투리(체력)
   let hudHp = -1; const hudLoss = [];
   // 쓰러졌을 때: 화면이 주인공 쪽으로 어두워지고, 무슨 일이 있었는지 알려줌
+  // 타격 섬광: 길쭉한 별(타격 방향) + 퍼지는 고리 + 칼자국 선. 멈춤 동안에도 진행돼 '꽂히는' 느낌
+  function drawImpacts() {
+    if (!impacts.length) return;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (const m of impacts) {
+      m.t += rdt;
+      const k = Math.min(1, m.t / m.max), a = 1 - k, S = m.big ? 1.6 : 1;
+      ctx.save(); ctx.translate(m.x, m.y); ctx.rotate(m.ang + m.tw);
+      // 칼자국: 타격 방향을 가로지르는 가는 선
+      ctx.strokeStyle = `rgba(255,250,230,${a})`; ctx.lineWidth = (m.big ? 4 : 2.5) * a + 0.5; ctx.lineCap = 'round';
+      const L = (24 + 30 * Math.min(1, k * 4)) * S;
+      ctx.beginPath(); ctx.moveTo(-L * 0.6, -L * 0.25); ctx.lineTo(L * 0.6, L * 0.25); ctx.stroke();
+      // 별: 앞뒤로 길고 위아래로 짧은 네 갈래
+      const r = (k < 0.25 ? k / 0.25 : 1 - (k - 0.25) / 0.75) * 22 * S;
+      ctx.fillStyle = `rgba(255,236,170,${0.9 * a})`;
+      ctx.beginPath(); ctx.moveTo(r * 1.6, 0); ctx.lineTo(r * 0.16, r * 0.16); ctx.lineTo(0, r * 0.55); ctx.lineTo(-r * 0.16, r * 0.16);
+      ctx.lineTo(-r * 0.9, 0); ctx.lineTo(-r * 0.16, -r * 0.16); ctx.lineTo(0, -r * 0.55); ctx.lineTo(r * 0.16, -r * 0.16); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.beginPath(); ctx.arc(0, 0, r * 0.22, 0, 7); ctx.fill();
+      // 고리
+      ctx.strokeStyle = m.big ? `rgba(255,200,150,${0.8 * a})` : `rgba(255,240,200,${0.6 * a})`; ctx.lineWidth = 2 * a + 0.5;
+      ctx.beginPath(); ctx.arc(0, 0, (6 + k * 26) * S, 0, 7); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+    for (let i = impacts.length - 1; i >= 0; i--) if (impacts[i].t >= impacts[i].max) impacts.splice(i, 1);
+  }
   function drawDeath() {
     const t = Math.min(1, 1 - deathT / 1.5), e = t * t * (3 - 2 * t);
     const px = cx(P) - cam.x, py = cy(P) - cam.y;
@@ -2071,7 +2114,7 @@
     ctx.fillStyle = shade; ctx.fillRect(0, 0, 340, 170);
     // 꽃봉오리 게이지
     const bx = 46, by = 46, petals = 6, per = GAUGE_MAX / petals;
-    ctx.save(); ctx.translate(bx, by);
+    ctx.save(); ctx.translate(bx, by); { const ps = 1 + Math.min(0.7, budPulse) * 0.22; ctx.scale(ps, ps); }
     for (let i = 0; i < petals; i++) {
       const f = Math.max(0, Math.min(1, (P.gauge - i * per) / per));
       ctx.save(); ctx.rotate(-Math.PI / 2 + i / petals * Math.PI * 2);
@@ -2086,7 +2129,9 @@
       ctx.restore();
     }
     const ready = P.gauge >= HEAL_COST;
-    if (ready) knot(0, 0, 7 + Math.sin(t * 4) * 1, UI.gold, true);
+    budPulse = Math.max(0, budPulse - rdt);
+    if (budPulse > 0.3) { ctx.strokeStyle = hexA(UI.gold, (budPulse - 0.3) * 2); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 10 + (0.7 - budPulse) * 40, 0, 7); ctx.stroke(); }
+    if (ready) knot(0, 0, 7 + Math.sin(t * 4) * 1 + budPulse * 4, UI.gold, true);
     else { ctx.fillStyle = '#1a2a2a'; ctx.beginPath(); ctx.arc(0, 0, 7, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(236,228,204,0.4)'; ctx.stroke(); }
     ctx.restore();
     // 덩굴 실과 꼬투리
