@@ -783,6 +783,49 @@ function check(name, ok, info = '') {
   });
   check('늪장어: 물속에 숨어 있다가 다가가면 뛰어오름', eel.under === 'under' && eel.leap, JSON.stringify(eel));
 
+  // 늪의 등롱지기: 문 닫힘·음악, 패턴 4종, 2단계, 처치 → 문양 8, 문 열림
+  const keepRun = await page.evaluate(() => {
+    const g = window.__game;
+    H.setup('fen4', 45, 16, { dash: true, claw: true, djump: true });
+    g.S.fenDead = false; g.loadRoom('fen4', { x: 45, y: 16 }); g.clearEnemies();
+    H.hold('left'); H.run(80); H.reset();
+    const gate = g.grid[15][47], music = g.AU.current;
+    const seen = new Set(); let phase2 = false, got8 = false, i = 0;
+    for (; i < 16000; i++) {
+      g.P.inv = 1; g.P.hp = 5;
+      const k = g.keeper, p = g.P;
+      if (k) {
+        seen.add(k.state); if (k.phase === 2) phase2 = true;
+        const allSeen = ['tongue', 'tele_bubbles', 'under', 'lunge'].every(s => seen.has(s)) || i > 7000;
+        const kx = k.x + k.w / 2, ky = k.y + k.h / 2, dx = kx - (p.x + 8), dy = ky - (p.y + 15);
+        H.hold('right', dx > 30); H.hold('left', dx < -30);
+        if (allSeen && Math.abs(dx) < 75 && Math.abs(dy) < 90 && p.atkCd <= 0) { H.hold('up', dy < -30); p.face = Math.sign(dx) || 1; g.press('attack'); }
+      } else {
+        H.hold('up', false);
+        const it = g.items.find(x => x.type === '8');
+        if (it) { const dx = it.x - g.P.x; H.hold('right', dx > 4); H.hold('left', dx < -4); if ((Math.abs(dx) < 30 && g.P.onGround) || (g.P.inWater && i % 30 === 0)) g.press('jump'); H.hold('jump', g.P.inWater); }
+        if (g.S.owned.includes('8')) { got8 = true; break; }
+      }
+      H.run(1); g.release('attack'); g.release('jump');
+    }
+    H.reset();
+    return { gate, music, states: [...seen].sort(), phase2, dead: g.S.fenDead, got8, gateAfter: g.grid[15][47], frames: i };
+  });
+  check('등롱지기가 깨어나면 출구가 닫히고 등롱지기전 음악', keepRun.gate === 'G' && keepRun.music === 'keeper', JSON.stringify({ gate: keepRun.gate, music: keepRun.music }));
+  check('등롱지기 패턴: 혀 채찍·포자 거품·잠수·뛰어오르기 + 2단계', ['tongue', 'tele_bubbles', 'under', 'lunge'].every(k => keepRun.states.includes(k)) && keepRun.phase2, JSON.stringify(keepRun.states));
+  check('등롱지기 처치 → 문양 8 획득, 출구 열림', keepRun.dead && keepRun.got8 && keepRun.gateAfter === '.', JSON.stringify(keepRun));
+
+  // 문양 8: 회복이 35% 빨라짐
+  const healFast = await page.evaluate(() => {
+    const g = window.__game, out = {};
+    for (const [k, eq] of [['base', []], ['wick', ['8']]]) {
+      H.setup('start', 6, 19, {}); g.S.equipped = eq; g.P.hp = 2; g.P.gauge = 99;
+      H.hold('heal'); let n = 0; while (g.P.hp < 3 && n < 400) { H.run(1); n++; } H.hold('heal', false); out[k] = n;
+    }
+    return out;
+  });
+  check('문양 8 등롱 심지: 회복 시간 약 65%', healFast.wick < healFast.base * 0.75 && healFast.wick > 0, JSON.stringify(healFast));
+
   // 스크린샷 몇 장
   await page.evaluate(() => { H.setup('chasm', 20, 19, { dash: true }); window.__game.loadRoom('chasm', { x: 27, y: 19 }); H.run(10); window.__game.manual = false; window.__game.mode = 'play'; });
   await page.waitForTimeout(400);

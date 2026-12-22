@@ -22,7 +22,7 @@
   const ROOM_THEME = {
     start: 'forest', hall: 'forest', cave: 'fungus', shrine: 'fungus', chasm: 'dusk', belfry: 'dusk', sky1: 'sky', sky2: 'sky', sky3: 'sky', sky4: 'sky', shaft: 'stone',
     grotto: 'grove', sanctum: 'royal', throne: 'royal', mine1: 'mine', mine2: 'mine', mine3: 'crystal', mine4: 'mine',
-    fen1: 'fen', fen2: 'fen', fen3: 'fen',
+    fen1: 'fen', fen2: 'fen', fen3: 'fen', fen4: 'fen',
   };
   const themeOf = id => THEMES[ROOM_THEME[id] || id] || THEMES.forest;
 

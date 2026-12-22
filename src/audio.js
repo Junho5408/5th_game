@@ -174,6 +174,10 @@
     owl: { bpm: 126, root: 47, scale: 'dorian', prog: [0, 5, 6, 4], pad: 0.5, bass: [0, 3, 6, 10, 12], kick: [0, 7, 10], snare: [4, 12], hat: [2, 6, 10, 14],
       bellArp: [0, 4, 2, 4], arpEvery: 4,
       melody: [[[0, 4, 2], [2, 5, 2], [4, 6, 4], [8, 4, 4], [12, 2, 4]], [[0, 3, 6], [6, 2, 2], [8, 1, 8]], [[0, 4, 2], [2, 5, 2], [4, 7, 4], [8, 8, 4], [12, 7, 4]], [[0, 6, 8], [8, 4, 8]]], melInst: 'lead', melOct: 12 },
+    // 등롱지기전: 늪 테마의 단조를 무겁게 — 느릿한 3박 느낌 위로 깊은 북, 오르간 같은 패드
+    keeper: { bpm: 112, root: 45, scale: 'minor', prog: [0, 6, 5, 4], pad: 0.6, bass: [0, 6, 8, 12], kick: [0, 6, 12], snare: [8], hat: [4, 10, 14],
+      bellArp: [0, 3, 7, 3], arpEvery: 4,
+      melody: [[[0, 7, 4], [4, 6, 2], [6, 4, 2], [8, 3, 8]], [[0, 2, 4], [4, 3, 4], [8, 4, 8]], [[0, 7, 4], [4, 8, 2], [6, 9, 2], [8, 7, 8]], [[0, 6, 6], [6, 4, 2], [8, 3, 8]]], melInst: 'lead', melOct: 12 },
     // 바람 고원: 밝은 장조, 뜯는 아르페지오와 종소리 선율 — 높고 탁 트인 느낌
     sky: { bpm: 92, root: 55, scale: 'major', prog: [0, 4, 5, 3], pad: 0.7, bass: [0, 8], arp: [0, 4, 7, 9, 7, 4, 2, 4], arpEvery: 2, arpInst: 'pluck', arpOct: 12, arpVol: 0.4,
       sparkle: 0.12, sparkleInst: 'bell', sparkleOct: 24,
@@ -182,8 +186,8 @@
       melody: [[[0, 4, 4], [4, 5, 4], [8, 7, 8]], [[0, 8, 6], [6, 7, 2], [8, 5, 8]], [[0, 6, 4], [4, 7, 4], [8, 8, 8]], [[0, 7, 16]]], melInst: 'bell', melOct: 12 },
   };
   // ───────────── 믹스 레벨 (tests/mix.js 측정으로 맞춘 값) ─────────────
-  const TRACK_LV = { title: 0.62, forest: 0.69, fungus: 0.66, dusk: 0.81, stone: 0.7, grove: 0.74, royal: 0.96, mine: 0.91, crystal: 1.0, boss: 0.84, warden: 0.88, owl: 0.77, sky: 0.74, fen: 0.693, ending: 0.73 };
-  const SFX_LV = { step: 17.0, tick: 3.51, healCharge: 1.75, shard: 3.02, map: 7.38, select: 3.91, deny: 2.39, spit: 2.77, crumble: 17.97, jump: 3.42, walljump: 2.86, djump: 3.55, land: 1.94, pogo: 2.74, swing: 10.36, dash: 10.02, pop: 2.85, clink: 2.69, rock: 1.98, heal: 1.43, feather: 2.26, swoop: 4.67, chirp: 2.58, gust: 6.42, hit: 2.576, crunch: 1.903, ready: 2.665, splash: 2.341, toll: 1.19, hurt: 3.67, boom: 1.59, breakwall: 2.11, gate: 3.27, roar: 3.06, die: 2.55, item: 0.71, ability: 1.07, rest: 0.84, wake: 1.07 };
+  const TRACK_LV = { title: 0.62, forest: 0.69, fungus: 0.66, dusk: 0.81, stone: 0.7, grove: 0.74, royal: 0.96, mine: 0.91, crystal: 1.0, boss: 0.84, warden: 0.88, owl: 0.77, sky: 0.74, fen: 0.693, keeper: 0.813, ending: 0.73 };
+  const SFX_LV = { step: 17.0, tick: 3.51, healCharge: 1.75, shard: 3.02, map: 7.38, select: 3.91, deny: 2.39, spit: 2.77, crumble: 17.97, jump: 3.42, walljump: 2.86, djump: 3.55, land: 1.94, pogo: 2.74, swing: 10.36, dash: 10.02, pop: 2.85, clink: 2.69, rock: 1.98, heal: 1.43, feather: 2.26, swoop: 4.67, chirp: 2.58, gust: 6.42, hit: 2.576, crunch: 1.903, ready: 2.665, splash: 2.341, croak: 2.993, toll: 1.19, hurt: 3.67, boom: 1.59, breakwall: 2.11, gate: 3.27, roar: 3.06, die: 2.55, item: 0.71, ability: 1.07, rest: 0.84, wake: 1.07 };
   const AMB_LV = { drip: 1, forest: 1.85, grove: 1.49, dusk: 1.75, fungus: 4.46, stone: 2.95, royal: 4.33, mine: 3.88, crystal: 6.21, sky: 0.98, fen: 2.824 };
   // 음악 덕킹: [몇 dB 낮출지, 유지 시간(초)]
   const PUMP = { hurt: [5, 0.35], boom: [4, 0.4], breakwall: [4, 0.5], roar: [6, 0.9], gate: [3, 0.3], toll: [4, 0.6], item: [8, 1.1], ability: [9, 1.6], rest: [5, 0.8] };
@@ -267,6 +271,8 @@
     hit: p => { const r = 0.88 + Math.random() * 0.24; tone('square', 200 * r, 80 * r, 0.08, 0.12, p, 0.1); hiss('lowpass', 3000 * r, 300, 0.1, 0.18, p, 0.1); tone('sine', 150 * r, 55, 0.09, 0.22, p, 0.05); },
     // 처치: 묵직한 저음 + 바스러지는 소리
     crunch: p => { tone('sine', 140, 40, 0.2, 0.22, p, 0.12); hiss('bandpass', 2400, 700, 0.14, 0.3, p, 0.15, 1.5); tone('triangle', 640, 220, 0.11, 0.2, p, 0.2); hiss('highpass', 4000, 2500, 0.05, 0.12, p, 0.1); },
+    // 개굴: 낮게 떨리는 울음 (등롱지기)
+    croak: p => { for (let i = 0; i < 3; i++) tone('sawtooth', 110 - i * 8, 70, 0.09 + i * 0.03, 0.12, p, 0.25); hiss('bandpass', 700, 300, 0.25, 0.12, p, 0.2, 3); tone('square', 220, 140, 0.18, 0.05, p, 0.2); },
     // 첨벙: 물 튀는 소리 + 꿀렁 하는 낮은 거품
     splash: p => { hiss('bandpass', 1400, 600, 0.22, 0.22, p, 0.2, 1.2); tone('sine', 320, 120, 0.12, 0.12, p, 0.2); hiss('highpass', 5000, 3000, 0.08, 0.06, p, 0.3); },
     // 회복 가능: 맑은 두 음 화음
