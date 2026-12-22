@@ -2045,6 +2045,23 @@
   }
   // HUD: 왼쪽 위 "포자 덩굴" — 꽃봉오리(회복 게이지 6장 꽃잎) + 실에 매달린 씨앗 꼬투리(체력)
   let hudHp = -1; const hudLoss = [];
+  // 쓰러졌을 때: 화면이 주인공 쪽으로 어두워지고, 무슨 일이 있었는지 알려줌
+  function drawDeath() {
+    const t = Math.min(1, 1 - deathT / 1.5), e = t * t * (3 - 2 * t);
+    const px = cx(P) - cam.x, py = cy(P) - cam.y;
+    const g = ctx.createRadialGradient(px, py, 20, px, py, VW * (1.1 - 0.7 * e));
+    g.addColorStop(0, `rgba(4,8,10,${0.25 * e})`); g.addColorStop(1, `rgba(4,8,10,${0.92 * e})`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+    const a = Math.max(0, Math.min(1, (t - 0.15) / 0.35));
+    ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center';
+    ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 10;
+    ctx.fillStyle = UI.bone; ctx.font = `44px ${DISPLAY}`; ctx.fillText('쓰러졌다', VW / 2, VH / 2 - 6);
+    flourish(VW / 2, VH / 2 + 14, 150, UI.gold);
+    ctx.font = `15px ${FONT}`; ctx.fillStyle = 'rgba(236,228,204,0.85)';
+    const sub = S.lost && S.lost.room === room.id ? `포자 결정 ${S.lost.amount}개를 이곳에 떨어뜨렸다 · 돌아와서 되찾자` : '마지막 휴식처에서 다시 깨어난다';
+    ctx.fillText(sub, VW / 2, VH / 2 + 44);
+    ctx.restore();
+  }
   function drawHUD() {
     const t = uiT;
     if (hudHp < 0 || P.hp > hudHp) hudHp = P.hp;
@@ -2143,11 +2160,12 @@
   }
   // ───────────── 지도: 방 안 지형 + 연결 통로 + 미탐험 출구 + 확대/이동 ─────────────
   const REGION = { forest: '안개 숲', fungus: '균사 동굴', dusk: '노을 골짜기', stone: '돌 굴뚝', grove: '이끼 정원', royal: '균사 왕궁', mine: '옛 광산', crystal: '수정 동굴', sky: '바람 고원' };
-  const mapView = { open: false, x: 0, y: 0, zoom: 1.3, tx: 0, ty: 0, tz: 1.3 };
+  const mapView = { open: false, x: 0, y: 0, zoom: 1, tx: 0, ty: 0, tz: 1 };
   const MAPV = { x: 44, y: 100, w: VW - 88, h: VH - 178 };
   const roomThumb = {}, doorCache = {};
   function mapBounds() {
-    const L = Object.values(WD.mapLayout);
+    const vis = Object.keys(WD.mapLayout).filter(id => S.visited[id] || (room && id === room.id));
+    const L = vis.map(id => WD.mapLayout[id]);
     return { minX: Math.min(...L.map(m => m.x)), maxX: Math.max(...L.map(m => m.x + m.w)), minY: Math.min(...L.map(m => m.y)), maxY: Math.max(...L.map(m => m.y + m.h)) };
   }
   // 방 지형을 1타일=1픽셀 그림으로 (빈 곳=밝게, 벽=투명, 발판·가시는 색)
@@ -2182,15 +2200,17 @@
   const OPP = { left: 'right', right: 'left', up: 'down', down: 'up' };
   function openMap() {
     const m = WD.mapLayout[room.id];
-    mapView.open = true; mapView.x = mapView.tx = m.x + m.w / 2; mapView.y = mapView.ty = m.y + m.h / 2; mapView.zoom = mapView.tz;
+    const B = mapBounds();
+    mapView.open = true; mapView.tz = 1;
+    mapView.x = mapView.tx = (B.minX + B.maxX) / 2; mapView.y = mapView.ty = (B.minY + B.maxY) / 2; mapView.zoom = 1;
   }
-  function mapZoom(k) { mapView.tz = Math.max(0.8, Math.min(4, mapView.tz * k)); }
+  function mapZoom(k) { mapView.tz = Math.max(0.6, Math.min(4, mapView.tz * k)); }
   function mapPan(dx, dy) {
     const B = mapBounds();
     mapView.tx = Math.max(B.minX, Math.min(B.maxX, mapView.tx + dx));
     mapView.ty = Math.max(B.minY, Math.min(B.maxY, mapView.ty + dy));
   }
-  function mapScale() { const B = mapBounds(); return Math.min(MAPV.w / (B.maxX - B.minX), MAPV.h / (B.maxY - B.minY)) * 0.92; }
+  function mapScale() { const B = mapBounds(); return Math.min(70, Math.min(MAPV.w / (B.maxX - B.minX + 1.5), MAPV.h / (B.maxY - B.minY + 1.5))); }
   function drawMap() {
     if (!mapView.open) openMap();
     const dt = rdt, k = mapScale() * mapView.zoom;
@@ -2405,6 +2425,7 @@
     if (mode === 'title' || !room) drawTitle(time);
     else {
       drawWorld(time);
+      if (P.dead && mode === 'play') drawDeath();
       drawHUD();
       if (mode === 'map') drawMap();
       else if (mode === 'bench') drawBench();
