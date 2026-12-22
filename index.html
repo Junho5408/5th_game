@@ -47,6 +47,8 @@ canvas{display:block;width:min(100vw,calc(100vh * 16 / 9));height:auto;aspect-ra
 .tr output{font-size:13px;color:#8fe0c0;font-variant-numeric:tabular-nums;align-self:start}
 .tr input{grid-column:1/-1;width:100%;accent-color:#8fe0c0;height:22px}
 #tune-msg{font-size:12px;color:#8fe0c0}
+#rotate{display:none;position:fixed;left:16px;right:16px;top:56px;padding:10px 14px;border-radius:12px;background:rgba(9,18,20,.85);border:1px solid rgba(236,228,204,.25);color:#ece4cc;font-size:14px;text-align:center;pointer-events:none}
+@media (pointer:coarse) and (orientation:portrait){#rotate{display:block}}
 .tsec{margin:20px 0 4px;padding-top:12px;border-top:1px solid rgba(236,228,204,.14);font:20px "Song Myung","Noto Serif KR",serif;color:#f2c35b}
 </style>
 </head>
@@ -62,6 +64,7 @@ canvas{display:block;width:min(100vw,calc(100vh * 16 / 9));height:auto;aspect-ra
     <button data-a="attack">공격</button><button data-a="jump">점프</button><button data-a="confirm">확인</button>
   </div>
 </div>
+<div id="rotate">휴대폰을 가로로 돌리면 화면이 더 크게 보여요</div>
 <button id="tune-btn" type="button">설정<b>T</b></button>
 <aside id="tune" hidden aria-label="설정"></aside>
 <div class="sys" id="touch-sys"><button data-a="map" aria-label="지도">지도</button><button data-a="pause" aria-label="일시정지">Ⅱ</button></div>

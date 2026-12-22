@@ -1748,8 +1748,10 @@
     drawBell(time);
     drawWind();
     // 안내문
-    ctx.font = `15px ${FONT}`; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(236,228,204,0.55)';
+    ctx.font = `15px ${FONT}`; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(236,228,204,0.8)';
+    ctx.shadowColor = 'rgba(0,0,0,0.95)'; ctx.shadowBlur = 6;
     for (const t of room.texts) ctx.fillText(t.str, t.x * T, t.y * T + 16);
+    ctx.shadowBlur = 0;
     // 휴식처
     for (const b of benches) {
       const mx = b.x + b.w / 2;
@@ -1794,10 +1796,12 @@
     if (boss && boss.state !== 'sleep') shadow(cx(boss), boss.y + boss.h, 26);
     if (warden && warden.state !== 'under') shadow(cx(warden), warden.y + warden.h, 30);
     if (owl && owl.y > 0 && owl.state !== 'sleep') shadow(cx(owl), owl.y + owl.h, 22);
-    ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 6;
+    // 어두운 실루엣 지형 위에서도 보이도록 캐릭터에 지역색 역광(테두리 빛)
+    const rim = hexA(art.theme.edge, 0.55);
+    ctx.shadowColor = rim; ctx.shadowBlur = 7;
     for (const e of enemies) drawEnemy(e, time);
     ctx.shadowBlur = 0;
-    ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 10;
+    ctx.shadowColor = hexA(art.theme.edge, 0.4); ctx.shadowBlur = 12;
     drawBoss(time);
     drawWarden(time);
     drawOwl(time);
@@ -1826,7 +1830,9 @@
       ctx.fillStyle = q.color; ctx.beginPath(); ctx.arc(q.x + q.w / 2, q.y + q.h / 2, q.w / 2, 0, 7); ctx.fill();
     }
     for (const w of waves) { ctx.fillStyle = w.color || '#ff8a7a'; ctx.beginPath(); ctx.moveTo(w.x, w.y + w.h); ctx.lineTo(w.x + w.w / 2, w.y); ctx.lineTo(w.x + w.w, w.y + w.h); ctx.fill(); }
+    ctx.save(); ctx.shadowColor = 'rgba(255,240,205,0.6)'; ctx.shadowBlur = 8;
     drawPlayer(time);
+    ctx.restore();
     for (const q of parts) { ctx.globalAlpha = Math.max(0, q.life / q.max); ctx.fillStyle = q.color; ctx.fillRect(q.x - q.size / 2, q.y - q.size / 2, q.size, q.size); }
     ctx.globalAlpha = 1;
     // 휴식처 안내
