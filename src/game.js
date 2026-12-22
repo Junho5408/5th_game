@@ -111,6 +111,13 @@
   addEventListener('blur', () => { for (const k in held) held[k] = false; });
   const consume = a => { if (pressed[a]) { pressed[a] = false; return true; } return false; };
 
+  // 캔버스 안 버튼 (타이틀 메뉴, 멈춤 메뉴): 그릴 때마다 영역을 다시 등록하고 클릭·호버로 고름
+  let clickZones = [];
+  const zone = (x, y, w, h, act, hover) => clickZones.push({ x, y, w, h, act, hover });
+  function canvasPos(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * 960, y: (e.clientY - r.top) / r.height * 540 }; }
+  const hitZone = q => clickZones.find(z => q.x >= z.x && q.x <= z.x + z.w && q.y >= z.y && q.y <= z.y + z.h);
+  cv.addEventListener('pointermove', e => { const z = hitZone(canvasPos(e)); cv.style.cursor = z ? 'pointer' : ''; if (z && z.hover) z.hover(); });
+  cv.addEventListener('pointerdown', e => { const z = hitZone(canvasPos(e)); if (z) { e.preventDefault(); audioInit(); z.act(); } });
   // 터치 버튼
   document.querySelectorAll('[data-a]').forEach(b => {
     const a = b.dataset.a;
@@ -350,6 +357,13 @@
     loadRoom(WD.startRoom, { x: S.bench.x, y: S.bench.y });
     mode = 'play';
     saveGame();
+  }
+  function titleStart(i) {
+    if (mode !== 'title' || transition) return;
+    const saved = loadSave(), opts = saved ? ['continue', 'new'] : ['new'];
+    const o = opts[Math.min(i, opts.length - 1)];
+    snd('select');
+    startTransition(() => (o === 'continue' ? continueGame(saved) : newGame()));
   }
   function continueGame(saved) {
     S = saved;
@@ -1549,16 +1563,12 @@
       if (consume('up')) { titleIdx = (titleIdx + opts.length - 1) % opts.length; snd('tick'); }
       if (consume('down')) { titleIdx = (titleIdx + 1) % opts.length; snd('tick'); }
       titleIdx = Math.min(titleIdx, opts.length - 1);
-      if (consume('jump') || consume('confirm')) {
-        const o = opts[titleIdx];
-        snd('select');
-        startTransition(() => (o === 'continue' ? continueGame(saved) : newGame()));
-      }
+      if (consume('jump') || consume('confirm')) titleStart(titleIdx);
       return;
     }
     if (consume('tune')) toggleTune();
     if (mode === 'play') {
-      if (consume('pause')) { mode = 'pause'; return; }
+      if (consume('pause')) { mode = 'pause'; pauseIdx = 0; return; }
       if (consume('map')) { mode = 'map'; snd('map'); return; }
       if (!P.dead && P.hazardT <= 0 && pressed.up) {
         const b = nearBench();
@@ -1573,8 +1583,11 @@
       return;
     }
     if (mode === 'pause') {
-      if (consume('pause') || consume('confirm') || consume('jump')) mode = 'play';
-      if (consume('map')) mode = 'map';
+      if (consume('up')) { pauseIdx = (pauseIdx + PAUSE_OPTS.length - 1) % PAUSE_OPTS.length; snd('tick'); }
+      if (consume('down')) { pauseIdx = (pauseIdx + 1) % PAUSE_OPTS.length; snd('tick'); }
+      if (consume('pause')) mode = 'play';
+      else if (consume('confirm') || consume('jump')) pauseAct(PAUSE_OPTS[pauseIdx][0]);
+      else if (consume('map')) pauseAct('map');
       return;
     }
     if (mode === 'bench') {
@@ -2568,12 +2581,17 @@
     if (banner) {
       const a = Math.max(0, Math.min(1, (banner.max - banner.t) * 2.5, banner.t * 1.5));
       ctx.globalAlpha = a; ctx.textAlign = 'center';
+      const by = 104, bandH = banner.sub ? 110 : 84;
+      // 가로로 납작한 타원형 어둠 (가운데 진하고 가장자리로 사라짐)
+      const cyb = by - 14 + bandH / 2 - 20, gb = ctx.createRadialGradient(0, 0, 4, 0, 0, 1);
+      gb.addColorStop(0, 'rgba(3,8,10,0.6)'); gb.addColorStop(1, 'rgba(3,8,10,0)');
+      ctx.save(); ctx.translate(VW / 2, cyb); ctx.scale(340, bandH * 0.75); ctx.fillStyle = gb; ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.fill(); ctx.restore();
       ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 16;
-      ctx.font = `48px ${DISPLAY}`; ctx.fillStyle = UI.bone; ctx.fillText(banner.text, VW / 2, 128);
+      ctx.font = `48px ${DISPLAY}`; ctx.fillStyle = UI.bone; ctx.fillText(banner.text, VW / 2, by);
       ctx.shadowBlur = 0;
       const half = Math.min(260, ctx.measureText(banner.text).width / 2 + 50) * Math.min(1, (banner.max - banner.t) * 1.6);
-      flourish(VW / 2, 146, Math.max(12, half), UI.bone);
-      if (banner.sub) { ctx.font = `16px ${FONT}`; ctx.fillStyle = 'rgba(236,228,204,0.8)'; ctx.fillText(banner.sub, VW / 2, 174); }
+      flourish(VW / 2, by + 18, Math.max(12, half), UI.bone);
+      if (banner.sub) { ctx.font = `16px ${FONT}`; ctx.fillStyle = 'rgba(236,228,204,0.8)'; ctx.fillText(banner.sub, VW / 2, by + 46); }
       ctx.globalAlpha = 1;
     }
     if (popup) {
@@ -2785,14 +2803,33 @@
     if (!S.owned.length) { ctx.fillStyle = 'rgba(236,228,204,0.5)'; ctx.font = `13px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('아직 찾은 문양이 없다', VW / 2, y + h - 62); }
     hints([['↑↓', '고르기'], ['Z', '결정'], ['X', '닫기']], VW / 2, y + h - 28);
   }
+  const PAUSE_OPTS = [['resume', '계속하기', 'Esc'], ['map', '지도', 'M'], ['tune', '설정', 'T'], ['title', '타이틀로', '']];
+  let pauseIdx = 0;
+  function pauseAct(a) {
+    snd('select');
+    if (a === 'resume') mode = 'play';
+    else if (a === 'map') { mode = 'map'; snd('map'); }
+    else if (a === 'tune') toggleTune(true);
+    else if (a === 'title') startTransition(() => { mode = 'title'; titleIdx = 0; room = null; AU.music('title'); });
+  }
   function drawPause() {
     ctx.fillStyle = 'rgba(2,6,8,0.62)'; ctx.fillRect(0, 0, VW, VH);
-    const w = 440, h = 210, x = VW / 2 - w / 2, y = VH / 2 - h / 2;
+    const w = 400, h = 340, x = VW / 2 - w / 2, y = VH / 2 - h / 2;
     panel(x, y, w, h);
-    ctx.textAlign = 'center'; ctx.fillStyle = UI.bone; ctx.font = `38px ${DISPLAY}`; ctx.fillText('잠시 멈춤', VW / 2, y + 70);
-    flourish(VW / 2, y + 88, 80, UI.bone);
-    ctx.font = `15px ${FONT}`; ctx.fillStyle = 'rgba(236,228,204,0.7)'; ctx.fillText(room.name, VW / 2, y + 120);
-    hints([['Esc', '계속'], ['M', '지도'], ['T', '설정']], VW / 2, y + h - 38);
+    ctx.textAlign = 'center'; ctx.fillStyle = UI.bone; ctx.font = `36px ${DISPLAY}`; ctx.fillText('잠시 멈춤', VW / 2, y + 58);
+    flourish(VW / 2, y + 74, 80, UI.bone);
+    ctx.font = `14px ${FONT}`; ctx.fillStyle = 'rgba(236,228,204,0.6)'; ctx.fillText(room.name, VW / 2, y + 100);
+    PAUSE_OPTS.forEach(([a, label, key], i) => {
+      const by = y + 124 + i * 46, bw = 260, bx = VW / 2 - bw / 2, sel = i === pauseIdx;
+      ctx.fillStyle = sel ? 'rgba(242,195,91,0.16)' : 'rgba(236,228,204,0.04)'; roundRect(bx, by, bw, 38, 9); ctx.fill();
+      ctx.strokeStyle = sel ? 'rgba(242,195,91,0.75)' : 'rgba(236,228,204,0.18)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.font = `19px ${DISPLAY}`; ctx.textAlign = 'left'; ctx.fillStyle = sel ? '#fff' : 'rgba(236,228,204,0.75)'; ctx.fillText(label, bx + 18, by + 26);
+      if (key) { ctx.font = `bold 12px ${FONT}`; const kw = Math.max(24, ctx.measureText(key).width + 14); keycap(bx + bw - kw - 12, by + 19, key); }
+      else { ctx.font = `12px ${FONT}`; ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(236,228,204,0.5)'; ctx.fillText('마지막 휴식처부터', bx + bw - 14, by + 24); }
+      if (sel) knot(bx - 12, by + 19, 4 + Math.sin(uiT * 5) * 0.7, UI.gold, true);
+      zone(bx, by, bw, 38, () => { pauseIdx = i; pauseAct(a); }, () => { if (pauseIdx !== i) { pauseIdx = i; snd('tick'); } });
+    });
+    ctx.textAlign = 'center';
   }
   function drawTitle(time) {
     const ka = window.ART.keyart && window.ART.keyart();
@@ -2824,10 +2861,22 @@
       const y = 330 + i * 46, sel = i === titleIdx;
       ctx.font = `28px ${DISPLAY}`; ctx.fillStyle = sel ? '#fff' : 'rgba(236,228,204,0.5)';
       ctx.fillText(o, VW / 2, y);
+      zone(VW / 2 - 120, y - 32, 240, 44, () => titleStart(i), () => { if (titleIdx !== i) { titleIdx = i; snd('tick'); } });
       if (sel) { const hw = ctx.measureText(o).width / 2 + 22; knot(VW / 2 - hw, y - 9, 4 + Math.sin(time * 5) * 0.7, UI.gold, true); knot(VW / 2 + hw, y - 9, 4 + Math.sin(time * 5) * 0.7, UI.gold, true); }
     });
-    hints([['←→', '이동'], ['Z', '점프'], ['X', '공격'], ['C', '대시'], ['A', '꾹 눌러 회복'], ['M', '지도'], ['Esc', '멈춤']], VW / 2, 474);
-    hints([['T', `설정 열기 (지금 난이도: ${diffName})`]], VW / 2, 512, 'rgba(236,228,204,0.6)');
+    // 세로로 긴 창에서는 캔버스가 작아지므로 안내 글씨를 키우고 두 줄로 나눔
+    const sc = cv.clientWidth / VW, big = sc > 0 && sc < 0.8 ? Math.min(1.7, 0.8 / sc) : 1;
+    ctx.save(); ctx.translate(VW / 2, 330 + opts.length * 46 - 6); ctx.scale(Math.min(big, 1.4), Math.min(big, 1.4));
+    hints(opts.length > 1 ? [['↑↓', '고르기'], ['Enter', '또는 클릭해서 시작']] : [['Enter', '또는 클릭해서 시작']], 0, 0, big > 1 ? 'rgba(236,228,204,0.8)' : 'rgba(236,228,204,0.6)');
+    ctx.restore();
+    // 처음부터 쓸 수 있는 조작만 보여 줌 (대시·벽 점프 등은 얻을 때 알려 줌)
+    const H1 = [['←→', '이동'], ['Z / Space', '점프'], ['X', '공격'], ['A', '꾹 눌러 회복']], H2 = [['M / Tab', '지도'], ['Esc', '멈춤'], ['T', `설정 (난이도: ${diffName})`]];
+    ctx.save();
+    if (big > 1) {
+      ctx.translate(VW / 2, 0); ctx.scale(big, big);
+      hints(H1, 0, (VH - 66 * big) / big); hints(H2, 0, (VH - 30 * big) / big);
+    } else { hints([...H1, ...H2.slice(0, 2)], VW / 2, 474); hints([H2[2]], VW / 2, 512, 'rgba(236,228,204,0.6)'); }
+    ctx.restore();
   }
   function drawEnding() {
     const a = Math.min(1, endT / 1.5);
@@ -2848,7 +2897,12 @@
   function render(time) {
     rdt = Math.max(0, Math.min(0.05, time - lastRT)); lastRT = time;
     uiT = time;
+    clickZones = [];
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    // 지도·멈춤 창이 떠 있을 때는 오른쪽 위 설정 버튼을 숨김 (창 테두리와 겹침 방지)
+    if (tuneBtn) tuneBtn.classList.toggle('hide', mode === 'map' || mode === 'pause');
+    // 터치 대시 버튼은 대시를 얻은 뒤에만
+    if (dashBtn) dashBtn.style.visibility = mode === 'title' || !S || !S.dash ? 'hidden' : '';
     if (mode === 'title' || !room) drawTitle(time);
     else {
       drawWorld(time);
@@ -2949,6 +3003,12 @@
       const dec = st < 0.01 ? 3 : st < 1 ? 2 : 0;
       tuneEl.querySelector('#tv-' + k).textContent = (+TUNE[k]).toFixed(dec) + (unit ? ' ' + unit : '');
     }
+    // 지금 값과 정확히 같은 프리셋에 불 켜기 (슬라이더를 만지면 꺼짐)
+    tuneEl.querySelectorAll('[data-preset]').forEach(b => {
+      const want = {}; for (const d of TUNE_DEFS) want[d[0]] = d[5]; Object.assign(want, TUNE_PRESETS[b.dataset.preset]);
+      const on = TUNE_DEFS.every(d => Math.abs(+TUNE[d[0]] - +want[d[0]]) < 1e-6);
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+    });
     const r = simulateJump();
     const warn = [];
     if (r.height < 3.2) warn.push('점프가 3칸보다 낮으면 일부 발판에 못 올라가요');
@@ -2983,7 +3043,8 @@
     if (open) refreshTune();
     else if (previewing) restoreMusic();
   }
-  document.getElementById('tune-btn')?.addEventListener('click', () => toggleTune());
+  const tuneBtn = document.getElementById('tune-btn'), dashBtn = document.querySelector('#touch [data-a="dash"]');
+  tuneBtn?.addEventListener('click', () => toggleTune());
 
   // ───────────── 루프 ─────────────
   let last = performance.now(), acc = 0;

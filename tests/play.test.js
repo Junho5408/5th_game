@@ -826,6 +826,18 @@ function check(name, ok, info = '') {
   });
   check('문양 8 등롱 심지: 회복 시간 약 65%', healFast.wick < healFast.base * 0.75 && healFast.wick > 0, JSON.stringify(healFast));
 
+  // 멈춤 메뉴: ↑↓로 고르고 Z/Enter로 실행 (지도 · 타이틀로), 타이틀 안내에 아직 못 쓰는 대시가 없음
+  const pauseNav = await page.evaluate(() => {
+    const g = window.__game, tap = a => { g.press(a); g.frames(1); g.release(a); g.frames(1); };
+    H.setup('start', 6, 19);
+    tap('pause'); const m0 = g.mode;
+    tap('down'); tap('confirm'); const m1 = g.mode;
+    tap('map'); tap('pause'); tap('down'); tap('down'); tap('down'); tap('confirm'); g.frames(80);
+    const m2 = g.mode;
+    return { m0, m1, m2 };
+  });
+  check('멈춤 메뉴: ↓+확인 → 지도, ↓↓↓+확인 → 타이틀', pauseNav.m0 === 'pause' && pauseNav.m1 === 'map' && pauseNav.m2 === 'title', JSON.stringify(pauseNav));
+
   // 스크린샷 몇 장
   await page.evaluate(() => { H.setup('chasm', 20, 19, { dash: true }); window.__game.loadRoom('chasm', { x: 27, y: 19 }); H.run(10); window.__game.manual = false; window.__game.mode = 'play'; });
   await page.waitForTimeout(400);

@@ -28,7 +28,9 @@ canvas{display:block;width:min(100vw,calc(100vh * 16 / 9));height:auto;aspect-ra
 #tune-btn:focus-visible{outline:2px solid #f2c35b;outline-offset:2px}
 @media (pointer:coarse){#tune-btn{right:auto;left:12px}}
 #tune-btn:hover{background:rgba(236,228,204,.16)}
-#tune{position:fixed;top:0;right:0;bottom:0;width:min(350px,100vw);overflow-y:auto;background:linear-gradient(#112022f2,#060d0ff2);border-left:1px solid rgba(236,228,204,.22);box-shadow:-12px 0 40px rgba(0,0,0,.5);padding:16px 18px 28px;z-index:5}
+#tune-btn{transition:opacity .15s}
+#tune-btn.hide{opacity:0;pointer-events:none}
+#tune{position:fixed;top:0;right:0;bottom:0;width:min(350px,100vw);overflow-y:auto;background:linear-gradient(#112022fc,#060d0ffc);border-left:1px solid rgba(236,228,204,.22);box-shadow:-12px 0 40px rgba(0,0,0,.5);padding:16px 18px 28px;z-index:5}
 #tune[hidden]{display:none}
 #tune .th{display:flex;justify-content:space-between;align-items:center;font:26px "Song Myung","Noto Serif KR",serif;color:#ece4cc}
 #tune button{min-height:36px;padding:0 12px;border-radius:9px;border:1px solid rgba(236,228,204,.3);background:rgba(236,228,204,.06);color:#ece4cc;font:13px "Gowun Dodum","Noto Sans KR",sans-serif;cursor:pointer}
@@ -37,7 +39,7 @@ canvas{display:block;width:min(100vw,calc(100vh * 16 / 9));height:auto;aspect-ra
 .tnote{margin:4px 0 10px;font-size:13px;color:rgba(236,228,204,.6)}
 .tp{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;align-items:center}
 .tsfx button{padding:4px 8px;font-size:12px}
-#diff-btns button.on{background:#f2c35b;color:#1d1505;border-color:#f2c35b}
+#diff-btns button.on,#tune .tp button.on{background:#f2c35b;color:#1d1505;border-color:#f2c35b}
 #snd-track{background:#0f1d1f;color:#ece4cc;border:1px solid rgba(236,228,204,.25);border-radius:6px;padding:5px 6px;font:inherit;font-size:13px}
 .tread{background:rgba(143,224,192,.08);border-radius:8px;padding:8px 10px;font-size:13px;margin:8px 0 12px}
 .tread b{color:#8fe0c0}
