@@ -1318,7 +1318,12 @@
       }
       return;
     }
-    if (mode === 'map') { if (consume('map') || consume('pause') || consume('attack')) { mode = 'play'; snd('map'); } return; }
+    if (mode === 'map') {
+      if (consume('map') || consume('pause') || consume('attack')) { mode = 'play'; mapView.open = false; snd('map'); }
+      if (consume('jump') || consume('confirm')) mapZoom(1.5);
+      if (consume('dash')) mapZoom(1 / 1.5);
+      return;
+    }
     if (mode === 'pause') {
       if (consume('pause') || consume('confirm') || consume('jump')) mode = 'play';
       if (consume('map')) mode = 'map';
@@ -2136,37 +2141,163 @@
       ctx.globalAlpha = 1;
     }
   }
-  function drawMap() {
-    ctx.fillStyle = 'rgba(2,6,8,0.62)'; ctx.fillRect(0, 0, VW, VH);
-    panel(48, 30, VW - 96, VH - 60);
-    ctx.textAlign = 'center'; ctx.fillStyle = UI.bone; ctx.font = `32px ${DISPLAY}`; ctx.fillText('지도', VW / 2, 76);
-    flourish(VW / 2, 92, 90, UI.bone);
+  // ───────────── 지도: 방 안 지형 + 연결 통로 + 미탐험 출구 + 확대/이동 ─────────────
+  const REGION = { forest: '안개 숲', fungus: '균사 동굴', dusk: '노을 골짜기', stone: '돌 굴뚝', grove: '이끼 정원', royal: '균사 왕궁', mine: '옛 광산', crystal: '수정 동굴', sky: '바람 고원' };
+  const mapView = { open: false, x: 0, y: 0, zoom: 1.3, tx: 0, ty: 0, tz: 1.3 };
+  const MAPV = { x: 44, y: 100, w: VW - 88, h: VH - 178 };
+  const roomThumb = {}, doorCache = {};
+  function mapBounds() {
     const L = Object.values(WD.mapLayout);
-    const minX = Math.min(...L.map(m => m.x)), maxX = Math.max(...L.map(m => m.x + m.w));
-    const minY = Math.min(...L.map(m => m.y)), maxY = Math.max(...L.map(m => m.y + m.h));
-    const C = Math.min((VW - 200) / (maxX - minX), (VH - 220) / (maxY - minY));
-    const ox = VW / 2 - (minX + maxX) / 2 * C, oy = 112 - minY * C + ((VH - 220) - (maxY - minY) * C) / 2;
-    for (const id in WD.mapLayout) {
-      if (!S.visited[id]) continue;
-      const m = WD.mapLayout[id], th = window.ART.themeOf(id), cur = id === room.id;
-      const x = ox + m.x * C, y = oy + m.y * C, w = m.w * C - 5, h = m.h * C - 5;
-      ctx.fillStyle = hexA(th.tile, cur ? 0.95 : 0.6); roundRect(x, y, w, h, 5); ctx.fill();
-      ctx.strokeStyle = cur ? UI.gold : hexA(th.edge, 0.55); ctx.lineWidth = cur ? 2 : 1.2; ctx.stroke();
-      ctx.fillStyle = cur ? '#fff' : 'rgba(236,228,204,0.85)'; ctx.font = `12px ${FONT}`; ctx.textAlign = 'center';
-      const nm = WD.rooms[id].name;
-      if (ctx.measureText(nm).width > w - 6) ctx.font = `${Math.max(8, Math.floor(12 * (w - 6) / ctx.measureText(nm).width))}px ${FONT}`;
-      ctx.fillText(nm, x + w / 2, y + h / 2 + 4);
-      if (WD.rooms[id].ents.some(e => e.type === 'R')) knot(x + 8, y + 8, 3, UI.gold);
-      if (cur) knot(x + (cx(P) / (room.w * T)) * w, y + (cy(P) / (room.h * T)) * h, 4 + Math.sin(uiT * 6), UI.ember, true);
-      if (S.lost && S.lost.room === id) knot(x + (S.lost.x / (WD.rooms[id].w * T)) * w, y + (S.lost.y / (WD.rooms[id].h * T)) * h, 4, UI.mist, true);
+    return { minX: Math.min(...L.map(m => m.x)), maxX: Math.max(...L.map(m => m.x + m.w)), minY: Math.min(...L.map(m => m.y)), maxY: Math.max(...L.map(m => m.y + m.h)) };
+  }
+  // 방 지형을 1타일=1픽셀 그림으로 (빈 곳=밝게, 벽=투명, 발판·가시는 색)
+  function thumb(id) {
+    if (roomThumb[id]) return roomThumb[id];
+    const r = WD.rooms[id], th = window.ART.themeOf(id);
+    const cv = document.createElement('canvas'); cv.width = r.w; cv.height = r.h;
+    const c = cv.getContext('2d'), img = c.createImageData(r.w, r.h);
+    const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+    const open = rgb(window.ART.mix(th.tile, th.edge, 0.3)), plat = rgb(th.edge), spike = [255, 123, 107];
+    for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) {
+      const ch = r.grid[y][x], i = (y * r.w + x) * 4;
+      let col = null, a = 255;
+      if (ch === '#' || ch === 'X') continue;
+      if (ch === '=') col = plat; else if (ch === '^') col = spike; else { col = open; a = 150; }
+      img.data[i] = col[0]; img.data[i + 1] = col[1]; img.data[i + 2] = col[2]; img.data[i + 3] = a;
     }
-    const cs = collectStats();
-    const items = [[UI.gold, '휴식처'], [UI.ember, '지금 위치'], [UI.mist, '잃어버린 결정']];
-    ctx.font = `13px ${FONT}`; ctx.textAlign = 'left';
-    let lx = 84; const ly = VH - 58;
-    for (const [c, l] of items) { knot(lx, ly - 4, 4, c); ctx.fillStyle = 'rgba(236,228,204,0.75)'; ctx.fillText(l, lx + 10, ly); lx += ctx.measureText(l).width + 34; }
-    ctx.fillStyle = UI.bone; ctx.font = `bold 14px ${FONT}`; ctx.fillText(`수집 ${cs.got} / ${cs.total}`, lx + 10, ly);
-    hints([['M', '닫기']], VW - 120, ly - 4);
+    c.putImageData(img, 0, 0);
+    return (roomThumb[id] = cv);
+  }
+  // 방 가장자리에서 열린 칸의 가운데 = 출구 위치 (타일 좌표)
+  function doorAt(id, side) {
+    const k = id + side; if (doorCache[k]) return doorCache[k];
+    const r = WD.rooms[id], open = [];
+    const edge = side === 'left' ? (i => r.grid[i][0]) : side === 'right' ? (i => r.grid[i][r.w - 1]) : side === 'up' ? (i => r.grid[0][i]) : (i => r.grid[r.h - 1][i]);
+    const n = side === 'left' || side === 'right' ? r.h : r.w;
+    for (let i = 0; i < n; i++) if (edge(i) !== '#') open.push(i);
+    const mid = open.length ? open[Math.floor(open.length / 2)] : n / 2;
+    const p = side === 'left' ? { x: 0, y: mid + 0.5 } : side === 'right' ? { x: r.w, y: mid + 0.5 } : side === 'up' ? { x: mid + 0.5, y: 0 } : { x: mid + 0.5, y: r.h };
+    return (doorCache[k] = p);
+  }
+  const OPP = { left: 'right', right: 'left', up: 'down', down: 'up' };
+  function openMap() {
+    const m = WD.mapLayout[room.id];
+    mapView.open = true; mapView.x = mapView.tx = m.x + m.w / 2; mapView.y = mapView.ty = m.y + m.h / 2; mapView.zoom = mapView.tz;
+  }
+  function mapZoom(k) { mapView.tz = Math.max(0.8, Math.min(4, mapView.tz * k)); }
+  function mapPan(dx, dy) {
+    const B = mapBounds();
+    mapView.tx = Math.max(B.minX, Math.min(B.maxX, mapView.tx + dx));
+    mapView.ty = Math.max(B.minY, Math.min(B.maxY, mapView.ty + dy));
+  }
+  function mapScale() { const B = mapBounds(); return Math.min(MAPV.w / (B.maxX - B.minX), MAPV.h / (B.maxY - B.minY)) * 0.92; }
+  function drawMap() {
+    if (!mapView.open) openMap();
+    const dt = rdt, k = mapScale() * mapView.zoom;
+    { const sp = dt * 7 / mapView.zoom; mapPan((held.right ? sp : 0) - (held.left ? sp : 0), (held.down ? sp : 0) - (held.up ? sp : 0)); }
+    mapView.x = lerp(mapView.x, mapView.tx, dt * 12); mapView.y = lerp(mapView.y, mapView.ty, dt * 12); mapView.zoom = lerp(mapView.zoom, mapView.tz, dt * 12);
+    const S0 = mapScale() * mapView.zoom;
+    const ox = MAPV.x + MAPV.w / 2 - mapView.x * S0, oy = MAPV.y + MAPV.h / 2 - mapView.y * S0;
+    const R = id => { const m = WD.mapLayout[id]; return { x: ox + m.x * S0, y: oy + m.y * S0, w: m.w * S0, h: m.h * S0 }; };
+    const P2 = (id, tx, ty) => { const r = R(id), rm = WD.rooms[id]; return { x: r.x + 2 + tx / rm.w * (r.w - 4), y: r.y + 2 + ty / rm.h * (r.h - 4) }; };
+    ctx.fillStyle = 'rgba(2,6,8,0.66)'; ctx.fillRect(0, 0, VW, VH);
+    panel(24, 18, VW - 48, VH - 36);
+    // 머리말: 지역 + 방 이름 / 탐험 현황
+    const th = window.ART.themeOf(room.id), reg = REGION[window.ART.ROOM_THEME[room.id]] || '';
+    ctx.textAlign = 'left'; ctx.fillStyle = UI.bone; ctx.font = `32px ${DISPLAY}`; ctx.fillText('지도', 52, 66);
+    ctx.font = `13px ${FONT}`; ctx.fillStyle = UI.gold; ctx.fillText(reg, 130, 52);
+    ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = UI.bone; ctx.fillText(room.name, 130, 72);
+    const ids = Object.keys(WD.mapLayout), seen = ids.filter(id => S.visited[id]).length, cs = collectStats();
+    ctx.textAlign = 'right'; ctx.font = `13px ${FONT}`; ctx.fillStyle = 'rgba(236,228,204,0.6)';
+    ctx.fillText('탐험한 방', VW - 190, 52); ctx.fillText('찾은 물건', VW - 60, 52);
+    ctx.font = `22px ${DISPLAY}`; ctx.fillStyle = UI.bone; ctx.fillText(`${seen} / ${ids.length}`, VW - 190, 76); ctx.fillText(`${cs.got} / ${cs.total}`, VW - 60, 76);
+    thread(48, 88, VW - 48, 1.5, 'rgba(236,228,204,0.18)', 1);
+    // 지도 영역
+    ctx.save(); ctx.beginPath(); ctx.rect(MAPV.x, MAPV.y, MAPV.w, MAPV.h); ctx.clip();
+    // 바탕 점무늬 (축척 감)
+    ctx.fillStyle = 'rgba(236,228,204,0.06)';
+    const g = S0, gx0 = ((ox % g) + g) % g, gy0 = ((oy % g) + g) % g;
+    for (let x = MAPV.x + gx0; x < MAPV.x + MAPV.w; x += g) for (let y = MAPV.y + gy0; y < MAPV.y + MAPV.h; y += g) ctx.fillRect(x - 1, y - 1, 2, 2);
+    // 지역 이름 (방문한 방들의 가운데 위)
+    const regs = {};
+    for (const id of ids) if (S.visited[id]) { const t = window.ART.ROOM_THEME[id], r = R(id); (regs[t] ||= []).push(r); }
+    ctx.textAlign = 'center'; ctx.font = `${Math.round(Math.min(30, 12 + S0 * 0.18))}px ${DISPLAY}`; ctx.fillStyle = 'rgba(236,228,204,0.16)';
+    const allR = ids.filter(id => S.visited[id]).map(R);
+    for (const t in regs) {
+      const L = regs[t], cxr = L.reduce((s, r) => s + r.x + r.w / 2, 0) / L.length, top = Math.min(...L.map(r => r.y)), label = REGION[t] || '';
+      const w = ctx.measureText(label).width, box = { x: cxr - w / 2, y: top - 8 - 22, w, h: 24 };
+      if (allR.some(r => r.x < box.x + box.w && r.x + r.w > box.x && r.y < box.y + box.h && r.y + r.h > box.y)) continue;
+      ctx.fillText(label, cxr, top - 8);
+    }
+    // 연결 통로 / 아직 안 가본 출구
+    const drawn = new Set();
+    for (const id of ids) {
+      if (!S.visited[id]) continue;
+      for (const side in WD.rooms[id].links) {
+        const to = WD.rooms[id].links[side].to, a = doorAt(id, side), A = P2(id, a.x, a.y);
+        if (S.visited[to]) {
+          const key = [id, to].sort().join('|'); if (drawn.has(key)) continue; drawn.add(key);
+          const b = doorAt(to, OPP[side]), B = P2(to, b.x, b.y);
+          ctx.strokeStyle = 'rgba(236,228,204,0.55)'; ctx.lineWidth = Math.max(2, S0 * 0.06); ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke();
+        } else {
+          const d = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[side], L = Math.max(10, S0 * 0.35);
+          ctx.strokeStyle = hexA(UI.gold, 0.6); ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]);
+          ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(A.x + d[0] * L, A.y + d[1] * L); ctx.stroke(); ctx.setLineDash([]);
+          ctx.strokeStyle = hexA(UI.gold, 0.8); ctx.beginPath(); ctx.arc(A.x + d[0] * L, A.y + d[1] * L, 3.5 + Math.sin(uiT * 3) * 0.6, 0, 7); ctx.stroke();
+        }
+      }
+    }
+    // 방
+    for (const id of ids) {
+      if (!S.visited[id]) continue;
+      const r = R(id), tth = window.ART.themeOf(id), cur = id === room.id;
+      ctx.fillStyle = hexA(tth.sky[1], 0.95); roundRect(r.x, r.y, r.w, r.h, Math.min(6, S0 * 0.12)); ctx.fill();
+      ctx.save(); roundRect(r.x, r.y, r.w, r.h, Math.min(6, S0 * 0.12)); ctx.clip();
+      ctx.imageSmoothingEnabled = false; ctx.drawImage(thumb(id), r.x + 2, r.y + 2, r.w - 4, r.h - 4); ctx.imageSmoothingEnabled = true;
+      ctx.restore();
+      roundRect(r.x, r.y, r.w, r.h, Math.min(6, S0 * 0.12));
+      if (cur) { ctx.shadowColor = UI.gold; ctx.shadowBlur = 8 + Math.sin(uiT * 3) * 4; ctx.strokeStyle = UI.gold; ctx.lineWidth = 2; ctx.stroke(); ctx.shadowBlur = 0; }
+      else { ctx.strokeStyle = hexA(tth.edge, 0.55); ctx.lineWidth = 1.2; ctx.stroke(); }
+      // 방 이름: 공간이 있으면 방 아래쪽 안에
+      const fs = Math.round(Math.max(10, Math.min(14, S0 * 0.2)));
+      ctx.font = `${cur ? 'bold ' : ''}${fs}px ${FONT}`; ctx.textAlign = 'left';
+      if (ctx.measureText(WD.rooms[id].name).width < r.w - 10 && r.h > fs * 2.2) {
+        ctx.fillStyle = cur ? '#fff4d0' : 'rgba(236,228,204,0.85)'; ctx.shadowColor = 'rgba(0,0,0,0.95)'; ctx.shadowBlur = 4;
+        ctx.fillText(WD.rooms[id].name, r.x + 6, r.y + fs + 3); ctx.shadowBlur = 0;
+      }
+      // 표시: 휴식처 등불 / 남은 물건 / 살아 있는 보스
+      for (const e of WD.rooms[id].ents) {
+        const q = P2(id, e.x + 0.5, e.y + 0.5);
+        if (e.type === 'R') { ctx.strokeStyle = UI.gold; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(q.x, q.y + 4); ctx.lineTo(q.x, q.y - 4); ctx.stroke(); knot(q.x, q.y - 5, 3, UI.gold, true); }
+        else if (COLLECTIBLES.includes(e.type) && !S.got[`${id}:${e.x},${e.y}`] && !(e.type === 'U' && !S.wardenDead) && !(e.type === '5' && !S.owlDead)) {
+          ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(Math.PI / 4 + uiT); ctx.fillStyle = UI.lichen; ctx.fillRect(-2.5, -2.5, 5, 5); ctx.restore();
+        } else if ((e.type === 'B' && !S.bossDead) || (e.type === 'M' && !S.wardenDead) || (e.type === 'N' && !S.owlDead)) {
+          ctx.strokeStyle = UI.ember; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(q.x, q.y, 5 + Math.sin(uiT * 4), 0, 7); ctx.stroke(); knot(q.x, q.y, 2, UI.ember);
+        }
+      }
+      if (S.lost && S.lost.room === id) { const q = P2(id, S.lost.x / T, S.lost.y / T); knot(q.x, q.y, 4, UI.mist, true); }
+      if (cur) {
+        const q = P2(id, cx(P) / T, cy(P) / T);
+        knot(q.x, q.y, 4.5 + Math.sin(uiT * 6) * 0.8, '#fff4d0', true);
+        ctx.fillStyle = '#fff4d0'; ctx.beginPath(); ctx.moveTo(q.x + P.face * 11, q.y); ctx.lineTo(q.x + P.face * 6, q.y - 4); ctx.lineTo(q.x + P.face * 6, q.y + 4); ctx.fill();
+      }
+    }
+    ctx.restore();
+    // 범례 + 조작
+    const ly = VH - 52;
+    const leg = [['me', '나'], ['bench', '휴식처'], ['item', '남은 물건'], ['boss', '보스'], ['exit', '안 가본 길'], ['lost', '잃어버린 결정']];
+    let lx = 56; ctx.font = `13px ${FONT}`; ctx.textAlign = 'left';
+    for (const [kind, l] of leg) {
+      if (kind === 'me') knot(lx, ly - 4, 4, '#fff4d0', true);
+      else if (kind === 'bench') knot(lx, ly - 4, 3.5, UI.gold, true);
+      else if (kind === 'item') { ctx.save(); ctx.translate(lx, ly - 4); ctx.rotate(Math.PI / 4); ctx.fillStyle = UI.lichen; ctx.fillRect(-3, -3, 6, 6); ctx.restore(); }
+      else if (kind === 'boss') { ctx.strokeStyle = UI.ember; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(lx, ly - 4, 5, 0, 7); ctx.stroke(); }
+      else if (kind === 'exit') { ctx.strokeStyle = hexA(UI.gold, 0.8); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(lx, ly - 4, 4, 0, 7); ctx.stroke(); }
+      else knot(lx, ly - 4, 4, UI.mist, true);
+      ctx.fillStyle = 'rgba(236,228,204,0.75)'; ctx.fillText(l, lx + 10, ly); lx += ctx.measureText(l).width + 30;
+    }
+    hints([['방향키', '이동'], ['Z', '확대'], ['C', '축소'], ['M', '닫기']], VW - 196, ly - 4);
   }
   function drawBench() {
     ctx.fillStyle = 'rgba(2,6,8,0.45)'; ctx.fillRect(0, 0, VW, VH);
