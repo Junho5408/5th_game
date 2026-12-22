@@ -419,7 +419,9 @@ function check(name, ok, info = '') {
         seen.add(ww.state);
         const dx = (ww.x + 28) - (g.P.x + 8);
         H.hold('right', dx > 46); H.hold('left', dx < -46);
-        if (Math.abs(dx) < 70 && g.P.atkCd <= 0) { g.P.face = Math.sign(dx) || 1; g.press('attack'); }
+        // 패턴 3종을 다 본 뒤에 공격 (먼저 쓰러뜨리면 무작위 패턴 하나를 못 보는 경우가 있음)
+        const allSeen = ['roll', 'under', 'tele_rocks'].every(k => seen.has(k)) || i > 5000;
+        if (allSeen && Math.abs(dx) < 70 && g.P.atkCd <= 0) { g.P.face = Math.sign(dx) || 1; g.press('attack'); }
       } else {
         const it = g.items.find(x => x.type === 'U');
         if (it) { const dx = it.x - g.P.x; H.hold('right', dx > 4); H.hold('left', dx < -4); }
@@ -727,6 +729,59 @@ function check(name, ok, info = '') {
     return out;
   });
   check('이동 중 점프: 60·144·165·240Hz 모두 30번 중 30번 나감', Object.values(hz).every(v => v === 30), JSON.stringify(hz));
+
+  // 반딧불 늪: 사당 구멍 → 늪 어귀, 물이 떨어지는 속도를 받아줌
+  const fall = await page.evaluate(() => {
+    const g = window.__game; H.setup('shrine', 24, 19, { dash: true });
+    H.hold('right'); H.run(22); H.hold('right', false);
+    let maxWaterVy = 0, entered = false, room = null;
+    for (let i = 0; i < 600; i++) { H.run(1); if (g.room.id === 'fen1') { entered = true; g.clearEnemies(); } if (g.P.inWater) maxWaterVy = Math.max(maxWaterVy, g.P.vy); if (entered && g.P.onGround) break; }
+    return { room: g.room.id, entered, maxWaterVy: Math.round(maxWaterVy), inWater: g.P.inWater };
+  });
+  check('사당 바닥 구멍 → 늪 어귀, 물속 낙하 속도 160 이하', fall.entered && fall.room === 'fen1' && fall.maxWaterVy <= 165 && fall.inWater, JSON.stringify(fall));
+
+  // 물속 달리기는 느리고, 늪이끼 신(문양 7)을 차면 그대로
+  const swimSpeed = await page.evaluate(() => {
+    const g = window.__game, d = {};
+    for (const [k, eq, tx] of [['land', [], 50], ['water', [], 11], ['water7', ['7'], 11]]) {
+      H.setup('fen2', tx, 16, {}); g.S.equipped = eq; g.loadRoom('fen2', { x: tx, y: k === 'land' ? 16 : 19 }); g.clearEnemies(); H.run(60);
+      const x0 = g.P.x; H.hold('right'); H.run(30); H.hold('right', false); d[k] = Math.round(g.P.x - x0);
+    }
+    return d;
+  });
+  check('물속에서는 느려지고(60% 근처), 문양 7이면 땅과 같음', swimSpeed.water < swimSpeed.land * 0.72 && swimSpeed.water7 >= swimSpeed.land * 0.95, JSON.stringify(swimSpeed));
+
+  // 물에서 점프를 연타하면 헤엄쳐 왼쪽 둑으로 올라감
+  const swimOut = await page.evaluate(() => {
+    const g = window.__game; H.setup('fen1', 11, 30, {}); g.clearEnemies(); H.run(30);
+    H.hold('left');
+    let done = false;
+    for (let i = 0; i < 40 && !done; i++) {
+      H.hold('jump');
+      for (let f = 0; f < 28 && !done; f++) { if (f === 24) H.hold('jump', false); H.hold('left', H.state().tx > 4); H.run(1); const s = H.state(); done = s.onGround && s.ty === 23 && s.tx <= 7; }
+    }
+    H.reset(); H.run(90);   // 점프 키를 놓고(미리 눌러둔 점프가 한 번 나갈 수 있음) 착지 상태 확인
+    return H.state();
+  });
+  check('늪 어귀: 점프로 헤엄쳐 왼쪽 둑에 오름', swimOut.onGround && swimOut.ty === 23 && swimOut.tx <= 7, JSON.stringify(swimOut));
+
+  // 늪 김(켜졌다 꺼지는 위 바람)을 타고 사당으로 돌아감
+  const steam = await page.evaluate(() => {
+    const g = window.__game; H.setup('fen1', 14, 25, {}); g.clearEnemies();
+    for (let i = 0; i < 120 * 8 && g.room.id === 'fen1'; i++) H.run(1);
+    for (let i = 0; i < 120 && g.room.id !== 'shrine'; i++) H.run(1);
+    return H.state();
+  });
+  check('늪 김을 타고 바람 사당으로 돌아감', steam.room === 'shrine', JSON.stringify(steam));
+
+  // 늪장어: 물속에선 맞지 않고, 물가에 다가가면 뛰어오름
+  const eel = await page.evaluate(() => {
+    const g = window.__game; H.setup('fen2', 22, 16, { noEnemies: false });
+    const e = g.enemies.find(e => e.type === 'E'); const under = e.st;
+    let leap = false; for (let i = 0; i < 360 && !leap; i++) { H.run(1); g.P.hp = 5; g.P.inv = 1; leap = e.st === 'leap'; }
+    return { under, leap };
+  });
+  check('늪장어: 물속에 숨어 있다가 다가가면 뛰어오름', eel.under === 'under' && eel.leap, JSON.stringify(eel));
 
   // 스크린샷 몇 장
   await page.evaluate(() => { H.setup('chasm', 20, 19, { dash: true }); window.__game.loadRoom('chasm', { x: 27, y: 19 }); H.run(10); window.__game.manual = false; window.__game.mode = 'play'; });

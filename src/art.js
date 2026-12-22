@@ -17,10 +17,12 @@
     crystal: { sky: ['#14284a', '#050b16'], far: '#11213d', mid: '#0b172b', tile: '#2f4a72', hi: '#5a80b0', dk: '#18263f', edge: '#a5f0ff', glow: '#e0fbff', motif: 'crystal', deco: 'crystal', under: 'drips', plank: 'rail', dark: 0.48, rays: 'rgba(180,240,255,0.05)', fog: 'rgba(165,240,255,0.10)', grade: '#2a5a8a' },
     // 바람 고원: 새벽 하늘빛, 구름이 걸린 바위 첨탑
     sky: { sky: ['#7f9fc0', '#22304a'], far: '#5a7696', mid: '#3d5470', tile: '#5f7088', hi: '#a6b8cc', dk: '#36435a', edge: '#eef5ff', glow: '#fff1cf', motif: 'cloud', deco: 'grass', under: 'roots', plank: 'wood', hang: false, dark: 0.12, rays: 'rgba(255,244,214,0.10)', fog: 'rgba(225,238,255,0.14)', grade: '#7a92b4' },
+    fen: { sky: ['#183a3a', '#061312'], far: '#143130', mid: '#0d2423', tile: '#2c4a40', hi: '#5e8f72', dk: '#16291f', edge: '#a8e6b0', glow: '#f4ffb8', motif: 'mushroom', deco: 'fern', under: 'roots', plank: 'fungus', hang: true, dark: 0.42, rays: null, fog: 'rgba(168,230,176,0.12)', grade: '#2f6a5a' },
   };
   const ROOM_THEME = {
     start: 'forest', hall: 'forest', cave: 'fungus', shrine: 'fungus', chasm: 'dusk', belfry: 'dusk', sky1: 'sky', sky2: 'sky', sky3: 'sky', sky4: 'sky', shaft: 'stone',
     grotto: 'grove', sanctum: 'royal', throne: 'royal', mine1: 'mine', mine2: 'mine', mine3: 'crystal', mine4: 'mine',
+    fen1: 'fen', fen2: 'fen', fen3: 'fen',
   };
   const themeOf = id => THEMES[ROOM_THEME[id] || id] || THEMES.forest;
 

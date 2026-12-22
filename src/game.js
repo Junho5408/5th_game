@@ -73,7 +73,7 @@
   const ATK_CD = 0.36, ATK_LIFE = 0.16, ATK_ACTIVE = 0.1, NAIL = 42;
   const HEAL_COST = 33, HEAL_TIME = 0.85, GAUGE_MAX = 99, GAUGE_HIT = 11;
   const INVULN = 1.1, SLOT_CAP = 3, NAIL_UPGRADE_COST = 100, BOSS_HP = 70, WARDEN_HP = 18, OWL_HP = 36;
-  const ENEMY_TYPES = 'CFSKYLQZV', COLLECTIBLES = 'DWUH123456';
+  const ENEMY_TYPES = 'CFSKYLQZVEJ', COLLECTIBLES = 'DWUH1234567';
   const SOLID = { '#': 1, X: 1, G: 1 };
 
   const PAL = {
@@ -152,7 +152,7 @@
     return null;
   }
   const has = id => S.equipped.includes(id);
-  // 수집 요소: 능력 3, 생명 그릇 3, 문양 6
+  // 수집 요소: 능력 3, 생명 그릇 3, 문양 7
   function collectStats() {
     let total = 0, got = 0;
     for (const id in WD.rooms) for (const e of WD.rooms[id].ents) {
@@ -260,6 +260,26 @@
   function showPopup(text, sub) { popup = { text, sub, t: 3.2 }; }
 
   // ───────────── 방 불러오기 ─────────────
+  // ───────────── 늪물 ─────────────
+  let water = { tiles: [], runs: [] };
+  const isWater = (x, y) => tileAt(Math.floor(x / T), Math.floor(y / T)) === 'w';
+  function buildWater() {
+    const tiles = [], runs = [];
+    for (let y = 0; y < room.h; y++) {
+      let run = null;
+      for (let x = 0; x < room.w; x++) {
+        if (grid[y][x] !== 'w') { run = null; continue; }
+        tiles.push([x, y]);
+        if (y > 0 && grid[y - 1][x] === 'w') { run = null; continue; }
+        if (run && run.x1 === x - 1) run.x1 = x; else { run = { x0: x, x1: x, y }; runs.push(run); }
+      }
+    }
+    water = { tiles, runs };
+  }
+  function splash(x, y, n) {
+    for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.6, sp = 90 + Math.random() * 200; parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.5, max: 0.5, color: i % 3 ? '#9fe8d0' : '#e8fff4', size: 2.5, g: 900 }); }
+  }
+  function surfaceAbove(x, y) { let ty = Math.floor(y / T); const tx = Math.floor(x / T); while (ty > 0 && tileAt(tx, ty - 1) === 'w') ty--; return ty * T; }
   function makeEnemy(type, tx, ty) {
     const base = {
       C: { w: 24, h: 16, hp: 2, drop: 3 },
@@ -271,12 +291,16 @@
       Q: { w: 18, h: 18, hp: 2, drop: 3 },
       Z: { w: 22, h: 22, hp: 4, drop: 6 },
       V: { w: 22, h: 16, hp: 3, drop: 5 },
+      E: { w: 26, h: 14, hp: 3, drop: 5 },
+      J: { w: 20, h: 20, hp: 2, drop: 4 },
     }[type];
     const e = Object.assign({ type, vx: 0, vy: 0, dir: -1, t: Math.random() * 2, flash: 0, kx: 0, kT: 0, aggro: false }, base);
     e.x = tx * T + (T - e.w) / 2;
     e.y = (ty + 1) * T - e.h;
     if (type === 'L') e.y = ty * T;           // 천장에 매달려 있음
-    e.hx = e.x; e.hy = e.y; e.st = 'idle';
+    if (type === 'E') { e.st = 'under'; e.t = Math.random(); }
+    if (type === 'J') e.y = ty * T;
+    e.hx = e.x; e.hy = e.y; if (e.st !== 'under') e.st = 'idle';
     return e;
   }
   function spawnEnemies() {
@@ -290,6 +314,7 @@
       if (grid[y][x] === 'X' && S.got[`${id}:X:${x},${y}`]) grid[y][x] = '.';
     }
     art = window.ART.buildRoom(room, grid);
+    buildWater();
     AU.room(id, art.themeKey);
     items = []; projs = []; waves = []; parts = []; shardDrops = []; benches = []; bouncers = []; boss = null; warden = null; owl = null; bell = room.id === 'belfry' ? { swing: 0, ang: 0 } : null; xHp = {}; crumbles = {};
     spawnEnemies();
@@ -476,7 +501,7 @@
       /* 넉백·벽 점프 중에는 조작 잠금 */
     } else if (healing) p.vx = 0;
     else {
-      const target = dir * TUNE.run * (has('6') ? 1.12 : 1);
+      const target = dir * TUNE.run * (has('6') ? 1.12 : 1) * (p.inWater && !has('7') ? 0.6 : 1);
       const ctrl = p.onGround ? 1 : TUNE.airControl;
       if (TUNE.accel <= 0 && ctrl >= 1) p.vx = target;
       else {
@@ -486,6 +511,12 @@
       }
       if (dir && p.atkT <= 0) p.face = dir;
     }
+
+    // 늪물: 몸통이 물에 잠기면 느려지고, 땅처럼 점프(헤엄)할 수 있음
+    const wasIn = p.inWater;
+    p.inWater = !p.dead && isWater(cx(p), cy(p) + 4);
+    if (p.inWater) { p.coyote = Math.max(p.coyote, 0.06); p.airDash = true; if (p.vy > 0 || !p.jumping) p.airJumps = 1; }
+    if (wasIn !== p.inWater && Math.abs(p.vy) > 60) { splash(cx(p), surfaceAbove(cx(p), cy(p) + 4) , p.inWater ? 14 : 8); snd('splash', cx(p)); }
 
     // 바람: 위로 부는 바람은 그 속도까지 띄우고, 옆바람은 몸을 밀어냄
     const wd = p.dashT <= 0 && !p.dead ? windAt(cx(p), cy(p)) : null, lift = wd && wd.fy < 0 && !p.wall;
@@ -501,7 +532,12 @@
       let g = pGrav();
       if (p.vy > 0) g *= TUNE.fallMul;
       else if (p.jumping && held.jump && Math.abs(p.vy) < 140) g *= 1 - TUNE.apexHang;
-      p.vy = Math.min(TUNE.maxFall, p.vy + g * dt);
+      if (p.inWater) {
+        // 물속: 가라앉는 힘이 약하고 빨리 떨어지지 않음 (들어올 때 속도는 물이 받아줌)
+        g *= 0.35;
+        if (p.vy > 150) p.vy += (150 - p.vy) * Math.min(1, dt * 9);
+        p.vy = Math.min(has('7') ? 230 : 160, p.vy + g * dt);
+      } else p.vy = Math.min(TUNE.maxFall, p.vy + g * dt);
     }
 
     // 벽 붙기
@@ -521,7 +557,7 @@
     if (p.jumpBuf > 0 && !healing) {
       if (held.down && standingOnOneWay()) { p.dropT = 0.25; p.jumpBuf = 0; }
       else if (p.onGround || p.coyote > 0) {
-        p.vy = -pJump(); p.jumping = true; p.coyote = 0; p.jumpBuf = 0; p.onGround = false; SND.jump();
+        p.vy = -pJump() * (p.inWater && !p.onGround ? (has('7') ? 1 : 0.78) : 1); p.jumping = true; p.coyote = 0; p.jumpBuf = 0; p.onGround = false; SND.jump();
         p.sx = 0.75; p.sy = 1.28; burst(cx(p), p.y + p.h, 5, '#8a9', 90, 0.25, 2, 0);
       } else if (S.claw && (p.wall || p.wallCoyote > 0)) {
         const w = p.wall || p.lastWall;
@@ -577,7 +613,7 @@
     let pogod = false, recoil = false;
     const dmg = nailDamage();
     for (const e of enemies) {
-      if (e.dead || P.swingHits.has(e) || !overlap(box, e)) continue;
+      if (e.dead || P.swingHits.has(e) || !overlap(box, e) || (e.type === 'E' && e.st === 'under')) continue;
       P.swingHits.add(e);
       // 방패 딱정벌레: 정면에서 옆으로 벤 공격은 튕겨냄
       if (e.type === 'K' && P.atkDir === 'side' && Math.sign(cx(P) - cx(e)) === e.dir) {
@@ -726,6 +762,30 @@
             if (blocked || !(SOLID[below] || below === '=' || below === '~')) e.dir *= -1;
           }
         }
+      } else if (e.type === 'E') {
+        // 늪장어: 물속에서 어슬렁거리다 주인공이 물가에 오면 포물선으로 뛰어올랐다 다시 잠김
+        if (e.st === 'under') {
+          e.x += (e.hx + Math.sin(e.t * 1.1) * 26 - e.x) * Math.min(1, dt * 2); e.y = e.hy;
+          e.dir = Math.sign(dx) || e.dir;
+          if (e.t > 1.5 && Math.abs(dx) < 170 && dy < 30 && dy > -150 && !P.dead) {
+            e.st = 'leap'; e.t = 0; e.lx = e.x; e.ldir = e.dir;
+            splash(cx(e), surfaceAbove(cx(e), e.y), 12); snd('splash', cx(e));
+          }
+        } else {
+          const k = e.t / 0.95;
+          if (k >= 1) { e.st = 'under'; e.t = 0; e.y = e.hy; splash(cx(e), surfaceAbove(cx(e), e.hy), 10); snd('splash', cx(e)); }
+          else { e.x = e.lx + e.ldir * 64 * k + (e.kT > 0 ? e.kx * 0.02 : 0); e.y = e.hy - Math.sin(Math.PI * k) * 120; e.ang = Math.atan2(-Math.cos(Math.PI * k) * 120 * Math.PI, e.ldir * 64); }
+        }
+      } else if (e.type === 'J') {
+        // 반딧불 해파리: 빛을 깜빡이며 둥실둥실, 가까우면 천천히 다가옴
+        if (!e.aggro && dist < 230) e.aggro = true;
+        if (e.kT > 0) { e.vx = e.kx * 0.6; e.vy *= 0.9; }
+        else if (e.aggro && !P.dead) {
+          const pulse = Math.max(0, Math.sin(e.t * 2.6));   // 오므렸다 펴며 밀고 나감
+          e.vx += (Math.sign(dx) * 70 - e.vx) * dt * 1.5; e.vy += ((dy > 0 ? 40 : -90) * pulse - e.vy * 0.8) * dt * 2.5;
+        } else { e.vx *= 0.95; e.vy = Math.sin(e.t * 1.6) * 18; }
+        moveX(e, e.vx * dt); moveY(e, e.vy * dt, false);
+        e.dir = Math.sign(dx) || 1;
       } else if (e.type === 'F') {
         if (!e.aggro && dist < 260) e.aggro = true;
         if (e.kT > 0) { e.vx = e.kx; e.vy *= 0.9; }
@@ -831,7 +891,7 @@
           if (hd < 6) { e.st = 'idle'; e.t = 0; } else { const sp = Math.min(hd, 200 * dt); e.x += hx / hd * sp; e.y += hy / hd * sp; }
         }
       }
-      if (!P.dead && P.hazardT <= 0 && overlap(P, e)) hurt(1, cx(e));
+      if (!P.dead && P.hazardT <= 0 && overlap(P, e) && !(e.type === 'E' && e.st === 'under')) hurt(1, cx(e));
     }
     enemies = enemies.filter(e => !e.dead);
   }
@@ -1630,6 +1690,44 @@
       ctx.strokeStyle = 'rgba(23,17,15,0.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + 12, y + 2.5); ctx.lineTo(x + 12, y + 12); ctx.stroke();
       ctx.fillStyle = W ? '#fff' : '#9be0b0'; for (const [dx, dy] of [[-5, -5], [5, -6], [-2, -2], [7, -2]]) { ctx.beginPath(); ctx.arc(x + 12 + dx, y + 12 + dy, 1.2, 0, 7); ctx.fill(); }
       eyeE(e, time, hx + e.dir * 1.8, y + 9.5, 1.3, '#ffd166', true);
+    } else if (e.type === 'E') {
+      // 늪장어: 물속에선 빛나는 눈 두 개만, 뛰어오르면 빛점 박힌 긴 몸
+      const ex = x + e.w / 2, ey = y + e.h / 2;
+      if (e.st === 'under') {
+        const bl = Math.sin(time * 1.7 + e.hx) > 0.92;
+        ctx.globalAlpha = 0.85;
+        for (const d of [-1, 1]) if (!bl) eyeDot(ex + e.dir * 5 + d * 3.5, ey - 3, 1.5, '#d8ff7a', true);
+        ctx.globalAlpha = 1;
+      } else {
+        ctx.translate(ex, ey); ctx.rotate(e.ang || 0); if (Math.cos(e.ang || 0) < 0) ctx.scale(1, -1);
+        const wg = Math.sin(time * 20) * 2.5;
+        const body = () => { ctx.beginPath(); ctx.moveTo(17, 1); ctx.quadraticCurveTo(12, -7, 0, -5); ctx.quadraticCurveTo(-11, -3 + wg * 0.5, -21, wg); ctx.quadraticCurveTo(-11, 4 + wg * 0.5, 0, 6); ctx.quadraticCurveTo(12, 7, 17, 1); ctx.closePath(); };
+        ctx.fillStyle = C('#2f4a3c'); ctx.beginPath(); ctx.moveTo(-4, -4); ctx.lineTo(4, -10); ctx.lineTo(9, -5); ctx.closePath(); ctx.fill();   // 등지느러미
+        form(body, C('#476b4e'), -21, -7, 38, 14);
+        ctx.fillStyle = W ? '#fff' : '#d8ff7a';
+        for (const [bx2, by2] of [[-14, wg * 0.6], [-7, -1], [0, -2], [7, -2]]) { ctx.beginPath(); ctx.arc(bx2, by2, 1.3, 0, 7); ctx.fill(); }
+        ctx.strokeStyle = 'rgba(23,17,15,0.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(17, 2); ctx.lineTo(10, 3); ctx.stroke();   // 입
+        eyeDot(11, -2, 1.7, '#ffe27a', true);
+      }
+    } else if (e.type === 'J') {
+      // 반딧불 해파리: 반투명 갓 + 너울거리는 촉수 + 맥박 치는 빛 심지
+      const jx = x + 10, jy = y + 9, pul = 1 + Math.sin(e.t * 2.6) * 0.1;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 4; i++) {
+        const tx0 = jx - 6 + i * 4;
+        ctx.strokeStyle = W ? '#fff' : 'rgba(170,255,210,0.55)'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(tx0, jy + 2);
+        for (let k = 1; k <= 4; k++) ctx.lineTo(tx0 + Math.sin(time * 3 + i + k * 0.9) * 2.2, jy + 2 + k * 4);
+        ctx.stroke();
+      }
+      const g = ctx.createRadialGradient(jx, jy, 1, jx, jy, 18);
+      g.addColorStop(0, 'rgba(220,255,160,0.45)'); g.addColorStop(1, 'rgba(220,255,160,0)');
+      ctx.fillStyle = g; ctx.fillRect(jx - 18, jy - 18, 36, 36);
+      ctx.save(); ctx.translate(jx, jy + 3); ctx.scale(1 / pul, pul); ctx.translate(-jx, -(jy + 3));
+      ctx.globalAlpha = 0.9; form(dome(jx, jy + 3, 10, 11), C('rgba(120,190,170,0.8)'), jx - 10, jy - 8, 20, 11, { lw: 1.2 }); ctx.globalAlpha = 1;
+      ctx.restore();
+      ctx.fillStyle = W ? '#fff' : '#fff6b0'; ctx.beginPath(); ctx.arc(jx, jy - 1, 3 * pul, 0, 7); ctx.fill();
+      for (const d of [-1, 1]) eyeE(e, time, jx + d * 3.5 + e.dir, jy + 1, 1.1, '#24302a', false);
     } else if (e.type === 'F') {
       // 포자나방: 무늬 있는 날개 + 털 많은 몸
       const wing = Math.sin(time * 30) * 0.5;
@@ -1963,6 +2061,7 @@
     ctx.save(); ctx.shadowColor = 'rgba(255,240,205,0.6)'; ctx.shadowBlur = 8;
     drawPlayer(time);
     ctx.restore();
+    drawWater(time);
     for (const q of parts) { ctx.globalAlpha = Math.max(0, q.life / q.max); ctx.fillStyle = q.color; ctx.fillRect(q.x - q.size / 2, q.y - q.size / 2, q.size, q.size); }
     ctx.globalAlpha = 1;
     drawImpacts();
@@ -1978,6 +2077,8 @@
     for (const q of projs) if (!(q.delay > 0)) L.push({ x: q.x + q.w / 2, y: q.y + q.h / 2, r: 60, i: 0.6, c: q.color });
     for (const s of shardDrops) L.push({ x: s.x + 3, y: s.y + 3, r: 26, i: 0.5, c: '#ffe28a' });
     for (const e of enemies) if (e.type === 'S' || e.type === 'L') L.push({ x: cx(e), y: cy(e), r: 50, i: 0.4, c: e.type === 'S' ? '#c8f06a' : '#ff6a8a' });
+    for (const e of enemies) if (e.type === 'J') L.push({ x: cx(e), y: cy(e), r: 80 + Math.sin(e.t * 2.6) * 10, i: 0.55, c: '#d8ff9a' }); else if (e.type === 'E' && e.st !== 'under') L.push({ x: cx(e), y: cy(e), r: 45, i: 0.35, c: '#d8ff7a' });
+    for (const r of water.runs) if (r.x1 - r.x0 >= 2) L.push({ x: (r.x0 + r.x1 + 1) / 2 * T, y: r.y * T + 6, r: Math.min(160, (r.x1 - r.x0 + 1) * T * 0.6), i: 0.3, c: '#7fe8c8' });
     if (S.lost && S.lost.room === room.id) L.push({ x: S.lost.x + 8, y: S.lost.y + 14, r: 130, i: 0.85, c: '#9fd8ff' });
     if (boss) L.push({ x: cx(boss), y: boss.y + 30, r: 170, i: 0.55, c: '#ff8a7a' });
     if (warden && warden.state !== 'under') L.push({ x: cx(warden), y: warden.y + 16, r: 150, i: 0.5, c: '#c9a5ff' });
@@ -2063,6 +2164,26 @@
   // HUD: 왼쪽 위 "포자 덩굴" — 꽃봉오리(회복 게이지 6장 꽃잎) + 실에 매달린 씨앗 꼬투리(체력)
   let hudHp = -1; const hudLoss = [];
   // 쓰러졌을 때: 화면이 주인공 쪽으로 어두워지고, 무슨 일이 있었는지 알려줌
+  // 늪물: 반투명 청록 물 + 수면 아래 빛 띠 + 출렁이는 수면 선
+  function drawWater(time) {
+    if (!water.tiles.length) return;
+    ctx.save();
+    ctx.fillStyle = 'rgba(16,58,56,0.58)';
+    for (const [x, y] of water.tiles) ctx.fillRect(x * T, y * T, T, T);
+    for (const r of water.runs) {
+      const x0 = r.x0 * T, x1 = (r.x1 + 1) * T, sy = r.y * T + 3;
+      const g = ctx.createLinearGradient(0, sy - 3, 0, sy + 22);
+      g.addColorStop(0, 'rgba(150,255,220,0.26)'); g.addColorStop(1, 'rgba(150,255,220,0)');
+      ctx.fillStyle = g; ctx.fillRect(x0, sy - 2, x1 - x0, 24);
+      ctx.beginPath();
+      for (let px = x0; px <= x1; px += 4) { const yy = sy + Math.sin(px * 0.07 + time * 2.2) * 1.3 + Math.sin(px * 0.023 - time * 1.3) * 1.1; px === x0 ? ctx.moveTo(px, yy) : ctx.lineTo(px, yy); }
+      ctx.strokeStyle = 'rgba(190,255,230,0.75)'; ctx.lineWidth = 1.6; ctx.stroke();
+      // 수면 반짝임
+      ctx.fillStyle = 'rgba(230,255,240,0.7)';
+      for (let i = 0; i < (r.x1 - r.x0 + 1); i += 2) { const k = (time * 0.5 + i * 0.37 + r.y) % 1; if (k < 0.25) ctx.fillRect(x0 + i * T + ((i * 7) % T), sy - 1 + Math.sin(time + i), 2, 1); }
+    }
+    ctx.restore();
+  }
   // 타격 섬광: 길쭉한 별(타격 방향) + 퍼지는 고리 + 칼자국 선. 멈춤 동안에도 진행돼 '꽂히는' 느낌
   function drawImpacts() {
     if (!impacts.length) return;
@@ -2204,7 +2325,7 @@
     }
   }
   // ───────────── 지도: 방 안 지형 + 연결 통로 + 미탐험 출구 + 확대/이동 ─────────────
-  const REGION = { forest: '안개 숲', fungus: '균사 동굴', dusk: '노을 골짜기', stone: '돌 굴뚝', grove: '이끼 정원', royal: '균사 왕궁', mine: '옛 광산', crystal: '수정 동굴', sky: '바람 고원' };
+  const REGION = { forest: '안개 숲', fungus: '균사 동굴', dusk: '노을 골짜기', stone: '돌 굴뚝', grove: '이끼 정원', royal: '균사 왕궁', mine: '옛 광산', crystal: '수정 동굴', sky: '바람 고원', fen: '반딧불 늪' };
   const mapView = { open: false, x: 0, y: 0, zoom: 1, tx: 0, ty: 0, tz: 1 };
   const MAPV = { x: 44, y: 100, w: VW - 88, h: VH - 178 };
   const roomThumb = {}, doorCache = {};
@@ -2225,7 +2346,7 @@
       const ch = r.grid[y][x], i = (y * r.w + x) * 4;
       let col = null, a = 255;
       if (ch === '#' || ch === 'X') continue;
-      if (ch === '=') col = plat; else if (ch === '^') col = spike; else { col = open; a = 150; }
+      if (ch === '=') col = plat; else if (ch === '^') col = spike; else if (ch === 'w') { col = [90, 200, 180]; a = 210; } else { col = open; a = 150; }
       img.data[i] = col[0]; img.data[i + 1] = col[1]; img.data[i + 2] = col[2]; img.data[i + 3] = a;
     }
     c.putImageData(img, 0, 0);
