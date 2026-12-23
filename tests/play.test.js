@@ -908,18 +908,18 @@ function check(name, ok, info = '') {
   });
   check('투사체·충격파 모두 그리기', shots.n === 26 && !shots.bad.length, JSON.stringify(shots));
 
-  // 45. 보스 셋: 모든 상태·방향·단계(맞은 순간 포함)가 오류 없이 그려짐
+  // 45. 보스 넷: 모든 상태·방향·단계(맞은 순간 포함)가 오류 없이 그려짐
   const bossArt = await page.evaluate(() => {
     const g = window.__game, bad = []; let n = 0;
-    const J = { warden: ['mine4', ['sleep', 'wake', 'idle', 'tele_roll', 'roll', 'uncurl', 'tele_burrow', 'under', 'erupt', 'tele_rocks', 'dead']], owl: ['belfry', ['sleep', 'wake', 'hover', 'tele_swoop', 'swoop', 'tele_feathers', 'feathers2', 'tele_toll', 'toll2', 'tele_plunge', 'aim', 'plunge', 'recover', 'dead']], keeper: ['fen4', ['sleep', 'wake', 'idle', 'tele_tongue', 'tongue', 'tele_bubbles', 'tele_dive', 'under', 'tele_lunge', 'lunge', 'beached', 'return', 'recover', 'dead']] };
-    for (const name in J) { H.setup(J[name][0], 20, 5); const o = g[name];
+    const J = { boss: ['throne', ['sleep', 'wake', 'idle', 'tele_charge', 'charge', 'stun', 'tele_leap', 'leap', 'land', 'tele_spore', 'dead']], warden: ['mine4', ['sleep', 'wake', 'idle', 'tele_roll', 'roll', 'uncurl', 'tele_burrow', 'under', 'erupt', 'tele_rocks', 'dead']], owl: ['belfry', ['sleep', 'wake', 'hover', 'tele_swoop', 'swoop', 'tele_feathers', 'feathers2', 'tele_toll', 'toll2', 'tele_plunge', 'aim', 'plunge', 'recover', 'dead']], keeper: ['fen4', ['sleep', 'wake', 'idle', 'tele_tongue', 'tongue', 'tele_bubbles', 'tele_dive', 'under', 'tele_lunge', 'lunge', 'beached', 'return', 'recover', 'dead']] };
+    for (const name in J) { H.setup(J[name][0], 20, 5); if (name === 'boss') { g.S.bossDead = false; g.loadRoom('throne', { x: 20, y: 5 }); g.cancelTransition(); } const o = g[name];
       for (const st of J[name][1]) for (const face of [-1, 1]) for (const phase of [1, 2]) for (const flash of [0, 0.1]) {
         Object.assign(o, { state: st, face, phase, flash, t: 0.3, y: name === 'keeper' ? 340 : 300, sink: 0, vx: face * 300, puff: st === 'tele_tongue' ? 1 : 0, tongue: st === 'tongue' ? 0.8 : 0, tongueDir: face, path: { s: 0.4 }, markX: 480, mx: 480 });
         g.cam.x = o.x - 400; g.cam.y = 0;
         try { g.render(1.3 + n * 0.07); n++; } catch (e) { bad.push(`${name}:${st} ${e.message}`); } } }
     return { n, bad: [...new Set(bad)] };
   });
-  check('보스 셋 모든 자세 그리기', bossArt.n === 39 * 8 && !bossArt.bad.length, JSON.stringify(bossArt));
+  check('보스 넷 모든 자세 그리기', bossArt.n === 50 * 8 && !bossArt.bad.length, JSON.stringify(bossArt));
 
   // 46. 주인공: 모든 동작·방향(벼린 칼 포함)이 오류 없이 그려지고, 그리기가 물리 상태를 건드리지 않음
   const heroArt = await page.evaluate(() => {

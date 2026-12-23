@@ -2295,51 +2295,96 @@
     if (w.vx < 0) { ctx.scale(-1, 1); lightFlip = -1; }
     WAVE[w.kind || 'mycel'](w, time, w.w, w.h); lightFlip = 1; ctx.restore();
   }
-  // 균사 군주: 산호버섯 뿔관을 쓴 늙은 군주. 균사 실이 겹겹이 흘러내린 옷자락, 갓 밑 주름이 안에서 타오른다.
+  // 균사 군주: 산호 뿔관을 쓴 늙은 왕. 선반버섯 어깨덮개, 균사 수염, 불씨를 품은 뿌리 지팡이. 갓 밑 주름이 안에서 타오른다.
   // 그림은 판정보다 크다: 몸통 접촉 피해는 48×64 그대로, 맞는 판정은 그림에 맞춰 넓힘(bossHurt).
   const bossHurt = b => ({ x: b.x - 14, y: b.y - 26, w: b.w + 28, h: b.h + 26 });
+  // 자세표 [기울기, 주저앉음, 머리x, 머리y, 갓 각도, 앞손x, 앞손y, 지팡이 각도, 뒷손x, 뒷손y, 구슬 크기, 화난 눈썹]. 상태가 바뀌면 부드럽게 옮겨 감
+  const KING = {
+    idle: [0, 0, 0, 0, 0, 34, -35, 0.04, -29, -20, 1, 0.5], sleep: [0.03, 13, 6, 5, 0.17, 27, -30, -0.12, -21, -12, 0.55, 0],
+    wake: [-0.06, -3, -2, -3, -0.13, 41, -52, 0.22, -40, -50, 1.3, 1], tele_charge: [-0.17, 9, 12, 5, 0.42, 13, -24, -1.15, -31, -30, 0.9, 1.2],
+    charge: [0.24, 5, 13, 5, 0.46, -14, -27, -1.75, -35, -36, 1, 1.2], stun: [-0.1, 8, -5, 3, -0.24, 25, -14, 0.75, -25, -9, 0.6, -0.8],
+    tele_leap: [0.04, 19, 2, 3, 0.07, 36, -9, 1.2, -36, -7, 1, 1], leap: [0.05, -7, 0, -3, -0.1, 33, -68, 0.5, -37, -62, 1.2, 1],
+    drop: [0.03, -3, 3, 2, 0.12, 27, -58, 2.75, -38, -66, 1.5, 1.2], land: [0, 20, 3, 5, 0.06, 40, -9, 1.35, -41, -6, 1, 1],
+    tele_spore: [-0.05, -4, -2, -3, -0.12, 33, -62, 0.05, -35, -76, 2.1, 0.8], dead: [0.06, 17, 6, 6, 0.2, 27, -24, -0.2, -19, -9, 0.7, -1],
+  };
   function drawBoss(time) {
     const b = boss; if (!b) return;
-    const tele = b.state.startsWith('tele') && Math.floor(time * 16) % 2 === 0, white = b.flash > 0;
-    const C = c => white ? '#fff' : c, fast = b.phase === 2, sleep = b.state === 'sleep', f = b.face;
-    const ember = fast ? '#ffb45a' : '#ff5f4a', jit = b.state === 'tele_charge' ? (Math.random() - 0.5) * 4 : 0;
-    const lean = b.state === 'charge' ? 0.2 * Math.sign(b.vx || f) : b.state === 'tele_charge' ? -0.1 * f : b.state === 'stun' ? -0.12 * f : 0;
-    const tl = b.state.startsWith('tele') || b.state === 'land' ? 1 : 0, br = Math.sin(time * (sleep ? 1.2 : 2)) * 0.015;
-    ctx.save(); ctx.translate(b.x + 24 + jit, b.y + 64); ctx.rotate(lean); ctx.scale(1 + 0.07 * tl - br, 1 - 0.09 * tl + br + (b.state === 'leap' ? 0.05 : 0));
-    // 뒤쪽 갓 그늘 속 불씨
-    const glow = sleep ? 0.12 : 0.32 + 0.1 * Math.sin(time * 5) + (tele ? 0.35 : 0);
-    const gg = ctx.createRadialGradient(0, -52, 4, 0, -52, 70); gg.addColorStop(0, hexA(ember, glow)); gg.addColorStop(1, hexA(ember, 0)); ctx.fillStyle = gg; ctx.fillRect(-70, -122, 140, 140);
-    // 옷자락: 뒤→앞 세 겹, 끝은 실뿌리처럼 갈라짐
-    const drag = Math.max(-9, Math.min(9, -(b.vx || 0) * 0.018));
-    for (const [hw, top, col, ph] of [[33, -50, '#3a1420', 0], [27, -52, '#5c2432', 1.3], [19, -54, '#8a4a4c', 2.6]]) {
-      form(() => { ctx.beginPath(); ctx.moveTo(-hw * 0.45, top); ctx.bezierCurveTo(-hw * 0.7, -30, -hw * 0.9 + drag * 0.5, -14, -hw + drag, -1);
-        const n = 7; for (let i = 0; i < n; i++) { const xa = -hw + drag + (i + 0.5) / n * hw * 2, xb = -hw + drag + (i + 1) / n * hw * 2; ctx.quadraticCurveTo(xa - 1, -7 + Math.sin(time * 2 + i + ph) * 1.5, xb, -0.5 - (i % 2) * 2); }
-        ctx.bezierCurveTo(hw * 0.9 + drag * 0.5, -14, hw * 0.7, -30, hw * 0.45, top); ctx.closePath(); }, C(col), -hw, top, hw * 2, -top, { lw: 1.6 });
-      if (!white) { ctx.strokeStyle = 'rgba(255,205,180,0.16)'; ctx.lineWidth = 1; for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(i * hw * 0.16, top + 6); ctx.quadraticCurveTo(i * hw * 0.3, -24, i * hw * 0.38 + drag * 0.9, -6); ctx.stroke(); } }
+    const st = b.state, W = b.flash > 0, C = teleC(W, blink(st, time)), hot = b.phase === 2, sleep = st === 'sleep', dead = st === 'dead', tele = st.startsWith('tele');
+    const want = KING[st === 'leap' && b.vy > 60 ? 'drop' : st] || KING.idle, p = b.pose ||= want.slice(); for (let i = 0; i < want.length; i++) p[i] = lerp(p[i], want[i], rdt * (st === 'land' ? 30 : 17));
+    const [lean, sq, hdx, hdy, tilt, fx, fy, sa, bx, by, orb, brow] = p, f = b.face, flick = Math.sin(time * 5) * 0.5 + 0.5;
+    const ember = dead ? '#ffe3a0' : hot ? '#ffb648' : '#ff6a48', br = Math.sin(time * (sleep ? 1.2 : 2.1)), jit = st === 'tele_charge' || (dead && b.t > 0.6) ? Math.sin(time * 70) * 1.3 : 0;
+    const drag = Math.max(-11, Math.min(11, -(b.vx || 0) * 0.02 * f)), fly = st === 'leap' ? Math.max(-8, Math.min(8, -(b.vy || 0) * 0.012)) : 0, sy = -52 + sq + br * 0.6;
+    ctx.save(); ctx.translate(b.x + 24 + jit, b.y + 64); ctx.scale(f, 1); lightFlip = f; ctx.rotate(lean);
+    if (!W) { ctx.save(); ctx.translate(hdx, -58 + sq + hdy); halo(74, ember, sleep ? 0.14 : 0.3 + flick * 0.1 + (st === 'tele_spore' || dead ? 0.25 : 0)); ctx.restore(); }
+    const root = C(dead ? '#a58a7c' : '#9a6a5a');
+    const hand = (x, y, up, big = 1) => { for (let i = -1; i <= 1; i++) { const a = (up ? -Math.PI / 2 : Math.PI / 2) + i * 0.55; limb([[x, y], [x + Math.cos(a) * 6 * big + i * 1.4, y + Math.sin(a) * 5 * big, x + Math.cos(a) * 9 * big, y + Math.sin(a) * 10 * big]], 2, root); } form(ell(x, y, 4.6, 4.2), root, x - 4.6, y - 4, 9, 8, { lw: 1.3 }); };
+    const arm = (s, x, y, robe) => { const ex = (s * 15 + x) / 2 + s * 5, ey = (sy + 8 + y) / 2 + 7; limb([[ex, ey], [x, y]], 4, root); const nx = x - ex, ny = y - ey, l = Math.hypot(nx, ny) || 1, wx = ex + nx * 0.42, wy = ey + ny * 0.42, px = -ny / l * 7.5, py = nx / l * 7.5; form(poly([[s * 13, sy + 1], [ex - px * 0.4, ey - 6, wx - px, wy - py], [wx + nx / l * 5, wy + ny / l * 5, wx + px, wy + py + 2], [ex, ey + 9, s * 12, sy + 14]]), robe, Math.min(s * 8, wx) - 6, sy, Math.abs(wx - s * 8) + 14, 30, { lw: 1.6 }); };
+    // 뒷팔
+    arm(-1, bx, by, C(hot ? '#6b1f33' : '#542036')); hand(bx, by, by < -40);
+    // 옷자락: 어두운 안감 → 붉은 옷 → 앞섶 (끝은 실뿌리로 갈라짐)
+    const wid = sq * 0.45 + Math.abs(fly) * 0.5;
+    const skirt = (l, r, top, tl, tr, n, ph, y0 = 0) => { const a = [[tl, top], [l * 0.62, top * 0.5, l + drag, y0 - 2 - fly * 0.6]]; for (let i = 0; i < n; i++) { const x0 = l + (r - l) * (i + 0.5) / n + drag, x1 = l + (r - l) * (i + 1) / n + drag; a.push([x0, y0 - 8 - fly + Math.sin(time * 2.3 + i + ph) * 1.4, x1, y0 - (i % 2 ? 2.4 : 0) - fly * 0.4]); } a.push([r * 0.66, top * 0.5, tr, top]); return poly(a); };
+    form(skirt(-37 - wid, 35 + wid, sy + 4, -15, 15, 8, 0), C('#3a1526'), -37, sy, 74, -sy, { lw: 1.8 });
+    form(skirt(-33 - wid, 29 + wid, sy + 2, -16, 16, 7, 1.4, -2.5), C(hot ? '#8f2a3c' : '#78283f'), -33, sy, 64, -sy, { lw: 1.8 });
+    if (!W) { strokes('rgba(255,190,170,0.16)', 1.2, () => { for (const k of [-0.8, -0.5, -0.2]) { ctx.moveTo(k * 15, sy + 12); ctx.quadraticCurveTo(k * 24, sy * 0.45, k * 33 + drag, -8 - fly); } }); }
+    form(skirt(-7, 22 + wid * 0.6, sy + 4, -3, 13, 4, 2.7, -5), C('#d8b090'), -7, sy, 30, -sy, { lw: 1.4, shade: 'rgba(90,30,30,0.42)' });
+    if (!W) strokes('rgba(120,60,50,0.5)', 0.9, () => { for (const k of [0, 5, 10, 15]) { ctx.moveTo(3 + k * 0.5, sy + 16); ctx.quadraticCurveTo(2 + k, sy * 0.4, k + drag, -9 - fly); } });
+    if (hot && !W) strokes(hexA(ember, 0.5 + flick * 0.4), 1.6, () => { ctx.moveTo(-24 + drag, -8); ctx.lineTo(-20, -18); ctx.lineTo(-22, -26); ctx.lineTo(-15, -36); ctx.moveTo(-20, -18); ctx.lineTo(-13, -20); });
+    // 선반버섯 어깨덮개 (나이테 무늬)
+    const shelf = (x, y, r, a, c) => { ctx.save(); ctx.translate(x, y); ctx.rotate(a); form(poly([[-r, 0], [-r * 0.95, -r * 0.72, 0, -r * 0.72], [r * 0.95, -r * 0.72, r, 0], [0, r * 0.42, -r, 0]]), C(c), -r, -r * 0.7, r * 2, r, { lw: 1.5 }); if (!W) { strokes('#f3d9b0', 1.8, () => { ctx.moveTo(-r * 0.9, 0.4); ctx.quadraticCurveTo(0, r * 0.4, r * 0.9, 0.4); }); strokes('rgba(70,26,20,0.45)', 1, () => { ctx.moveTo(-r * 0.7, -r * 0.16); ctx.quadraticCurveTo(0, r * 0.16, r * 0.7, -r * 0.16); ctx.moveTo(-r * 0.45, -r * 0.34); ctx.quadraticCurveTo(0, -r * 0.1, r * 0.45, -r * 0.34); }); } ctx.restore(); };
+    shelf(-23, sy + 14, 12, -0.5, '#a9603a'); shelf(-18, sy + 5, 13, -0.3, '#c67e44'); shelf(22, sy + 12, 11, 0.45, '#a9603a'); shelf(16, sy + 5, 12, 0.25, '#c67e44');
+    // 지팡이: 뒤틀린 뿌리 끝에 불씨 구슬
+    const staff = () => { ctx.save(); ctx.translate(fx, fy); ctx.rotate(sa); const cs = Math.cos(sa + lean), low = st === 'leap' || cs < 0.15 ? 33 : Math.max(8, Math.min(35, (-1 - fy) / cs)); limb([[0, low], [3, low * 0.4, -0.5, 0], [-3.5, -20, 1, -38]], 3.8, C('#7d5238')); limb([[1, -38], [-13, -44, -9, -57], [-3, -66, 6, -61], [11, -57, 9, -51]], 3, C('#7d5238')); limb([[-1, -28], [6, -32, 9, -38]], 2, C('#7d5238')); if (!W) dots('#8fae5e', [[-3, -22, 2], [2, -12, 1.5], [-9, -52, 1.6]]);
+      ctx.translate(0.5, -51); if (!W) halo(13 + orb * 9, ember, sleep ? 0.3 : 0.75); form(ell(0, 0, 4.6 + orb * 1.9, 4.6 + orb * 1.9), C(ember), -7, -7, 14, 14, { lw: 1.4, light: 'rgba(255,255,230,0.75)', shade: 'rgba(170,20,30,0.35)' }); if (!W) dots('#fff6d8', [[0, 0.5, 1.4 + orb * 0.8]]); ctx.restore(); };
+    const back = st === 'charge' || st === 'tele_charge'; if (back) { staff(); arm(1, fx, fy, C(hot ? '#a5344a' : '#8a3049')); hand(fx, fy, false); }
+    // 머리: 여기서부터 갓까지 함께 끄덕임
+    ctx.save(); ctx.translate(hdx, hdy + sq + br * 0.8); ctx.translate(2, -56); ctx.rotate(tilt); ctx.translate(-2, 56);
+    // 뿔관 (갓 뒤에서 솟는 산호)
+    const horn = (x, y, a, l, w, n) => { const x2 = x + Math.cos(a) * l, y2 = y + Math.sin(a) * l, c = C(dead ? '#d9c4a8' : hot ? '#ffc98a' : '#f0b78e'); if (n > 0) { horn(x2, y2, a - 0.5, l * 0.72, w * 0.72, n - 1); horn(x2, y2, a + 0.4, l * 0.8, w * 0.72, n - 1); } limb([[x, y], [(x + x2) / 2 + Math.cos(a + 1.5) * 1.6, (y + y2) / 2 + Math.sin(a + 1.5) * 1.6, x2, y2]], w, c); if (n === 0 && !W) dots(sleep ? '#c98a70' : ember, [[x2, y2, w * 0.62 + (tele ? 0.7 : 0)]]); };
+    for (const [x, y, a, l, n] of [[-31, -84, -2.25, 10, 1], [31, -84, -0.9, 10, 1], [-14, -92, -1.9, 13, 2], [14, -92, -1.24, 13, 2]]) horn(x, y, a, l, 4.4, n);
+    // 갓 안쪽: 타오르는 주름
+    form(poly([[-50, -67], [0, -78, 50, -67], [40, -56, 2, -55], [-38, -56, -50, -67]]), C(hot ? '#5c1622' : '#45121f'), -50, -76, 100, 22, { lw: 1.6 });
+    if (!W) for (let i = -13; i <= 13; i++) strokes(hexA(ember, sleep ? 0.2 : 0.4 + 0.3 * Math.sin(time * 4 + i * 0.7) + (st === 'tele_spore' ? 0.25 : 0)), 1.5, () => { ctx.moveTo(i * 1.7 + 1, -66); ctx.quadraticCurveTo(i * 2.8, -63, i * 3.5, -67 + 10 * Math.sqrt(1 - (i / 14) ** 2)); });
+    // 얼굴: 옹이 진 나무껍질
+    form(poly([[-15, -67], [-17, -56, -11, -47], [2, -39, 15, -47], [22, -56, 19, -67]]), C(dead ? '#7a5a50' : '#5f3a3a'), -16, -67, 36, 26, { lw: 1.6, light: 'rgba(255,190,150,0.22)' });
+    const eyes = [[-4.6, -57, 3.7], [11.4, -57, 3.4], [-10.6, -61.6, 1.7], [17, -61.4, 1.5], [-7.6, -51.4, 1.4], [13.6, -51.2, 1.3]];
+    if (!W) {
+      if (sleep || dead) strokes(dead ? '#ffe9bd' : 'rgba(255,150,120,0.6)', 1.5, () => { for (const [x, y, r] of eyes) { ctx.moveTo(x - r, y); ctx.quadraticCurveTo(x, y + r * 0.7, x + r, y); } });
+      else if (st === 'stun') { for (const [x, y, r] of eyes.slice(0, 2)) strokes(ember, 1.3, () => { for (let i = 0; i <= 16; i++) { const a = i * 0.75 + time * 9, q = r * 1.15 * i / 16; ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } }); dots(hexA(ember, 0.55), eyes.slice(2)); }
+      else for (const [x, y, r] of eyes) { dots(hexA(ember, 0.32), [[x, y, r * 2]]); ctx.fillStyle = ember; ctx.beginPath(); ctx.ellipse(x, y, r * 1.12, r * 0.86, r > 3 ? (x < 3 ? 0.22 : -0.22) * brow : 0, 0, 7); ctx.fill(); dots('#fff4cf', [[x + 0.7, y, r * 0.44]]); }
     }
-    // 팔: 가는 나무뿌리 팔 두 개 (예고 때 치켜듦)
-    const raise = b.state === 'tele_spore' ? 1 : b.state === 'tele_leap' ? 0.6 : b.state === 'leap' ? 0.9 : 0;
-    for (const d of [-1, 1]) {
-      const ex = d * (25 + raise * 17), ey = -26 - raise * 4, hx = d * (30 + raise * 32) + drag * 0.5, hy = -8 - raise * 56;
-      for (const [col, lw] of [[INK, 6.5], [C('#a8756a'), 4]]) { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(d * 10, -46); ctx.quadraticCurveTo(ex, ey, hx, hy); ctx.stroke(); }
-      for (let i = -1; i <= 1; i++) { const a = (raise ? -Math.PI / 2 : Math.PI / 2) + i * 0.45 - d * 0.15; for (const [col, lw] of [[INK, 3.4], [C('#d9a890'), 1.8]]) { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + Math.cos(a) * 9, hy + Math.sin(a) * 9); ctx.stroke(); } }
+    // 이끼 눈썹과 코
+    for (const [x, s] of [[-4.8, 1], [11.6, -1]]) limb([[x - 6 * s, -62.4 - brow * 1.6], [x, -64 + Math.max(0, brow) * 0.6, x + 5 * s, -61.4 + brow * 1.3]], 2.1, C('#7d8f56'));
+    form(ell(4.4, -51.5, 3, 3.4), C(dead ? '#94705f' : '#7c4d47'), 1.4, -55, 6, 7, { lw: 1.2 });
+    const roar = st === 'wake' || st === 'tele_spore'; if (roar) form(ell(3.6, -44.5, 5.4, 4 + Math.sin(time * 40) * 0.6), C('#2a0a12'), -2, -49, 11, 9, { lw: 1.3 });
+    // 균사 수염: 가닥마다 따로 흔들림
+    const bl = sleep || dead ? 24 : 30;
+    for (const [x, l, k] of [[-12, 0.66, 0], [15, 0.62, 1], [-7, 0.88, 2], [11, 0.84, 3], [2, 1, 4]]) { const s = drag * 0.9 + Math.sin(time * 2.4 + k * 1.3) * 1.8, y0 = roar ? -42 : -48, y1 = y0 + bl * l - fly * 1.5; form(poly([[x - 5, y0], [x - 6, (y0 + y1) / 2, x + s, y1], [x + 6.5, (y0 + y1) / 2, x + 5, y0], [x, y0 - 4, x - 5, y0]]), C(dead ? '#fff0d0' : '#efdcc4'), x - 5, y0, 11, y1 - y0, { lw: 1.3, shade: 'rgba(130,70,60,0.3)' }); if (!W && k > 1) dots(ember, [[x + s * 0.75, y1 - 5, 1.5]]); }
+    if (!roar) form(poly([[-9, -47], [-3, -51.6, 3.6, -48], [10, -51.6, 16, -47], [10, -42.6, 3.6, -45.4], [-3, -42.6, -9, -47]]), C(dead ? '#fff0d0' : '#f7e8d2'), -9, -51, 25, 8, { lw: 1.3 });
+    // 갓: 넓고 무거운 챙, 돋은 무늬
+    const sqz = st === 'land' ? 1 - Math.min(1, b.t / 0.35) : 1; ctx.translate(0, -66); ctx.scale(1 + (1 - sqz) * 0.08, 1 - (1 - sqz) * 0.16); ctx.translate(0, 66);
+    const cap = poly([[-54, -64], [-52, -84, -31, -101, -3, -101], [27, -101, 50, -85, 54, -65], [50, -58, 41, -62], [33, -58, 25, -63.4], [13, -61, 2, -65], [-9, -61, -20, -63.4], [-29, -58, -38, -62], [-48, -57, -54, -64]]);
+    form(cap, C(dead ? '#b0605a' : hot ? '#cf3b3c' : '#b23248'), -54, -101, 108, 42, { lw: 2.2, light: 'rgba(255,215,190,0.34)', shade: 'rgba(40,4,30,0.4)' });
+    ctx.save(); cap(); ctx.clip();
+    const spots = [[-35, -76, 5.2], [-15, -89, 6.6], [9, -80, 4.4], [24, -91, 3.8], [38, -75, 5.2], [-2, -97, 3], [-25, -67.5, 2.8], [22, -69.5, 3], [-46, -68, 2.4]];
+    dots('rgba(50,6,24,0.36)', spots.map(([x, y, r]) => [x + 0.8, y + 1.3, r * 1.1, 0.72])); dots(W ? '#fff' : dead ? '#fff3da' : '#f8dcb6', spots.map(([x, y, r]) => [x, y, r, 0.72]));
+    if (!W) strokes('rgba(255,235,215,0.55)', 1.5, () => { lightFlip > 0 ? ctx.ellipse(-3, -64, 45, 32.5, 0, 3.7, 4.3) : ctx.ellipse(-1, -64, 45, 32.5, 0, 5.15, 5.75); });
+    if ((hot || dead) && !W) for (const [w, c] of [[4, hexA(ember, 0.35)], [1.7, dead ? '#fffbe6' : '#ffe2a0']]) strokes(c, w, () => { ctx.moveTo(-6, -101); ctx.lineTo(-1, -90); ctx.lineTo(-9, -82); ctx.lineTo(-4, -72); ctx.moveTo(-1, -90); ctx.lineTo(13, -86); ctx.lineTo(18, -74); ctx.moveTo(34, -90); ctx.lineTo(30, -81); ctx.lineTo(36, -70); ctx.moveTo(-40, -86); ctx.lineTo(-33, -82); });
+    ctx.restore();
+    if (sleep) { toadstool(-30, -90, 8, 4.6, '#c98a4c', '#e9dcc0', -2); toadstool(-23, -95, 5, 3.2, '#c98a4c', '#e9dcc0', 1); toadstool(33, -87, 7, 4, '#c98a4c', '#e9dcc0', 2); if (!W) dots('#7d9a56', [[4, -100, 8, 0.36], [14, -98.6, 6, 0.4], [-40, -81, 5, 0.5]]); }
+    ctx.restore();
+    // 앞팔 + 지팡이
+    if (!back) { staff(); arm(1, fx, fy, C(hot ? '#a5344a' : '#8a3049')); hand(fx, fy, false, 0.7); }
+    // 예고·상태 효과
+    if (!W) {
+      if (st === 'tele_spore') for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + time * 5, q = 30 * Math.max(0.15, Math.min(1, b.t / 0.45)); dots(i % 2 ? '#ffc0dc' : ember, [[fx + 3 + Math.cos(a) * q, fy - 51 + Math.sin(a) * q * 0.8, 2.3]]); }
+      if (st === 'stun') for (let i = 0; i < 4; i++) { const a = time * 5 + i * Math.PI / 2; dots(Math.sin(a) > 0 ? '#fff0b8' : '#c9925c', [[-14 + Math.cos(a) * 34, -108 + Math.sin(a) * 6, 2.4]]); }
+      if (st === 'tele_leap' || st === 'tele_charge') strokes('rgba(255,215,190,0.6)', 1.8, () => { for (const d of st === 'tele_leap' ? [-1, 1] : [-1]) for (const k of [0, 1, 2]) { ctx.moveTo(d * (44 + k * 6), -2 - k * 5); ctx.lineTo(d * (50 + k * 7 + flick * 4), -4 - k * 8); } });
+      if (st === 'charge') strokes(hexA(ember, 0.5), 2.4, () => { for (const y of [-84, -58, -34, -12]) { ctx.moveTo(-50, y); ctx.lineTo(-74 - (y % 3) * 6, y); } });
+      if (hot && !dead) for (let i = 0; i < 6; i++) { const k = (time * 0.55 + i / 6) % 1; dots(hexA(ember, 0.85 * (1 - k)), [[Math.sin(i * 2.4 + time) * 34, -72 - k * 58, 2 * (1 - k * 0.5)]]); }
+      if (dead) for (let i = 0; i < 9; i++) { const k = (time * 0.7 + i / 9) % 1; dots(hexA('#fff0bd', 1 - k), [[Math.sin(i * 1.9) * 40 + Math.sin(time * 2 + i) * 4, -20 - k * 90, 2.6 * (1 - k * 0.4)]]); }
     }
-    // 얼굴: 깊은 그늘 속에 뜬 불씨 눈 세 쌍
-    form(() => { ctx.beginPath(); ctx.moveTo(-15, -66); ctx.quadraticCurveTo(-17, -46, 0, -38); ctx.quadraticCurveTo(17, -46, 15, -66); ctx.closePath(); }, C('#1c0b12'), -16, -66, 32, 28, { lw: 1.6, light: 'rgba(255,150,130,0.08)' });
-    if (!white) for (const [ex, ey, r] of [[5, -55, 2.9], [9.5, -61, 1.7], [3, -48, 1.4]]) for (const d of [-1, 1]) {
-      const x = d * ex + f * 2.5;
-      if (sleep) { ctx.strokeStyle = 'rgba(255,140,120,0.35)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x - r, ey); ctx.lineTo(x + r, ey + 0.8); ctx.stroke(); } else eyeDot(x, ey, r, ember, true);
-    }
-    // 갓: 빛나는 주름 + 넓은 챙 + 무늬
-    ctx.save(); ctx.translate(0, Math.sin(time * 2) * 0.8 - (b.state === 'leap' ? 3 : 0));
-    ctx.fillStyle = C('#3c0f1c'); ctx.beginPath(); ctx.ellipse(0, -66, 49, 9.5, 0, 0, Math.PI); ctx.fill();
-    if (!white) for (let i = -13; i <= 13; i++) { ctx.strokeStyle = hexA(ember, sleep ? 0.14 : 0.28 + 0.22 * Math.sin(time * 4 + i * 0.7)); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(i * 3.5, -66); ctx.lineTo(i * 3.3, -66.5 + 9 * Math.sqrt(1 - (i / 14) ** 2)); ctx.stroke(); }
-    // 산호 뿔관 (갓 뒤에서 솟음)
-    const horn = (x, y, a, l, w, n) => { const x2 = x + Math.cos(a) * l, y2 = y + Math.sin(a) * l; for (const [col, ew] of [[INK, 2.6], [C(fast ? '#ffc27a' : '#e9b088'), 0]]) { ctx.strokeStyle = col; ctx.lineWidth = w + ew; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x2, y2); ctx.stroke(); } if (n > 0) { horn(x2, y2, a - 0.42, l * 0.68, w * 0.7, n - 1); horn(x2, y2, a + 0.42, l * 0.68, w * 0.7, n - 1); } else if (!white) { ctx.fillStyle = hexA(ember, 0.9); ctx.beginPath(); ctx.arc(x2, y2, 1.5, 0, 7); ctx.fill(); } };
-    for (const [hx, a, l, n] of [[-24, -2.0, 11, 1], [24, -1.14, 11, 1], [-10, -1.75, 13, 2], [10, -1.39, 13, 2]]) horn(hx, -86 + Math.abs(hx) * 0.35, a, l, 4, n);
-    form(() => { ctx.beginPath(); ctx.moveTo(-52, -65); ctx.bezierCurveTo(-46, -84, -30, -98, 0, -98); ctx.bezierCurveTo(30, -98, 46, -84, 52, -65); ctx.quadraticCurveTo(44, -61, 34, -64); ctx.quadraticCurveTo(24, -60, 12, -63); ctx.quadraticCurveTo(0, -59, -12, -63); ctx.quadraticCurveTo(-24, -60, -34, -64); ctx.quadraticCurveTo(-44, -61, -52, -65); ctx.closePath(); }, C(fast ? '#a32a3c' : '#7d2338'), -52, -98, 104, 38, { lw: 2.2, light: 'rgba(255,190,175,0.32)' });
-    for (const [dx, dy, r] of [[-33, -74, 4], [-14, -86, 5.5], [9, -78, 3.6], [22, -88, 3], [36, -73, 4.4], [-3, -92, 2.4], [-24, -68, 2.2], [20, -69, 2.4]]) { ctx.fillStyle = white ? '#fff' : '#f0c9a4'; ctx.beginPath(); ctx.ellipse(dx, dy, r, r * 0.68, dx * 0.012, 0, 7); ctx.fill(); if (!white) { ctx.fillStyle = 'rgba(120,40,40,0.3)'; ctx.beginPath(); ctx.ellipse(dx + r * 0.2, dy + r * 0.2, r * 0.6, r * 0.36, 0, 0, 7); ctx.fill(); } }
-    ctx.restore(); ctx.restore();
+    ctx.restore();
   }
   // ───────────── 보스 셋: 광맥 수호자 · 늪의 등롱지기 · 종지기 올빼미 ─────────────
   // 오른쪽을 보는 자세로 그려 뒤집는다. 공격 예고는 깜빡임 + 공격마다 다른 자세.
