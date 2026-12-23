@@ -935,6 +935,18 @@ function check(name, ok, info = '') {
   });
   check('주인공 모든 동작 그리기', heroArt.n === 192 && !heroArt.bad.length, JSON.stringify(heroArt));
 
+  // 47. 플레이하며 찾은 것: 안내 글은 주인공과 겹치면 옅어지고, 휴식 창은 앉은 주인공을 가리지 않고, 올빼미 자막은 올빼미 아래에
+  const clear = await page.evaluate(() => {
+    const g = window.__game, P = g.P, out = {}; H.setup('shaft', 4, 57); const t = g.room.texts[0], draw = n => { for (let i = 0; i < n; i++) g.render(5 + (clear.k = (clear.k || 0) + 1) / 60); }; function clear() {}
+    g.render(5); P.x = t.x * 24 + 120; P.y = t.y * 24 + 60; draw(60); out.near = t.a; P.x = t.x * 24 + 20; P.y = t.y * 24; draw(60); out.over = t.a;
+    out.bench = []; for (const [id, r] of Object.entries(window.WORLD.rooms)) for (const e of r.ents.filter(e => e.type === 'R')) { H.setup(id, e.x, e.y); g.S.owned = ['1', '3', '5']; g.frames(20); g.press('up'); g.frames(2); g.release('up'); const m = g.mode; draw(40); const L = g.benchLayout, hx = P.x + 8 + g.pose.dx - g.cam.x, hy = P.y - g.cam.y; out.bench.push([id, m, g.pose.dy < -8, hy - 14 > L.y + L.h || hx + 16 < L.x || hx - 16 > L.x + L.w]); g.mode = 'play'; }
+    H.setup('belfry', 14, 19); g.press('right'); let n = 0; while (!(g.banner && g.banner.text === '종지기 올빼미') && n++ < 400) g.frames(1); g.release('right'); draw(1); out.owl = [g.banner && g.banner.y, g.owl.y + g.owl.h - g.cam.y];
+    return out;
+  });
+  check('안내 글이 주인공을 가리지 않음', clear.near > 0.9 && clear.over < 0.15, JSON.stringify([clear.near, clear.over]));
+  check('휴식처: 의자에 앉고 창이 가리지 않음', clear.bench.length > 5 && clear.bench.every(b => b[1] === 'bench' && b[2] && b[3]), JSON.stringify(clear.bench));
+  check('올빼미 이름 자막이 올빼미 아래', clear.owl[0] - 48 > clear.owl[1], JSON.stringify(clear.owl));
+
   // 스크린샷 몇 장
   await page.evaluate(() => { H.setup('chasm', 20, 19, { dash: true }); window.__game.loadRoom('chasm', { x: 27, y: 19 }); H.run(10); window.__game.manual = false; window.__game.mode = 'play'; });
   await page.waitForTimeout(400);
