@@ -1806,9 +1806,9 @@
     return P2;
   }
   // 목도리: 끝이 갈라진 띠. 물리 점을 따라 폭이 변함
-  function drawScarf(pts, time) {
+  function drawScarf(pts, time, v = P) {
     // 바람결: 끝으로 갈수록 크게 물결침
-    const n = pts.length, wind = Math.min(1, Math.hypot(P.vx, P.vy) / 240), sc = pts.map((q, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], l = Math.hypot(b.x - a.x, b.y - a.y) || 1, w = Math.sin(time * (3 + wind * 15) - i * 1.15) * i / (n - 1) * (0.8 + wind * 3.4); return { x: q.x - (b.y - a.y) / l * w, y: q.y + (b.x - a.x) / l * w }; });
+    const n = pts.length, wind = Math.min(1, Math.hypot(v.vx, v.vy) / 240), sc = pts.map((q, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], l = Math.hypot(b.x - a.x, b.y - a.y) || 1, w = Math.sin(time * (3 + wind * 15) - i * 1.15) * i / (n - 1) * (0.8 + wind * 3.4); return { x: q.x - (b.y - a.y) / l * w, y: q.y + (b.x - a.x) / l * w }; });
     const up = [], dn = [];
     for (let i = 0; i < n; i++) { const a = sc[Math.max(0, i - 1)], b = sc[Math.min(n - 1, i + 1)], l = Math.hypot(b.x - a.x, b.y - a.y) || 1, w = 1.6 + 1.2 * Math.sin(i / (n - 1) * 2.4), nx = -(b.y - a.y) / l * w, ny = (b.x - a.x) / l * w; up.push([sc[i].x + nx, sc[i].y + ny]); dn.unshift([sc[i].x - nx, sc[i].y - ny]); }
     const m = sc[n - 2], e = sc[n - 1], notch = [m.x + (e.x - m.x) * 0.25, m.y + (e.y - m.y) * 0.25], path = poly([...up, notch, ...dn]);
@@ -1819,8 +1819,8 @@
     ctx.restore();
   }
   function drawHero(p, st, time) {
-    const Q = heroPose(p, st, time), f = p.face, heal = p.healT > 0, gold = S.nail > 0;
-    if (p.scarf) drawScarf(p.scarf, time);
+    const Q = heroPose(p, st, time), f = p.face, heal = p.healT > 0, gold = (p.nail ?? S.nail) > 0;
+    if (p.scarf) drawScarf(p.scarf, time, p);
     const tw = Math.abs(pose.turn) < 0.55 ? 0.55 * f : pose.turn;
     ctx.translate(Math.round(p.x) + 8 + pose.dx, Math.round(p.y) + p.h + pose.dy); ctx.rotate(pose.lean); ctx.scale(p.sx * tw, p.sy); lightFlip = Math.sign(tw);
     const by = pose.crouch + (st.idle ? Math.sin(time * 2.4) * 0.5 : 0) - (st.moving ? Math.abs(Math.sin(p.anim * 18)) * 1.7 : 0);
@@ -2307,8 +2307,8 @@
     drop: [0.03, -3, 3, 2, 0.12, 27, -58, 2.75, -38, -66, 1.5, 1.2], land: [0, 20, 3, 5, 0.06, 40, -9, 1.35, -41, -6, 1, 1],
     tele_spore: [-0.05, -4, -2, -3, -0.12, 33, -62, 0.05, -35, -76, 2.1, 0.8], dead: [0.06, 17, 6, 6, 0.2, 27, -24, -0.2, -19, -9, 0.7, -1],
   };
-  function drawBoss(time) {
-    const b = boss; if (!b) return;
+  function drawBoss(time, b = boss) {
+    if (!b) return;
     const st = b.state, W = b.flash > 0, C = teleC(W, blink(st, time)), hot = b.phase === 2, sleep = st === 'sleep', dead = st === 'dead', tele = st.startsWith('tele');
     const want = KING[st === 'leap' && b.vy > 60 ? 'drop' : st] || KING.idle, p = b.pose ||= want.slice(); for (let i = 0; i < want.length; i++) p[i] = lerp(p[i], want[i], rdt * (st === 'land' ? 30 : 17));
     const [lean, sq, hdx, hdy, tilt, fx, fy, sa, bx, by, orb, brow] = p, f = b.face, flick = Math.sin(time * 5) * 0.5 + 0.5;
@@ -3308,12 +3308,44 @@
     });
     ctx.textAlign = 'center';
   }
+  // ───────────── 타이틀·엔딩 무대: 게임 속 캐릭터를 그대로 크게 세움 ─────────────
+  const rnd = i => { const v = Math.sin(i * 12.9898) * 43758.5453; return v - Math.floor(v); };
+  // 주인공을 (x, y)=발밑에 k배로. act: stand 바람 맞으며 서기 | run 걷기(dist = 걸은 거리) | sit 의자에 앉기(sit 0→1). 게임 상태는 건드리지 않음
+  function stageHero(x, y, k, face, act, time, o = {}) {
+    const was = { ...pose }, wind = act === 'stand' ? 1 : act === 'run' ? 0.9 : 0.25, sit = o.sit || 0;
+    Object.assign(pose, { lean: act === 'run' ? 0.1 * face : 0, crouch: 0, capLift: 0, capA: 0, turn: face, alt: 1, idleT: act === 'stand' ? time % 24 : 0, dx: (o.sx || 0) * sit, dy: -10 * sit });
+    const v = act === 'run' ? 130 : act === 'stand' ? 95 : 0, p = { x: -8, y: -30, w: 16, h: 30, vx: v, vy: 0, face, wall: 0, onGround: true, dashT: 0, healT: 0, knockT: 0, atkT: 0, atkDir: 'side', sx: 1, sy: 1, nail: o.nail ?? S.nail, anim: (o.dist || 0) / 26 * Math.PI * 2 / 18 };
+    p.scarf = Array.from({ length: 8 }, (_, i) => ({ x: pose.dx - face * (3 + i * (1.9 + wind * 2.9)), y: -15 + pose.dy + i * (2.5 - wind * 2) + Math.sin(time * (1.6 + wind * 1.6) - i * 0.62) * i * (0.25 + wind * 0.5) }));
+    const st = { moving: act === 'run', air: false, hurt: false, idle: act !== 'run', atk: false, sit: act === 'sit' };
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+    ctx.fillStyle = `rgba(0,0,0,${0.4 * (1 - sit)})`; ctx.beginPath(); ctx.ellipse(0, 0.6, 12, 2.4, 0, 0, 7); ctx.fill();
+    try { litSprite(pose.dx, -15 + pose.dy, 74, o.blur || 16, () => drawHero(p, st, time), o.rim || 'rgba(150,255,225,0.75)'); } finally { ctx.restore(); Object.assign(pose, was); }
+  }
+  // 앞쪽 이끼 언덕: h(x) = 땅 높이. 풀잎은 바람에 흔들림
+  function stageGround(h, x0, x1, time, seed = 0) {
+    const top = () => { for (let x = x0; x <= x1; x += 12) x === x0 ? ctx.moveTo(x, h(x)) : ctx.lineTo(x, h(x)); };
+    let hi = VH; for (let x = x0; x <= x1; x += 24) hi = Math.min(hi, h(x));
+    const g = ctx.createLinearGradient(0, hi, 0, VH); g.addColorStop(0, '#1d4038'); g.addColorStop(0.35, '#0e2422'); g.addColorStop(1, '#050c0e');
+    ctx.beginPath(); top(); ctx.lineTo(x1, VH + 20); ctx.lineTo(x0, VH + 20); ctx.closePath(); ctx.fillStyle = g; ctx.fill();
+    dots('rgba(120,200,160,0.1)', Array.from({ length: 26 }, (_, i) => { const x = x0 + rnd(i + seed) * (x1 - x0); return [x, h(x) + 12 + rnd(i + 40 + seed) * 46, 3 + rnd(i + 80) * 8, 0.5]; }));
+    ctx.lineJoin = ctx.lineCap = 'round';
+    for (const [c, w, a, len] of [['#0c1d1b', 3.4, 0, 11], ['#4f8f6d', 1.7, 0, 10], ['#a8ecc4', 1, 3, 7]]) strokes(c, w, () => { for (let i = 0, x = x0 + a; x < x1; i++, x += 5 + rnd(i + a + seed) * 6) { const l = len * (0.5 + rnd(i * 3 + a + seed)), sw = Math.sin(time * 1.7 + x * 0.03) * 2.6 + (rnd(i + 9) - 0.5) * 6; ctx.moveTo(x, h(x) + 3); ctx.quadraticCurveTo(x, h(x) - l * 0.5, x + sw, h(x) - l); } });
+    strokes('#3d7a5f', 4.5, top); ctx.save(); ctx.translate(0, -1.4); strokes('rgba(178,240,204,0.55)', 1.3, top); ctx.restore();
+  }
+  // 빛나는 버섯. on = 0(꺼짐) → 1(켜짐)
+  function stageShroom(x, y, k, on, time, lean = 0) {
+    ctx.save(); ctx.translate(x, y + 2); ctx.scale(k, k); const mix = window.ART.mix, c = mix('#2d4a4a', '#54d6b2', on);
+    if (on > 0.02) { ctx.save(); ctx.translate(lean, -10); halo(30, '#7dffd8', on * (0.5 + 0.1 * Math.sin(time * 2 + x))); ctx.restore(); }
+    toadstool(0, 0, 11, 7, c, mix('#51605c', '#dffbe9', on), lean); if (on > 0.4) dots(hexA('#eafff4', on), [[lean - 2.6, -14.2, 1.2, 0.8], [lean + 1.6, -15.4, 1.4, 0.8], [lean + 4.4, -13, 0.8, 0.9]]); ctx.restore();
+  }
   function drawTitle(time) {
+    const saved0 = loadSave();
+    const sc = cv.clientWidth / VW, big = sc > 0 && sc < 0.8 ? Math.min(1.7, 0.8 / sc) : 1;
     const ka = window.ART.keyart && window.ART.keyart();
     if (ka) {
       // 천천히 다가가는 카메라
-      const z = 1.04 + 0.03 * Math.sin(time * 0.05), iw = VW * z, ih = iw * ka.height / ka.width;
-      ctx.drawImage(ka, (VW - iw) / 2 + Math.sin(time * 0.07) * 10, (VH - ih) / 2, iw, ih);
+      const z = 1.19 + 0.02 * Math.sin(time * 0.05), iw = VW * z, ih = iw * ka.height / ka.width;   // 큰 버섯이 오른쪽에 오도록 그림의 왼쪽을 보여 줌
+      ctx.drawImage(ka, -12 + Math.sin(time * 0.07) * 8, (VH - ih) * 0.45, iw, ih);
     } else window.ART.drawBackground(ctx, 'forest', { x: time * 30, y: 0 }, time, VW, VH);
     // 떨어지는 포자
     for (const s of bgSpores) {
@@ -3323,27 +3355,33 @@
     const vg = ctx.createLinearGradient(0, 0, 0, VH);
     vg.addColorStop(0, 'rgba(3,8,10,0.35)'); vg.addColorStop(0.45, 'rgba(3,8,10,0.05)'); vg.addColorStop(1, 'rgba(3,8,10,0.85)');
     ctx.fillStyle = vg; ctx.fillRect(0, 0, VW, VH);
+    // 큰 버섯의 빛을 등지고 언덕에 선 주인공
+    const TX = 300, HX = 712, up = TOUCH ? 0 : (big - 1) * 88, hill = x => 432 - up + ((x - HX) / 210) ** 2 * 46 + Math.sin(x * 0.045) * 2.5 + (x < HX ? ((HX - x) / 210) ** 4 * 16 : 0);
+    ctx.save(); ctx.translate(HX, 350 - up); halo(190, '#8dffdc', 0.3 + 0.05 * Math.sin(time * 1.3)); ctx.restore();
+    stageGround(hill, 408, 972, time);
+    for (const [x, k, l] of [[596, 1.5, -2], [618, 1.05, 1], [822, 1.25, 1], [846, 2, 3], [880, 1.3, -1]]) stageShroom(x, hill(x), k, 0.85 + 0.15 * Math.sin(time * 1.1 + x), time, l);
+    stageHero(HX, hill(HX), 3.5, -1, 'stand', time, { nail: saved0 ? saved0.nail || 0 : 0, blur: 20 });
+    for (let i = 0; i < 12; i++) { const k = (time * (0.05 + rnd(i) * 0.05) + rnd(i + 20)) % 1, a = Math.sin(k * Math.PI); dots(hexA('#ffe2a0', 0.9 * a), [[HX + (rnd(i + 5) - 0.5) * 330 + Math.sin(time * 0.8 + i) * 14, 440 - up - k * 230, 1.2 + rnd(i + 60) * 1.8]]); }
     ctx.textAlign = 'center';
     ctx.shadowColor = 'rgba(255,210,120,0.55)'; ctx.shadowBlur = 30 * RS;
-    ctx.fillStyle = '#f6eed6'; ctx.font = `96px ${DISPLAY}`; ctx.fillText('포자의 숲', VW / 2, 176);
-    ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 12 * RS; ctx.fillText('포자의 숲', VW / 2, 176);
+    ctx.fillStyle = '#f6eed6'; ctx.font = `96px ${DISPLAY}`; ctx.fillText('포자의 숲', TX, 176);
+    ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 12 * RS; ctx.fillText('포자의 숲', TX, 176);
     ctx.shadowBlur = 0;
-    flourish(VW / 2, 202, 150, UI.bone);
+    flourish(TX, 202, 150, UI.bone);
     ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 8 * RS;
-    ctx.font = `italic 18px ${FONT}`; ctx.fillStyle = 'rgba(246,238,214,0.92)'; ctx.fillText('Sporewood', VW / 2, 232);
+    ctx.font = `italic 18px ${FONT}`; ctx.fillStyle = 'rgba(246,238,214,0.92)'; ctx.fillText('Sporewood', TX, 232);
     ctx.shadowBlur = 0;
-    const saved = loadSave();
+    const saved = saved0;
     const opts = saved ? ['이어하기', '새 게임'] : ['새 게임'];
     opts.forEach((o, i) => {
       const y = 330 + i * 46, sel = i === titleIdx;
       ctx.font = `28px ${DISPLAY}`; ctx.fillStyle = sel ? '#fff' : 'rgba(236,228,204,0.5)';
-      ctx.fillText(o, VW / 2, y);
-      zone(VW / 2 - 120, y - 32, 240, 44, () => titleStart(i), () => { if (titleIdx !== i) { titleIdx = i; snd('tick'); } });
-      if (sel) { const hw = ctx.measureText(o).width / 2 + 22; knot(VW / 2 - hw, y - 9, 4 + Math.sin(time * 5) * 0.7, UI.gold, true); knot(VW / 2 + hw, y - 9, 4 + Math.sin(time * 5) * 0.7, UI.gold, true); }
+      ctx.fillText(o, TX, y);
+      zone(TX - 120, y - 32, 240, 44, () => titleStart(i), () => { if (titleIdx !== i) { titleIdx = i; snd('tick'); } });
+      if (sel) { const hw = ctx.measureText(o).width / 2 + 22; knot(TX - hw, y - 9, 4 + Math.sin(time * 5) * 0.7, UI.gold, true); knot(TX + hw, y - 9, 4 + Math.sin(time * 5) * 0.7, UI.gold, true); }
     });
     // 세로로 긴 창에서는 캔버스가 작아지므로 안내 글씨를 키우고 두 줄로 나눔
-    const sc = cv.clientWidth / VW, big = sc > 0 && sc < 0.8 ? Math.min(1.7, 0.8 / sc) : 1;
-    ctx.save(); ctx.translate(VW / 2, 330 + opts.length * 46 - 6); ctx.scale(Math.min(big, 1.4), Math.min(big, 1.4));
+    ctx.save(); ctx.translate(TX, 330 + opts.length * 46 - 6); ctx.scale(Math.min(big, 1.4), Math.min(big, 1.4));
     if (TOUCH) { ctx.font = `14px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(236,228,204,0.8)'; ctx.fillText('눌러서 시작', 0, 0); }
     else hints(opts.length > 1 ? [['↑↓', '고르기'], ['Enter', '또는 클릭해서 시작']] : [['Enter', '또는 클릭해서 시작']], 0, 0, big > 1 ? 'rgba(236,228,204,0.8)' : 'rgba(236,228,204,0.6)');
     ctx.restore();
@@ -3354,7 +3392,7 @@
     else if (big > 1) {
       ctx.translate(VW / 2, 0); ctx.scale(big, big);
       hints(H1, 0, (VH - 66 * big) / big); hints(H2, 0, (VH - 30 * big) / big);
-    } else { hints([...H1, ...H2.slice(0, 2)], VW / 2, 474); hints([H2[2]], VW / 2, 512, 'rgba(236,228,204,0.6)'); }
+    } else { hints(H1, TX, 474); hints(H2, TX, 512, 'rgba(236,228,204,0.6)'); }
     ctx.restore();
   }
   // ───────────── 엔딩: 빛이 번짐 → 에필로그 4줄 → 결과 카드 ─────────────
@@ -3408,7 +3446,22 @@
     for (const w of str.split(' ')) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { out.push(cur); cur = w; } else cur = t; }
     if (cur) out.push(cur); return out;
   }
-  function drawEnding() {
+  // 에필로그 장면: 문장마다 하나씩 ① 군주가 잠듦 ② 버섯이 차례로 켜짐 ③ 나그네가 걸어와 의자에 앉음 ④ 남은 빛(다 모았으면 모두 켜짐)
+  function endScene(e, time) {
+    const E = endInfo, clamp = v => Math.max(0, Math.min(1, v)), L = i => e - i * END_LINE, gy = x => 436 + Math.sin(x * 0.011 + 0.6) * 7 + Math.sin(x * 0.05) * 1.6, KX = 236, BX = 700, K = 2;
+    stageGround(gy, -12, 972, time, 7);
+    // 군주: 지팡이에 기대 잠듦. 붉은 포자가 가라앉으며 옅어짐
+    ctx.save(); ctx.translate(KX, gy(KX) + 3); ctx.scale(1.65, 1.65); litSprite(0, -50, 118, 14, () => drawBoss(time, { x: -24, y: -64, w: 48, h: 64, vx: 0, vy: 0, t: 0, flash: 0, phase: 1, face: 1, state: 'sleep', pose: KING.sleep.slice() }), 'rgba(255,190,150,0.5)'); ctx.restore();
+    const red = 1 - clamp((e - 1.5) / 5); if (red > 0) for (let i = 0; i < 40; i++) { const k = (rnd(i) + e * (0.06 + rnd(i + 50) * 0.06)) % 1; dots(hexA('#ff7a68', 0.75 * red * Math.sin(k * Math.PI)), [[rnd(i + 9) * 520 - 10 + Math.sin(e + i) * 10, 200 + k * 236, 1.4 + rnd(i + 30) * 1.8]]); }
+    // 버섯: 왼쪽부터 켜짐. 다 모으지 못했으면 마지막 하나는 꺼진 채
+    const M = [[64, 1.7, -2], [96, 1.1, 1], [372, 1.4, 1], [404, 2.1, -2], [452, 1.2, 2], [560, 1.6, -1], [588, 1, 1], [842, 1.9, 2], [876, 1.2, -1], [918, 1.7, 1]];
+    M.forEach(([x, k, l], i) => stageShroom(x, gy(x), k, i === M.length - 1 ? (E.full ? clamp((L(3) - 0.6) / 0.8) : 0) : clamp((L(1) - 0.2 - i * 0.28) / 0.6), time, l));
+    // 휴식처와 나그네
+    const y = gy(BX), w = 44, q = clamp((L(2) - 0.1) / 2), hx = 1010 - (1010 - BX) * q, sit = clamp((L(2) - 2.1) / 0.35);
+    ctx.save(); ctx.translate(BX, y + 1); ctx.scale(K, K); drawRest({ x: -w / 2, y: -14, w }, time); ctx.restore();
+    if (L(2) > 0) stageHero(hx, y + 1, K, -1, q < 1 ? 'run' : sit > 0 ? 'sit' : 'stand', time, { dist: (1010 - hx) / K, sit: sit * sit * (3 - 2 * sit), sx: 13 - w / 2, blur: 12, rim: 'rgba(255,240,205,0.6)' });
+  }
+  function drawEnding(time) {
     const t = endT, E = endInfo; if (!E) return;
     const clamp = v => Math.max(0, Math.min(1, v));
     // 1) 빛이 번짐: 아레나 위로 따뜻한 빛과 포자가 차오름
@@ -3426,7 +3479,9 @@
       ctx.fillStyle = '#04090b'; ctx.fillRect(0, 0, VW, VH);
       if (ka) { const z = 1.08 + Math.min(e, 30) * 0.006, iw = VW * z, ih = iw * ka.height / ka.width; ctx.drawImage(ka, (VW - iw) / 2, (VH - ih) / 2 - Math.min(e, 30) * 1.2, iw, ih); }
       const res = t - END_EPI;
-      ctx.fillStyle = `rgba(3,8,10,${res > 0 ? 0.55 + 0.25 * clamp(res / 0.8) : 0.55})`; ctx.fillRect(0, 0, VW, VH);
+      ctx.fillStyle = 'rgba(3,8,10,0.42)'; ctx.fillRect(0, 0, VW, VH);
+      endScene(e, time);
+      if (res > 0) { ctx.fillStyle = `rgba(3,8,10,${0.72 * clamp(res / 0.8)})`; ctx.fillRect(0, 0, VW, VH); }
       const vg = ctx.createRadialGradient(VW / 2, VH / 2, VH * 0.3, VW / 2, VH / 2, VW * 0.65); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.7)');
       ctx.fillStyle = vg; ctx.fillRect(0, 0, VW, VH);
       endSpores(t, 34, 0.9);
@@ -3439,8 +3494,8 @@
         ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center';
         ctx.font = `28px ${DISPLAY}`; ctx.fillStyle = li === 3 && E.full ? UI.gold : UI.bone;
         ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 14 * RS;
-        const ls = wrapText(E.lines[li], 720);
-        ls.forEach((s, j) => ctx.fillText(s, VW / 2, VH / 2 + 6 + (j - (ls.length - 1) / 2) * 42 + (1 - clamp(le / 0.9)) * 8));
+        let ls = wrapText(E.lines[li], 720); if (ls.length === 2) ls = wrapText(E.lines[li], ctx.measureText(E.lines[li]).width / 2 + 50);   // 두 줄이면 길이를 비슷하게
+        ls.forEach((s, j) => ctx.fillText(s, VW / 2, 176 + (j - (ls.length - 1) / 2) * 42 + (1 - clamp(le / 0.9)) * 8));
         ctx.restore();
         // 진행 점 4개
         for (let j = 0; j < 4; j++) knot(VW / 2 + (j - 1.5) * 18, VH - 70, j === li ? 3.5 : 2.5, j <= li ? UI.gold : 'rgba(236,228,204,0.35)', j === li);
@@ -3505,13 +3560,14 @@
     if (dashBtn) dashBtn.style.visibility = mode === 'title' || !S || !S.dash ? 'hidden' : '';
     if (mode === 'title' || !room) drawTitle(time);
     else {
-      drawWorld(time);
+      const covered = mode === 'ending' && endT >= END_BLOOM + 1.3;   // 에필로그가 화면을 다 덮은 뒤에는 방을 그리지 않음
+      if (!covered) drawWorld(time);
       if (P.dead && mode === 'play') drawDeath();
-      drawHUD();
+      if (!covered) drawHUD();
       if (mode === 'map') drawMap();
       else if (mode === 'bench') drawBench();
       else if (mode === 'pause') drawPause();
-      else if (mode === 'ending') drawEnding();
+      else if (mode === 'ending') drawEnding(time);
     }
     if (transition) {
       const a = transition.phase === 'out' ? transition.t / 0.16 : 1 - transition.t / 0.2;

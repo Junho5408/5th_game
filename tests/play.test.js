@@ -947,6 +947,19 @@ function check(name, ok, info = '') {
   check('휴식처: 의자에 앉고 창이 가리지 않음', clear.bench.length > 5 && clear.bench.every(b => b[1] === 'bench' && b[2] && b[3]), JSON.stringify(clear.bench));
   check('올빼미 이름 자막이 올빼미 아래', clear.owl[0] - 48 > clear.owl[1], JSON.stringify(clear.owl));
 
+  // 48. 타이틀·엔딩 무대: 캐릭터를 그려도 게임 상태(자세·위치)가 그대로이고, 모든 장면이 오류 없이 그려짐
+  const stage = await page.evaluate(() => {
+    const g = window.__game, bad = [], snap = () => JSON.stringify([g.pose, g.P.x, g.P.y, g.P.vx, g.S.nail]); let n = 0;
+    // 엔딩 처음 4.3초는 게임 방 위에 빛을 덮으므로 자세가 움직이는 게 정상 → 상태 비교는 방을 그리지 않게 된 뒤부터
+    for (const got of [false, true]) {
+      H.setup('throne', 20, 19, { bossDead: true, wardenDead: true, owlDead: got, fenDead: got }); g.startEnding(); if (got) g.endInfo.full = true;
+      for (let i = 0; i < 44; i++) { g.frames(30); const room = g.endT < 4.4, a = snap(); try { g.render(40 + n * 0.5); n++; } catch (e) { bad.push('엔딩 ' + g.endT.toFixed(1) + ' ' + e.message); } if (!room && snap() !== a) bad.push('엔딩이 상태를 바꿈 ' + g.endT.toFixed(1)); }
+    }
+    const was = g.mode; g.mode = 'title'; for (let i = 0; i < 6; i++) { const a = snap(); try { g.render(90 + i * 3.1); n++; } catch (e) { bad.push('타이틀 ' + e.message); } if (snap() !== a) bad.push('타이틀이 상태를 바꿈'); } g.mode = was;
+    return { n, bad: [...new Set(bad)] };
+  });
+  check('타이틀·엔딩 무대 그리기', stage.n === 94 && !stage.bad.length, JSON.stringify(stage));
+
   // 스크린샷 몇 장
   await page.evaluate(() => { H.setup('chasm', 20, 19, { dash: true }); window.__game.loadRoom('chasm', { x: 27, y: 19 }); H.run(10); window.__game.manual = false; window.__game.mode = 'play'; });
   await page.waitForTimeout(400);
