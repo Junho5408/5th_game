@@ -397,7 +397,7 @@
       return [buf.getChannelData(0), buf.getChannelData(1)];
     },
     SFX_NAMES: null,
-    get current() { return cur ? cur.id : wanted; },
+    get current() { return cur ? cur.id : AC ? null : wanted; },
     get ready() { return !!AC; },
   };
   window.AUDIO.SFX_NAMES = Object.keys(SFX);

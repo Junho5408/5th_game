@@ -480,7 +480,7 @@ function check(name, ok, info = '') {
   check('음악: 지역마다 다른 곡', au.ready && au.start === 'forest' && au.mine3 === 'crystal' && au.shaft === 'stone' && au.tracks >= 12, JSON.stringify(au));
   const auBoss = await page.evaluate(() => {
     const g = window.__game; H.setup('throne', 6, 19, { noEnemies: false }); g.S.bossDead = false; g.loadRoom('throne', { x: 6, y: 19 });
-    const before = g.AU.current; H.hold('right'); H.run(60); H.reset();
+    const before = g.AU.current; H.hold('right'); H.run(60); H.reset(); H.run(150);
     return { before, after: g.AU.current };
   });
   const prev = await page.evaluate(() => {
@@ -534,7 +534,7 @@ function check(name, ok, info = '') {
     const g = window.__game;
     H.setup('belfry', 8, 19, { dash: true, claw: true, djump: true, noEnemies: false });
     g.S.owlDead = false; g.loadRoom('belfry', { x: 8, y: 19 }); g.clearEnemies();
-    H.hold('right'); H.run(60); H.reset();
+    H.hold('right'); H.run(60); H.reset(); H.run(130);   // 등장 연출이 포효에 이를 때까지
     const gate = g.grid[20][4], music = g.AU.current;
     const seen = new Set(); let phase2 = false, got5 = false, i = 0;
     for (; i < 14000; i++) {
@@ -790,7 +790,7 @@ function check(name, ok, info = '') {
     const g = window.__game;
     H.setup('fen4', 45, 16, { dash: true, claw: true, djump: true });
     g.S.fenDead = false; g.loadRoom('fen4', { x: 45, y: 16 }); g.clearEnemies();
-    H.hold('left'); H.run(80); H.reset();
+    H.hold('left'); H.run(80); H.reset(); H.run(130);
     const gate = g.grid[15][47], music = g.AU.current;
     const seen = new Set(); let phase2 = false, got8 = false, i = 0;
     for (; i < 16000; i++) {
@@ -998,6 +998,22 @@ function check(name, ok, info = '') {
   const fallAll = ['boss', 'warden', 'owl', 'keeper'].map(k => rest50[k]);
   check('보스가 잠드는 순간: 안전·착지·보상', fallAll.every(r => r.saved && r.alive && r.floor && r.item && r.frames > 150 && r.frames < 330) && rest50.boss.mode === 'ending' && rest50.warden.mode === 'play', JSON.stringify(rest50));
   check('최종 보스를 이기면 엔딩을 놓치지 않음', rest50.left[0] === 'ending' && rest50.left[1] === false && rest50.died === 'ending' && rest50.once === 'play', JSON.stringify([rest50.left, rest50.died, rest50.once]));
+
+  // 51. 보스의 등장: 문이 닫히고, 조용하다가 포효와 함께 음악, 그동안 서로 다치지 않고, 두 번째부터는 짧고, 주인공이 화면 안에 있음
+  const come51 = await page.evaluate(() => {
+    const g = window.__game, out = [], J = { boss: ['throne', 'bossDead', 7.3, 19], warden: ['mine4', 'wardenDead', 7.3, 19], owl: ['belfry', 'owlDead', 11.3, 19], keeper: ['fen4', 'fenDead', 37.5, 16] };
+    for (const k in J) for (const again of [false, true]) {
+      const [room, flag, x, y] = J[k]; H.setup(room, 20, 5); if (!again) g.S.met = {}; else g.S.met = { [k]: true };
+      g.S[flag] = false; g.loadRoom(room, { x, y }); g.cancelTransition(); g.P.x = x * 24; g.P.hp = 5; g.P.inv = 0;
+      const o = g[k], h0 = o.hp, asleep = o.state === 'sleep', music = []; let n = 0; g.frames(1);
+      const r = { k, again, asleep, gate: (g.room.gate || [[0, 18]]).every(([a, b]) => g.grid[b][a] === 'G'), woke: o.state === 'wake' };
+      while (o.state === 'wake' && n++ < 400) { if (k !== 'keeper') { g.P.x = o.x + o.w / 2 - 8; if (k === 'owl') g.P.y = o.y; } g.P.vy = 0; if (n % 20 === 0) g.press('attack'); if (n % 20 === 5) g.release('attack'); g.frames(1); if (n % 6 === 0) g.render(5 + n / 60); if (music[music.length - 1] !== g.AU.current) music.push(g.AU.current); }
+      g.release('attack'); r.sec = n / 60; r.safe = g.P.hp === 5 && o.hp === h0; for (let i = 0; i < 12; i++) g.frames(1); r.grace = g.P.hp === 5; r.music = music[music.length - 1] === k; r.next = o.state; r.met = !!g.S.met[k]; out.push(r);
+    }
+    return out;
+  });
+  check('보스의 등장: 문·무적·음악·이어서 싸움', come51.length === 8 && come51.every(r => r.asleep && r.woke && r.gate && r.safe && r.grace && r.music && r.met && r.next !== 'wake'), JSON.stringify(come51));
+  check('보스의 등장은 처음만 길고 다시 도전할 땐 짧음', come51.every(r => r.again ? r.sec > 0.9 && r.sec < 1.3 : r.sec > 2.6 && r.sec < 3.5), JSON.stringify(come51.map(r => [r.k, r.again, r.sec])));
 
   // 스크린샷 몇 장
   await page.evaluate(() => { H.setup('chasm', 20, 19, { dash: true }); window.__game.loadRoom('chasm', { x: 27, y: 19 }); H.run(10); window.__game.manual = false; window.__game.mode = 'play'; });

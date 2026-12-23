@@ -168,7 +168,7 @@
       dash: false, claw: false, maxHp: 5, owned: [], equipped: [], shards: 0, nail: 0,
       djump: false, wardenDead: false, owlDead: false, fenDead: false,
       bench: { room: 'start', x: 6, y: 19 }, visited: {}, got: {}, bossDead: false,
-      lost: null, deaths: 0, time: 0, endPending: false,
+      lost: null, deaths: 0, time: 0, endPending: false, met: {},
     };
   }
   let S = newSave();
@@ -667,7 +667,7 @@
       if (e.hp <= 0) killEnemy(e);
       if (hitsDown) pogod = true; else if (P.atkDir === 'side') recoil = true;
     }
-    for (const b of [boss, warden, owl, keeper]) if (b && b.rage > 0 && !P.swingHits.has(b) && overlap(box, b === boss ? bossHurt(b) : b)) { P.swingHits.add(b); SND.clink(); slashSpark(cx(b), cy(P)); if (hitsDown) pogod = true; }
+    for (const b of [boss, warden, owl, keeper]) if (b && (b.rage > 0 || b.state === 'wake') && !P.swingHits.has(b) && overlap(box, b === boss ? bossHurt(b) : b)) { P.swingHits.add(b); SND.clink(); slashSpark(cx(b), cy(P)); if (hitsDown) pogod = true; }
     if (boss && boss.state !== 'dead' && boss.state !== 'sleep' && !P.swingHits.has(boss) && overlap(box, bossHurt(boss))) {
       P.swingHits.add(boss);
       boss.hp -= dmg; boss.flash = 0.1; addGauge(GAUGE_HIT); freeze = Math.max(freeze, TUNE.hitstop); shake = Math.max(shake, 3); SND.hit();
@@ -983,9 +983,9 @@
     w.t -= dt;
     switch (w.state) {
       case 'sleep':
-        if (P.x > 7 * T) { w.state = 'wake'; w.t = 1; setGate(true); shake = 8; snd('gate'); snd('roar', cx(w)); AU.music('warden'); showBanner('광맥 수호자', '갑옷을 두른 굴착 벌레', 2.2); }
+        if (P.x > 7 * T) awaken(w, 'warden');
         break;
-      case 'wake': if (w.t <= 0) { w.state = 'idle'; w.t = 0.4; } break;
+      case 'wake': if (comeStep(w, dt)) { w.state = 'idle'; w.t = 0.4; } break;
       case 'idle':
         w.face = toP; w.vx = 0;
         if (w.t <= 0) {
@@ -1029,7 +1029,7 @@
     if (w.state !== 'under') {
       w.vy = Math.min(1100, w.vy + GRAV * dt);
       if (moveY(w, w.vy * dt, false) === 'down') w.vy = 0;
-      if (w.state !== 'sleep' && P.hazardT <= 0 && overlap(P, { x: w.x + 4, y: w.y + 6, w: w.w - 8, h: w.h - 6 })) hurt(1, cx(w));
+      if (w.state !== 'sleep' && w.state !== 'wake' && P.hazardT <= 0 && overlap(P, { x: w.x + 4, y: w.y + 6, w: w.w - 8, h: w.h - 6 })) hurt(1, cx(w));
     }
   }
 
@@ -1062,15 +1062,11 @@
     if (o.state !== 'swoop' && o.state !== 'plunge') o.face = Math.sign(px - cx(o)) || o.face;
     switch (o.state) {
       case 'sleep':
-        if (P.x > 11 * T) {
-          o.state = 'wake'; o.t = 1.3; setGate(true); shake = 8; snd('gate'); snd('roar', cx(o)); AU.music('owl');
-          if (bell) bell.swing = 0.6;
-          showBanner('종지기 올빼미', '깨진 종을 지키는 탑의 파수꾼', 2.2, 316);
-        }
+        if (P.x > 11 * T) awaken(o, 'owl');
         break;
       case 'wake':
-        owlFly(o, BELL_X, 5.5 * T, 2, dt);
-        if (o.t <= 0) { o.state = 'hover'; o.t = 0.6; }
+        if (comeQ(o) >= o.come.at) owlFly(o, BELL_X, 5.5 * T, 3, dt);   // 포효와 함께 날아오름
+        if (comeStep(o, dt)) { o.state = 'hover'; o.t = 0.6; }
         break;
       case 'hover': {
         const hx = Math.max(minX, Math.min(maxX, px + o.side * 150));
@@ -1197,18 +1193,14 @@
     const inPool = () => { const x = cx(k); return x > 14 * T && x < 34 * T; };
     if (!['lunge', 'return', 'tongue'].includes(k.state)) k.face = Math.sign(px - cx(k)) || k.face;
     // 꼬리표: 잠김 정도 (0: 반쯤 나옴, 1: 완전히 잠김)
-    const sinkTo = ['sleep', 'under', 'tele_lunge'].includes(k.state) ? 1 : 0;
-    if (!['lunge', 'return'].includes(k.state)) { k.sink += (sinkTo - k.sink) * Math.min(1, dt * 4); k.y = surf - 50 + k.sink * (k.state === 'sleep' ? 54 : 66); }
+    const rising = k.state === 'wake' && k.come && comeQ(k) >= k.come.at, sinkTo = ['sleep', 'under', 'tele_lunge'].includes(k.state) ? 1 : k.state === 'wake' && !rising ? 0.86 : 0;
+    if (!['lunge', 'return'].includes(k.state)) { k.sink += (sinkTo - k.sink) * Math.min(1, dt * (rising ? 9 : 4)); k.y = surf - 50 + k.sink * (['sleep', 'wake'].includes(k.state) ? 54 : 66); }
     switch (k.state) {
       case 'sleep':
-        if (P.x < 38 * T) {
-          k.state = 'wake'; k.t = 1.4; setGate(true); shake = 8; snd('gate'); snd('croak', cx(k)); AU.music('keeper');
-          splash(cx(k), surf, 30);
-          showBanner('늪의 등롱지기', '깊은 물에서 등불을 흔드는 늙은 두꺼비', 2.2);
-        }
+        if (P.x < 38 * T) awaken(k, 'keeper');
         break;
       case 'wake':
-        if (k.t <= 0) { k.state = 'idle'; k.t = 0.6; }
+        if (comeStep(k, dt)) { k.state = 'idle'; k.t = 0.6; }
         break;
       case 'idle': {
         // 웅덩이 안에서 플레이어 쪽으로 천천히 헤엄
@@ -1310,7 +1302,7 @@
     keeper: { col: '#ff8a5a', name: '늪의 등롱지기', line: '등불이 붉게 물들고, 고요하던 늪이 끓어오른다', roar: ['roar', 'croak'], next: 'recover' },
   };
   const isHot = b => b.phase === 2 && !(b.rage > RAGE_T - RAGE_POP);
-  const ragePose = (b, gather, pop) => !(b.rage > 0) ? b.state : b.rage > RAGE_T - RAGE_POP ? gather : pop;
+  const ragePose = (b, gather, pop) => b.state === 'wake' && b.come ? (comeQ(b) < b.come.at * 0.5 ? 'sleep' : comeQ(b) < b.come.at ? gather : pop) : !(b.rage > 0) ? b.state : b.rage > RAGE_T - RAGE_POP ? gather : pop;
   const raging = () => [boss, warden, owl, keeper].find(b => b && b.rage > 0) || null;
   function enrage(b, kind) {
     const R = RAGE[kind];
@@ -1340,6 +1332,8 @@
   function rageZoom() {
     const ez = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }, d = dying();
     if (d) { const D = DIE[d.dieKind], q = dieQ(d); return { z: 1 + Math.min(1, TUNE.shake) * 0.17 * ez(q / 0.5) * ez(1 - (q - D.pop) / 0.8), x: Math.max(0, Math.min(VW, cx(d) - cam.x)), y: Math.max(0, Math.min(VH, cy(d) - cam.y)) }; }
+    const c = coming(), at = v => ({ x: Math.max(0, Math.min(VW, cx(v) - cam.x)), y: Math.max(0, Math.min(VH, cy(v) - cam.y)) });
+    if (c) { if (!c.come.full) return null; const q = comeQ(c), e = q - c.come.at; return { z: 1 + Math.min(1, TUNE.shake) * (0.12 * ez(q / c.come.at) + 0.07 * ez(e / 0.1)) * ez(1 - (e - 0.45) / 0.8), x: at(c).x, y: Math.max(375, at(c).y) }; }   // 중심을 낮게 잡아 바닥의 주인공이 화면 밖으로 밀리지 않게
     const b = raging(); if (!b) return null;
     const q = RAGE_T - b.rage;
     return { z: 1 + 0.13 * Math.min(1, TUNE.shake) * ez(q / RAGE_POP) * ez(b.rage / 0.5), x: Math.max(0, Math.min(VW, cx(b) - cam.x)), y: Math.max(0, Math.min(VH, cy(b) - cam.y)) };
@@ -1366,6 +1360,64 @@
     // 분노한 동안 계속: 바닥에서 오르는 불티 + 가장자리 빛
     const on = cl((q - RAGE_POP) / 0.8), eg = ctx.createRadialGradient(VW / 2, VH / 2, VH * 0.52, VW / 2, VH / 2, VW * 0.62); eg.addColorStop(0, hexA(R.col, 0)); eg.addColorStop(1, hexA(R.col, on * (0.13 + 0.05 * Math.sin(time * 3.2)))); ctx.fillStyle = eg; ctx.fillRect(0, 0, VW, VH);
     for (let i = 0; i < 18; i++) { const u = (time * (0.09 + rnd(i) * 0.1) + rnd(i + 11)) % 1; dots(hexA(R.col, on * 0.75 * Math.sin(u * Math.PI)), [[rnd(i + 21 + Math.floor(time * (0.09 + rnd(i) * 0.1) + rnd(i + 11))) * VW + Math.sin(time * 1.6 + i) * 12, VH - 40 - u * 380, 1 + rnd(i + 4) * 1.5]]); }
+  }
+
+  // ───────────── 보스의 등장 ─────────────
+  // 문이 닫히고 조용해짐 → stir마다 뒤척임 → at에서 포효하며 음악·이름. 처음 만날 때만 길게(S.met), 다시 도전할 때는 1.1초로 짧게
+  const COME = {
+    warden: { at: 1.5, stir: [0.4, 0.8, 1.15], col: '#c9a5ff', sfx: 'rock', roar: ['roar'], name: '광맥 수호자', line: '갑옷을 두른 굴착 벌레' },
+    owl: { at: 1.6, stir: [0.4, 0.85, 1.25], col: '#ffcf7a', sfx: 'feather', roar: ['roar', 'toll'], name: '종지기 올빼미', line: '깨진 종을 지키는 탑의 파수꾼', y: 350 },
+    keeper: { at: 1.7, stir: [0.45, 0.9, 1.3], col: '#ffe08a', sfx: 'splash', roar: ['roar', 'croak'], name: '늪의 등롱지기', line: '깊은 물에서 등불을 흔드는 늙은 두꺼비' },
+    boss: { at: 1.9, stir: [0.5, 1, 1.5], col: '#ff8a6a', sfx: 'crunch', roar: ['roar'], name: '균사 군주', line: '숲의 오래된 주인' },
+  };
+  const comeQ = b => b.come ? b.come.end - b.t : 9;   // 깨어나기 시작한 뒤 흐른 시간
+  const coming = () => [boss, warden, owl, keeper].find(b => b && b.state === 'wake' && b.come) || null;
+  function awaken(b, kind) {
+    const C = COME[kind], full = !(S.met ||= {})[kind], at = full ? C.at : 0.3;
+    b.state = 'wake'; b.come = { kind, full, at, end: full ? at + 1.35 : 1.1 }; b.t = b.come.end; S.met[kind] = true;
+    setGate(true); shake = 9; snd('gate'); AU.music(null);
+    for (const [x, y] of room.gate || [[0, 17], [0, 18], [0, 19]]) burst(x * T + 12, y * T + 12, 7, '#a89f92', 150, 0.6, 3, 300);
+  }
+  function comeStep(b, dt) {   // 끝나면 true
+    if (!b.come) return b.t <= 0;
+    const M = b.come, C = COME[M.kind], q = comeQ(b), hit = at => q - dt < at && q >= at, x = cx(b), y = cy(b);
+    b.face = Math.sign(cx(P) - x) || b.face;
+    if (M.full) C.stir.forEach((at, i) => {
+      if (!hit(at)) return;
+      shake = Math.max(shake, 2.5 + i * 1.5); snd(C.sfx, x);
+      if (b === keeper) splash(x + (i - 1) * 22, KEEP_SURF(), 8 + i * 4);
+      else if (b === owl) { if (bell) bell.swing = 0.35 + i * 0.2; snd('toll', x); for (let j = 0; j < 5 + i * 3; j++) parts.push({ x: x + (Math.random() - 0.5) * 40, y, vx: (Math.random() - 0.5) * 70, vy: -20, life: 1.8, max: 1.8, color: '#e8dcc0', size: 4, g: 60 }); }
+      else { burst(x, b.y + b.h - 6, 8 + i * 4, C.col, 150, 0.7, 3); for (let j = 0; j < 7 + i * 4; j++) parts.push({ x: x + (Math.random() - 0.5) * 420, y: cam.y + 20 + Math.random() * 40, vx: 0, vy: 40 + Math.random() * 80, life: 1.3, max: 1.3, color: j % 3 ? '#8d8178' : '#c7b7a4', size: 2.5 + Math.random() * 2.5, g: 520 }); }   // 천장에서 떨어지는 부스러기
+    });
+    if (hit(M.at)) {
+      shake = M.full ? 14 : 9; for (const n of C.roar) snd(n, x); if (M.full) snd('boom', x); AU.music(M.kind);
+      burst(x, y, 40, C.col, 400, 0.9, 4); if (b === owl && bell) bell.swing = 1; if (b === keeper) splash(x, KEEP_SURF(), 40);
+      showBanner(C.name, C.line, M.full ? 2 : 1.6, C.y || 0); if (M.full) banner.card = C.col;
+    }
+    if (M.full && q > M.at && q < M.at + 0.7) shake = Math.max(shake, 4);
+    if (b.t > 0) return false;
+    if (overlap(P, { x: b.x - 20, y: b.y - 20, w: b.w + 40, h: b.h + 40 })) P.inv = Math.max(P.inv, 0.7);
+    return true;
+  }
+  const comeBars = () => { const b = coming(); if (!b || !b.come.full) return 0; const u = Math.max(0, Math.min(1, comeQ(b) / 0.35, b.t / 0.35)); return u * u * (3 - 2 * u); };   // 위아래 검은 띠
+  function drawCome(time) {
+    const b = coming(); if (!b) return;
+    const M = b.come, C = COME[M.kind], q = comeQ(b), e = q - M.at, cl = v => Math.max(0, Math.min(1, v)), L = b === keeper && e < 0 ? keeperLure(b, time) : null, bx = (L ? L.x : cx(b)) - cam.x, by = (L ? L.y : cy(b) - (b === boss ? 16 : 0)) - cam.y;
+    if (M.full) {   // 어둠 속에 보스만 남음 → 포효에 걷힘
+      const d = (b === keeper ? 0.74 : 0.66) * cl(q / 0.4) * cl(1 - e / 0.3), g = ctx.createRadialGradient(bx, by, 46, bx, by, 330); g.addColorStop(0, 'rgba(4,4,10,0)'); g.addColorStop(1, `rgba(4,4,10,${d})`); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      // 심장 박동처럼 번지는 고리: 올빼미는 종에서 울려 나옴
+      if (e < 0.2) C.stir.forEach((at, i) => { const u = cl((q - at) / 0.75); if (u <= 0 || u >= 1) return; const ox = b === owl ? BELL_X - cam.x : bx, r = 24 + (90 + i * 40) * (1 - (1 - u) ** 2); strokes(hexA(C.col, 0.5 * (1 - u)), 5 * (1 - u) + 1, () => { ctx.moveTo(ox + r, by); ctx.arc(ox, by, r, 0, 7); }); });
+      if (e < 0) { ctx.save(); ctx.translate(bx, by); halo(60 + 40 * cl(q / M.at), C.col, 0.12 + 0.4 * cl(q / M.at) ** 3); ctx.restore(); }
+      ctx.restore();
+    }
+    if (e < 0) return;
+    // 포효: 가장자리에서 보스를 향해 꽂히는 집중선 + 울림 고리
+    const out = cl(e / 0.06) * cl(1 - (e - 0.35) / 0.5) * (M.full ? 1 : 0.5);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 44; i++) { const f = Math.floor(time * 22), a = i / 44 * Math.PI * 2 + rnd(i + f % 7) * 0.12, r0 = 250 + rnd(i * 3 + f % 5) * 170, w = 0.006 + rnd(i + 9) * 0.012; ctx.fillStyle = hexA(i % 3 ? C.col : '#fff6e0', out * (0.1 + 0.2 * rnd(i + f % 11))); poly([[bx + Math.cos(a) * r0, by + Math.sin(a) * r0], [bx + Math.cos(a - w) * 1100, by + Math.sin(a - w) * 1100], [bx + Math.cos(a + w) * 1100, by + Math.sin(a + w) * 1100]])(); ctx.fill(); }
+    for (const d of [0, 0.16, 0.32]) { const u = cl((e - d) / 0.7); if (u <= 0 || u >= 1) continue; const r = 30 + 430 * (1 - (1 - u) ** 2); strokes(hexA(C.col, (M.full ? 0.5 : 0.28) * (1 - u)), 10 * (1 - u) + 1.5, () => { ctx.moveTo(bx + r, by); ctx.arc(bx, by, r, 0, 7); }); }
+    ctx.restore();
   }
 
   // ───────────── 보스가 잠드는 순간 ─────────────
@@ -1453,9 +1505,9 @@
     b.t -= dt;
     switch (b.state) {
       case 'sleep':
-        if (P.x > 7 * T) { b.state = 'wake'; b.t = 1.2; setGate(true); shake = 10; snd('gate'); snd('roar', cx(b)); AU.music('boss'); showBanner('균사 군주', '숲의 오래된 주인', 2.2); }
+        if (P.x > 7 * T) awaken(b, 'boss');
         break;
-      case 'wake': if (b.t <= 0) { b.state = 'idle'; b.t = 0.5; } break;
+      case 'wake': if (comeStep(b, dt)) { b.state = 'idle'; b.t = 0.5; } break;
       case 'idle':
         b.face = toP;
         if (b.t <= 0) {
@@ -1500,7 +1552,7 @@
       }
       b.vy = 0;
     }
-    if (b.state !== 'sleep' && P.hazardT <= 0 && overlap(P, { x: b.x + 4, y: b.y + 6, w: b.w - 8, h: b.h - 6 })) hurt(1, cx(b));
+    if (b.state !== 'sleep' && b.state !== 'wake' && P.hazardT <= 0 && overlap(P, { x: b.x + 4, y: b.y + 6, w: b.w - 8, h: b.h - 6 })) hurt(1, cx(b));
   }
 
   // ───────────── 아이템/결정/휴식처 ─────────────
@@ -2958,7 +3010,10 @@
   }
   function activeBoss() {
     const L = [[boss, '균사 군주'], [warden, '광맥 수호자'], [owl, '종지기 올빼미'], [keeper, '늪의 등롱지기']];
-    for (const [b, name] of L) if (b && b.state !== 'sleep' && b.state !== 'dead' && b.state !== 'wake' && b.hp > 0) return { b, name };
+    for (const [b, name] of L) if (b && b.state !== 'sleep' && b.state !== 'dead' && b.hp > 0) {
+      const u = b.state === 'wake' && b.come ? (b.t - 0.02) / 0.6 : b.state === 'wake' ? 1 : 0;   // 등장 끝 무렵에 실이 차오름
+      if (u < 1) return { b, name, fill: 1 - Math.max(0, u) ** 2 };
+    }
     return null;
   }
   // HUD: 왼쪽 위 "포자 덩굴" — 꽃봉오리(회복 게이지 6장 꽃잎) + 실에 매달린 씨앗 꼬투리(체력)
@@ -3030,6 +3085,7 @@
     const t = uiT;
     if (hudHp < 0 || P.hp > hudHp) hudHp = P.hp;
     if (P.hp < hudHp) { for (let i = P.hp; i < hudHp; i++) hudLoss.push({ i, t: 0.6 }); hudHp = P.hp; }
+    const bars = comeBars(); ctx.save(); ctx.translate(0, -120 * bars);
     const shade = ctx.createRadialGradient(70, 44, 10, 70, 44, 230);
     shade.addColorStop(0, 'rgba(3,9,11,0.5)'); shade.addColorStop(1, 'rgba(3,9,11,0)');
     ctx.fillStyle = shade; ctx.fillRect(0, 0, 300, 274);
@@ -3091,10 +3147,12 @@
       ctx.font = `13px ${FONT}`; ctx.fillStyle = UI.mist;
       ctx.fillText(`잃어버린 결정 ${S.lost.amount}개는 ${WD.rooms[S.lost.room].name}에`, sx + 24 + ctx.measureText(String(S.shards)).width + 12, sy);
     }
+    ctx.restore();
+    if (bars > 0) { ctx.fillStyle = '#05060a'; ctx.fillRect(0, 0, VW, 36 * bars); ctx.fillRect(0, VH - 36 * bars, VW, 36 * bars + 1); }
     // 보스 체력: 아래쪽 한 가닥 실
     const AB = activeBoss();
     if (AB) {
-      const w = 460, x = VW / 2 - w / 2, y = VH - 22, f = Math.max(0, AB.b.hp) / AB.b.maxHp;
+      const w = 460, x = VW / 2 - w / 2, y = VH - 22, f = Math.max(0, AB.b.hp) / AB.b.maxHp * AB.fill;
       const sh = ctx.createLinearGradient(0, VH - 90, 0, VH); sh.addColorStop(0, 'rgba(3,6,8,0)'); sh.addColorStop(1, 'rgba(3,6,8,0.82)');
       ctx.fillStyle = sh; ctx.fillRect(0, VH - 90, VW, 90);
       ctx.shadowColor = 'rgba(0,0,0,0.95)'; ctx.shadowBlur = 8 * RS; ctx.font = `20px ${DISPLAY}`; ctx.textAlign = 'center'; ctx.fillStyle = UI.bone; ctx.fillText(AB.name, VW / 2, y - 11); ctx.shadowBlur = 0;
@@ -3109,16 +3167,20 @@
       const a = Math.max(0, Math.min(1, (banner.max - banner.t) * 2.5, banner.t * 1.5));
       ctx.globalAlpha = a; ctx.textAlign = 'center';
       if (!banner.y) banner.y = P.y - cam.y < 190 ? 330 : 104;   // 위쪽으로 들어오면 주인공을 가리지 않게 아래에
-      const by = banner.y, bandH = banner.sub ? 110 : 84;
+      const by = banner.y + (banner.card ? 14 : 0), bandH = banner.card ? 150 : banner.sub ? 110 : 84;
       // 가로로 납작한 타원형 어둠 (가운데 진하고 가장자리로 사라짐)
       const cyb = by - 14 + bandH / 2 - 20, gb = ctx.createRadialGradient(0, 0, 4, 0, 0, 1);
       gb.addColorStop(0, 'rgba(3,8,10,0.6)'); gb.addColorStop(1, 'rgba(3,8,10,0)');
       ctx.save(); ctx.translate(VW / 2, cyb); ctx.scale(340, bandH * 0.75); ctx.fillStyle = gb; ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.fill(); ctx.restore();
       ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 16 * RS;
-      ctx.font = `48px ${DISPLAY}`; ctx.fillStyle = UI.bone; ctx.fillText(banner.text, VW / 2, by);
+      ctx.font = `${banner.card ? 66 : 48}px ${DISPLAY}`; ctx.fillStyle = UI.bone;
+      if (banner.card) {   // 보스 이름 카드: 글자가 하나씩 내려꽂힘
+        const e = banner.max - banner.t, chars = [...banner.text], gap = 5, W = chars.map(c => ctx.measureText(c).width + gap); let x = VW / 2 - (W.reduce((a, v) => a + v, 0) - gap) / 2;
+        ctx.textAlign = 'left'; chars.forEach((c, i) => { const u = Math.max(0, Math.min(1, (e - i * 0.05) / 0.18)); ctx.globalAlpha = a * u; ctx.shadowColor = u < 1 ? banner.card : 'rgba(0,0,0,0.85)'; ctx.fillText(c, x, by - 22 * (1 - u) ** 2); x += W[i]; }); ctx.globalAlpha = a; ctx.textAlign = 'center';
+      } else ctx.fillText(banner.text, VW / 2, by);
       ctx.shadowBlur = 0;
       const half = Math.min(260, ctx.measureText(banner.text).width / 2 + 50) * Math.min(1, (banner.max - banner.t) * 1.6);
-      flourish(VW / 2, by + 18, Math.max(12, half), UI.bone);
+      flourish(VW / 2, by + 18, Math.max(12, half), banner.card || UI.bone);
       if (banner.sub) { ctx.font = `16px ${FONT}`; ctx.fillStyle = 'rgba(236,228,204,0.8)'; ctx.fillText(banner.sub, VW / 2, by + 46); }
       ctx.globalAlpha = 1;
     }
@@ -3649,7 +3711,7 @@
       const covered = mode === 'ending' && endT >= END_BLOOM + 1.3;   // 에필로그가 화면을 다 덮은 뒤에는 방을 그리지 않음
       if (!covered) {
         const Z = rageZoom(); ctx.save(); if (Z) { ctx.translate(Z.x, Z.y); ctx.scale(Z.z, Z.z); ctx.translate(-Z.x, -Z.y); }
-        drawWorld(time); if (mode !== 'ending') { drawRage(time); drawDying(time); } ctx.restore();
+        drawWorld(time); if (mode !== 'ending') { drawCome(time); drawRage(time); drawDying(time); } ctx.restore();
       }
       if (P.dead && mode === 'play') drawDeath();
       if (!covered) drawHUD();
@@ -3828,7 +3890,7 @@
     set manual(v) { manual = v; }, advance,
     newGame, loadRoom, saveGame, resetPlayer,
     clearEnemies() { enemies = []; },
-    benchLayout, pose, enrage, RAGE, defeat, DIE, get banner() { return banner; }, spitPump, drawEnemy, cam, canvas: cv, get RS() { return RS; }, set rsCap(v) { rsCap = v; },
+    benchLayout, pose, enrage, RAGE, defeat, DIE, COME, comeQ, get banner() { return banner; }, spitPump, drawEnemy, cam, canvas: cv, get RS() { return RS; }, set rsCap(v) { rsCap = v; },
     TUNE, TUNE_PRESETS, tuneDefaults, simulateJump, toggleTune, AU, setDifficulty, DIFFS, get difficulty() { return diffName; },
     cancelTransition() { transition = null; freeze = 0; slowT = 0; banner = null; popup = null; },
     frames(n) { for (let i = 0; i < n; i++) { handleMenus(); step(STEP); step(STEP); for (const k in pressed) pressed[k] = false; } },
