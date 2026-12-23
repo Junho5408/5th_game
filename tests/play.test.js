@@ -879,6 +879,23 @@ function check(name, ok, info = '') {
   });
   check('균사 군주: 갓을 베면 맞고, 갓 아래는 안전', cap.safe && cap.hit, JSON.stringify(cap));
 
+  // 43. 일반 몬스터 11종: 모든 자세가 양쪽 방향으로 그려짐(맞은 순간 포함)
+  const mon = await page.evaluate(() => {
+    const g = window.__game, states = { K: ['idle', 'wind', 'charge'], Y: ['crouch', 'air'], L: ['idle', 'drop', 'wait', 'rise'], Z: ['idle', 'puff'], V: ['idle', 'tele', 'dive', 'back'], E: ['under', 'leap'] };
+    const bad = [], seen = new Set();
+    for (const id in window.WORLD.rooms) for (const en of window.WORLD.rooms[id].ents) {
+      if (!'CFSKYLQZVEJ'.includes(en.type) || seen.has(en.type)) continue; seen.add(en.type);
+      H.setup('start', 6, 19); g.loadRoom(id, { x: 2, y: 2 }); g.cancelTransition();
+      const e = g.enemies.find(o => o.type === en.type); if (!e) { bad.push(en.type + ' 없음'); continue; }
+      for (const st of states[en.type] || ['idle']) for (const dir of [-1, 1]) for (const flash of [0, 1]) {
+        Object.assign(e, { st, dir, flash, fd: dir, t: 0.3, vx: dir * 200, vy: 120, ang: 0.5, aggro: true });
+        try { g.drawEnemy(e, 1.3); } catch (err) { bad.push(en.type + ':' + st + ' ' + err.message); }
+      }
+    }
+    return { n: seen.size, bad };
+  });
+  check('일반 몬스터 11종 모든 자세 그리기', mon.n === 11 && !mon.bad.length, JSON.stringify(mon));
+
   // 스크린샷 몇 장
   await page.evaluate(() => { H.setup('chasm', 20, 19, { dash: true }); window.__game.loadRoom('chasm', { x: 27, y: 19 }); H.run(10); window.__game.manual = false; window.__game.mode = 'play'; });
   await page.waitForTimeout(400);
