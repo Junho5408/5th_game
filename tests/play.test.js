@@ -1053,7 +1053,7 @@ function check(name, ok, info = '') {
     const off = i => () => { const j = g.jets[i], t = g.cyc(j); return t > j.on + 0.05 && t < j.on + 0.45; };
     go('ember1'); out.ember1 = [hop(19, 19, { at: 12.2, dash: 1 }), hop(27, 19, { at: 22.3, when: off(0), fall: 1 }), hop(33, 16, { at: 28.2 }), hop(39.5, 19, { dash: 1 }), g.P.hp === 99, leave()];
     go('ember2'); out.ember2 = [hop(19, 16, { at: 15.2 }), hop(24.5, 15, { when: off(0) }), hop(30, 16), hop(35.5, 19, { dash: 1 }), hop(42.7, 19, { at: 39.5, when: off(1), fall: 1 }), hop(46, 19, { when: off(2), fall: 1 }), hop(54.5, 19, { at: 46.3, dash: 1 }), hop(59.5, 19, { at: 55.5, when: off(3), fall: 1 }), g.P.hp === 99, leave()];
-    go('ember3'); out.ember3 = [hop(9.5, 38, { at: 7 }), ride(16.2, 25, 12.4, 0), hop(24.2, 25, { fall: 1, when: off(0) }), ride(22.5, 12, 27.4, 1), hop(13, 12, { fall: 1, when: off(1) }), hop(12, 8, { at: 14.4 }), hop(17, 5), hop(22, 6), g.P.hp === 99, leave()];
+    go('ember3'); out.ember3 = [hop(9.5, 38, { at: 7 }), ride(16.2, 25, 12.4, 0), hop(24.2, 25, { fall: 1, when: off(0) }), ride(22.5, 12, 27.4, 1), hop(13, 12, { fall: 1 }), hop(12, 8, { at: 14.4 }), hop(17, 5), hop(22, 6), g.P.hp === 99, leave()];
     go('frost1'); out.frost1 = [hop(20, 17, { at: 14 }), hop(27.5, 19, { at: 21.5, dash: 1 }), g.P.hp === 99, leave()];
     go('frost2'); out.frost2 = [hop(16.5, 16, { at: 11.3 }), hop(21.5, 16), hop(26.5, 16), hop(33, 19, { dash: 1 }), g.P.hp === 99, leave()];
     go('frost3'); out.frost3 = [hop(9.3, 37, { at: 5.5 }), hop(15, 34), hop(21, 31), hop(25.5, 27), hop(20.5, 24, { at: 24.6 }), hop(13.5, 21), hop(8.5, 18), hop(4, 15), hop(11, 12), hop(18, 9), hop(23.5, 6), g.P.hp === 99, leave()];
@@ -1095,7 +1095,7 @@ function check(name, ok, info = '') {
     e = only('ember1', 'A', 21, 19); kill(e); g.P.hp = 5; g.P.inv = 0; n = 0; while (!e.dead && n++ < 120) { g.P.x = e.x - 110; g.frames(1); } g.frames(2); out.away = g.P.hp;
     e = only('ember1', 'T', 33, 11); g.P.x = e.x; g.P.y = 16 * 24 - g.P.h; n = 0; let q = null; while (!q && n++ < 400) { g.P.inv = 1; g.P.x = e.x; g.frames(1); q = g.projs.find(p => p.kind === 'cinder'); } out.fly = [!!q, q && q.vy > 0];
     e = only('frost1', 'g', 36, 19); n = 0; while (e.st !== 'spike' && n++ < 400) { g.P.inv = 1; g.P.x = e.x - 90; g.frames(1); } const hp0 = e.hp; g.P.x = e.x - 40; g.P.y = 20 * 24 - g.P.h; g.P.face = 1; H.reset(); g.press('attack'); g.frames(4); g.release('attack'); const guard = e.hp === hp0; n = 0; while (e.st !== 'idle' && n++ < 200) { g.P.x = e.x - 200; g.frames(1); } g.P.x = e.x - 40; g.P.face = 1; g.frames(30); g.P.x = e.x - 40; g.P.face = 1; g.P.atkCd = 0; g.press('attack'); g.frames(4); g.release('attack'); out.hog = [guard, e.hp < hp0];
-    e = only('frost2', 'i', 18, 19); g.loadRoom; const x0 = e.x, y0 = e.y; n = 0; const seen = new Set(); let star = false; while (n++ < 500 && !(seen.has('blink') && e.st === 'idle')) { g.P.inv = 1; g.P.x = 20 * 24; g.P.y = 16 * 24; g.P.vy = 0; g.frames(1); seen.add(e.st); if (g.projs.some(p => p.kind === 'star')) star = true; } out.fairy = [star, seen.has('blink'), Math.hypot(e.x - x0, e.y - y0) > 20];
+    e = only('frost2', 'i', 18, 19); g.loadRoom; const x0 = e.x, y0 = e.y; n = 0; const seen = new Set(); let star = false; while (n++ < 500 && !(seen.has('blink') && e.st === 'idle')) { g.P.inv = 1; g.P.x = x0 - 110; g.P.y = 16 * 24; g.P.vy = 0; g.frames(1); seen.add(e.st); if (g.projs.some(p => p.kind === 'star')) star = true; } out.fairy = [star, seen.has('blink'), Math.hypot(e.x - x0, e.y - y0) > 20];
     // 문양: 불씨 주머니(체력 2 이하 공격력 +1), 별똥 꼬리(대시 중 무적)
     e = only('ember1', 'A', 21, 19); g.S.owned.push('9', '0'); const dmg = (eq, hp) => { g.S.equipped = eq; e.hp = 9; e.st = 'idle'; e.kT = 0; g.P.hp = hp; g.P.atkCd = 0; g.P.x = e.x - 40; g.P.y = 20 * 24 - g.P.h; g.P.face = 1; g.P.inv = 1; g.frames(20); g.P.x = e.x - 40; g.P.face = 1; g.press('attack'); g.frames(4); g.release('attack'); g.frames(30); return 9 - e.hp; }; out.s9 = [dmg([], 2), dmg(['9'], 2), dmg(['9'], 5)];
     const dashHit = eq => { H.setup('ember1', 10, 19, { dash: true }); g.S.equipped = eq; g.P.hp = 5; g.P.inv = 0; g.P.face = 1; g.press('dash'); g.frames(2); g.release('dash'); g.projs.push({ x: g.P.x - 20, y: g.P.y - 10, w: 80, h: 60, vx: 0, vy: 0, g: 0, life: 0.05, color: '#fff' }); g.frames(2); return g.P.hp; }; out.s0 = [dashHit([]), dashHit(['0'])];
@@ -1122,6 +1122,15 @@ function check(name, ok, info = '') {
   const need = { crab: ['tele_slam', 'tele_mortar', 'tele_dash', 'stun', 'tele_slam2', 'tele_mortar2', 'tele_dash2', 'tele_vent2'], hart: ['tele_charge', 'tele_stars', 'tele_leap', 'tele_charge2', 'tele_stars2', 'tele_leap2', 'tele_beams2', 'blink2'] };
   check('화로지기전: 공격 네 가지, 벽을 뚫지 않고, 이기면 계속 진행', need.crab.every(k => duel.crab.seen.includes(k)) && duel.crab.dead && !duel.crab.off && duel.crab.mode === 'play', JSON.stringify(duel.crab));
   check('월식의 흰 사슴전: 공격 다섯 가지, 이기면 엔딩', need.hart.every(k => duel.hart.seen.includes(k)) && duel.hart.dead && !duel.hart.off && duel.hart.mode === 'ending', JSON.stringify(duel.hart));
+
+  // 57. 플레이하며 고친 것: 구덩이·용암 위에는 원거리 적이 없고, 꺼져 가는 불과 막 솟는 물결에는 다치지 않음
+  const fair = await page.evaluate(() => {
+    const g = window.__game, over = [];
+    for (const [id, r] of Object.entries(window.WORLD.rooms)) if (/^(ember|frost)/.test(id)) for (const e of r.ents) if ('Ti'.includes(e.type)) { let y = e.y; while (r.grid[y] && !'#v^'.includes(r.grid[y][e.x])) y++; if (!r.grid[y] || r.grid[y][e.x] !== '#') over.push([id, e.type, e.x]); }
+    const touch = w => { H.setup('ember4', 10, 19, { bossDead: true, crabDead: true }); g.P.hp = 5; g.P.inv = 0; g.waves.push({ x: g.P.x - 6, y: 20 * 24 - 24, w: 28, h: 24, vx: 0, life: 0.8, color: '#fff', ...w }); g.frames(3); return g.P.hp; };
+    return { over, fire: touch({ kind: 'flame' }), fading: touch({ kind: 'flame', life: 0.28 }), wave: touch({ kind: 'ember' }), rising: touch({ kind: 'ember', rise: 0.2 }) };
+  });
+  check('구덩이 위 원거리 적 없음, 보이는 불만 뜨거움', !fair.over.length && fair.fire === 4 && fair.fading === 5 && fair.wave === 4 && fair.rising === 5, JSON.stringify(fair));
 
   // 스크린샷 몇 장
   await page.evaluate(() => { H.setup('chasm', 20, 19, { dash: true }); window.__game.loadRoom('chasm', { x: 27, y: 19 }); H.run(10); window.__game.manual = false; window.__game.mode = 'play'; });

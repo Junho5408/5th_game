@@ -953,7 +953,7 @@
         // 별똥 요정: 겨누었다가 별을 쏘고, 빛으로 흩어져 다른 자리에 나타남
         e.dir = Math.sign(dx) || 1;
         if (e.kT > 0) { moveX(e, e.kx * dt * 0.6); if (e.st === 'tele') { e.st = 'idle'; e.t = 0.6; } }
-        if (e.st === 'idle') { e.y += ((e.by ?? e.hy) + Math.sin(e.t * 2.2) * 6 - e.y) * Math.min(1, dt * 5); if (e.t > 1.7 && dist < 400 && !P.dead) { e.st = 'tele'; e.t = 0; snd('chirp', cx(e)); } }
+        if (e.st === 'idle') { e.y += ((e.by ?? e.hy) + Math.sin(e.t * 2.2) * 6 - e.y) * Math.min(1, dt * 5); if (e.t > 1.7 && dist < 300 && !P.dead) { e.st = 'tele'; e.t = 0; snd('chirp', cx(e)); } }
         else if (e.st === 'tele') {
           if (e.t < TL(0.6) - 0.18) e.aim = Math.atan2(dy, dx);           // 쏘기 직전에는 겨눈 방향이 굳음
           if (e.t > TL(0.6)) {
@@ -1111,10 +1111,13 @@
     }
     projs = projs.filter(q => q.life > 0 && q.y < room.h * T + 50);
     for (const w of waves) {
+      if (w.top && Math.abs(w.vx) < w.top) w.vx += Math.sign(w.vx) * 560 * dt;   // 천천히 일어나 빨라지는 물결: 코앞에서도 보고 뛸 수 있음
       w.x += w.vx * dt; w.life -= dt;
       const fx = w.vx > 0 ? w.x + w.w : w.x;
       if (solidAt(Math.floor(fx / T), Math.floor((w.y + w.h / 2) / T))) w.life = 0;
-      if (w.life > 0 && overlap(w, P)) hurt(1, w.x + w.w / 2);
+      // 솟는 중(rise)이거나 꺼져 가는 불에는 다치지 않음: 작게 보일 때는 판정도 없음
+      if (w.rise > 0) w.rise -= dt;
+      else if (w.life > (w.kind === 'flame' ? 0.3 : 0) && overlap(w.kind === 'flame' ? { x: w.x + 5, y: w.y + 5, w: w.w - 10, h: w.h - 5 } : w, P)) hurt(1, w.x + w.w / 2);
       if (Math.random() < 0.6) parts.push({ x: w.x + Math.random() * w.w, y: w.y + w.h, vx: 0, vy: -80, life: 0.3, max: 0.3, color: '#ff8a7a', size: 3, g: 0 });
     }
     waves = waves.filter(w => w.life > 0);
@@ -1745,7 +1748,7 @@
         break;
       case 'tele_slam': if (b.t <= 0) {
         b.state = 'slam'; b.t = 0.3; shake = 9; SND.boom(); const x = cx(b) + b.face * 74; burst(x, floorY, 18, '#ffb27a', 260, 0.5, 3);
-        for (const d of fast ? [-1, 1] : [b.face]) waves.push({ x: cx(b) + d * 60 - 13, y: floorY - 26, w: 26, h: 26, vx: d * (fast ? 360 : 300), life: 3, kind: 'ember', color: '#ff9a4a' });
+        for (const d of fast ? [-1, 1] : [b.face]) waves.push({ x: cx(b) + d * 60 - 13, y: floorY - 26, w: 26, h: 26, vx: d * 90, top: fast ? 340 : 290, rise: 0.2, life: 3.4, kind: 'ember', color: '#ff9a4a' });
       } break;
       case 'slam': {
         const f = b.face, box = { x: f > 0 ? cx(b) + 24 : cx(b) - 112, y: floorY - 44, w: 88, h: 44 };
@@ -2812,6 +2815,7 @@
     ctx.save(); ctx.translate(w.x + w.w / 2, w.y + w.h);
     ctx.save(); ctx.translate(0, -w.h * 0.4); ctx.scale(1, Math.min(1.6, w.h / w.w)); halo(w.w * 1.5, w.color || '#ff9a86', 0.6); ctx.restore();
     if (w.vx < 0) { ctx.scale(-1, 1); lightFlip = -1; }
+    if (w.rise > 0) ctx.scale(1, 1 - w.rise / 0.2 * 0.7);
     WAVE[w.kind || 'mycel'](w, time, w.w, w.h); lightFlip = 1; ctx.restore();
   }
   // 균사 군주: 산호 뿔관을 쓴 늙은 왕. 선반버섯 어깨덮개, 균사 수염, 불씨를 품은 뿌리 지팡이. 갓 밑 주름이 안에서 타오른다.
