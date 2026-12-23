@@ -1,12 +1,13 @@
 // 믹스 측정: 곡·효과음·환경음을 오프라인으로 렌더해 음량(LUFS 근사)을 재고 목표와 비교한다.
 // 실행: NODE_PATH=$(npm root -g) node tests/mix.js            → 표 + 목표 벗어나면 실패
+//       나눠서 동시에: --only=music:0/2, --only=music:1/2, --only=fx
 //       NODE_PATH=$(npm root -g) node tests/mix.js --suggest  → 목표에 맞춘 레벨 표(JSON) 출력
 const { chromium } = require('playwright');
 const path = require('path');
 
 // ───── 믹스 목표 (기본 볼륨: 음악 55%, 효과음 80%, 환경음 70%) ─────
 // 음악은 통합 음량, 효과음은 100ms 구간 최대 음량. 단위 LUFS.
-const MUSIC = { title: -25, ending: -24, boss: -22, warden: -22, owl: -22, keeper: -22, _default: -24 };
+const MUSIC = { title: -25, ending: -24, boss: -22, warden: -22, owl: -22, keeper: -22, crab: -22, hart: -22, _default: -24 };
 const AMB = { _default: -38 };
 const SFX = {
   // 자주 나는 작은 소리
@@ -14,6 +15,7 @@ const SFX = {
   // 움직임·공격
   jump: -21, walljump: -21, djump: -20, land: -21, pogo: -20, swing: -19, dash: -19, pop: -20, clink: -19, rock: -22, heal: -22,
   // 큰 사건
+  flame: -18, ice: -21, star: -23,
   feather: -21, swoop: -19, chirp: -24, gust: -26,
   hit: -16, crunch: -15, ready: -21, splash: -20, croak: -16, gather: -18, release: -16, toll: -15, hurt: -14, boom: -14, breakwall: -14, gate: -16, roar: -15, die: -14, item: -18, ability: -17, rest: -20, wake: -20,
 };
@@ -22,7 +24,7 @@ const PHONE_LOSS = 12;    // 250Hz 아래를 잘랐을 때 이보다 많이 줄�
 
 function measureInPage() {
   // 측정이 매번 같도록 난수 고정 (물방울·반짝임·돌 부스러기 등)
-  let seed = 12345; Math.random = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
+  let seed = 12345; window.__reseed = () => { seed = 12345; }; Math.random = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
   // BS.1770 K-가중 필터 (48kHz 계수)
   const biq = (x, b, a) => {
     const y = new Float32Array(x.length); let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
@@ -62,19 +64,21 @@ function measureInPage() {
   await page.route(/fonts\./, r => r.abort());
   await page.goto('file://' + path.resolve(__dirname, '..', 'index.html'));
   await page.evaluate(measureInPage);
-  const res = await page.evaluate(async ({ MUSIC, AMB, SFX }) => {
+  const only = process.argv.find(a => a.startsWith('--only='))?.slice(7) || '';   // music:0/2 처럼 곡을 나누거나 fx(환경음·효과음)만
+  const res = await page.evaluate(async ({ MUSIC, AMB, SFX, only }) => {
+    const [part, cut] = only.split(':'), [ci, cn] = (cut || '0/1').split('/').map(Number);
     const A = window.AUDIO, M = window.__mix, out = { music: {}, amb: {}, sfx: {}, lv: A.LV };
-    for (const id of Object.keys(A.TRACKS)) {
+    for (const id of Object.keys(A.TRACKS).filter((_, i) => part !== 'fx' && i % cn === ci)) {
       const bar = 240 / A.TRACKS[id].bpm, sec = Math.min(40, Math.max(16, bar * 8));
-      const buf = await A.render('music', id, sec, { comp: false });
+      __reseed(); const buf = await A.render('music', id, sec, { comp: false });
       out.music[id] = { got: M.integrated(buf), want: MUSIC[id] ?? MUSIC._default };
     }
-    for (const id of A.AMB_KEYS) {
-      const buf = await A.render('amb', id, 12, { comp: false });
+    for (const id of part === 'music' ? [] : A.AMB_KEYS) {
+      __reseed(); const buf = await A.render('amb', id, 12, { comp: false });
       out.amb[id] = { got: M.integrated(buf), want: AMB[id] ?? AMB._default };
     }
-    for (const id of Object.keys(SFX)) {
-      const buf = await A.render('sfx', id, 3, { comp: false, k: 1 });
+    for (const id of part === 'music' ? [] : Object.keys(SFX)) {
+      __reseed(); const buf = await A.render('sfx', id, 3, { comp: false, k: 1 });
       out.sfx[id] = { got: M.short(buf), want: SFX[id], phone: M.short(buf) - M.short(buf, true) };
     }
     // 가장 붐비는 순간: 보스 곡 + 연속 타격/피격/폭발 → 컴프레서가 얼마나 누르는지, 클리핑 여부
@@ -85,7 +89,7 @@ function measureInPage() {
     const missing = A.SFX_NAMES.filter(n => !(n in SFX));
     out.missing = missing;
     return out;
-  }, { MUSIC, AMB, SFX });
+  }, { MUSIC, AMB, SFX, only });
   await browser.close();
 
   let bad = 0;

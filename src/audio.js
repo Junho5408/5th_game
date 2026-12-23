@@ -182,20 +182,33 @@
     sky: { bpm: 92, root: 55, scale: 'major', prog: [0, 4, 5, 3], pad: 0.7, bass: [0, 8], arp: [0, 4, 7, 9, 7, 4, 2, 4], arpEvery: 2, arpInst: 'pluck', arpOct: 12, arpVol: 0.4,
       sparkle: 0.12, sparkleInst: 'bell', sparkleOct: 24,
       melody: [[[0, 9, 4], [4, 8, 2], [6, 7, 2], [8, 9, 8]], [[0, 11, 6], [6, 9, 2], [8, 7, 8]], [[0, 8, 4], [4, 7, 4], [8, 5, 4], [12, 4, 4]], [[0, 7, 16]]], melInst: 'bell', melOct: 12, melEvery: 2 },
+    // 잿불 심층: 낮게 끓는 프리지안, 대장간처럼 드문 쇳소리와 오르간 선율
+    ember: { bpm: 72, root: 40, scale: 'phrygian', prog: [0, 1, 0, 5], pad: 0.9, bass: [0, 6, 8], clank: [12], clankVol: 0.4, arp: [0, 4, 7, 8, 7, 4], arpEvery: 4, arpInst: 'pluck', arpOct: 12, arpVol: 0.4,
+      melody: [[[0, 4, 6], [6, 5, 2], [8, 4, 8]], [[0, 1, 8], [8, 2, 8]], [[0, 7, 6], [6, 5, 2], [8, 4, 8]], [[0, 1, 4], [4, 0, 12]]], melInst: 'organ', melOct: 24, melEvery: 2 },
+    // 서리별 정원: 리디안의 높은 종소리가 별처럼 드문드문
+    frost: { bpm: 64, root: 54, scale: 'lydian', prog: [0, 4, 5, 1], pad: 0.8, bass: [0], arp: [0, 7, 4, 9, 7, 11], arpEvery: 4, arpInst: 'bell', arpOct: 12, arpVol: 0.3, sparkle: 0.3, sparkleInst: 'bell', sparkleOct: 24,
+      melody: [[[0, 7, 8], [8, 6, 8]], [[0, 4, 12]], [[0, 9, 6], [6, 8, 2], [8, 6, 8]], [[0, 3, 4], [4, 4, 12]]], melInst: 'bell', melOct: 12, melEvery: 2 },
+    // 화로지기전: 망치질하듯 내려치는 박자
+    crab: { bpm: 132, root: 40, scale: 'phrygian', prog: [0, 0, 1, 5], pad: 0.4, bass: [0, 2, 6, 8, 10, 14], kick: [0, 4, 8, 12], snare: [4, 12], clank: [2, 7, 10, 15], clankVol: 0.9,
+      melody: [[[0, 7, 2], [2, 7, 2], [4, 8, 4], [8, 7, 4], [12, 5, 4]], [[0, 4, 8], [8, 5, 8]], [[0, 7, 2], [2, 7, 2], [4, 8, 4], [8, 10, 4], [12, 8, 4]], [[0, 7, 6], [6, 5, 2], [8, 4, 8]]], melInst: 'lead', melOct: 12 },
+    // 월식의 흰 사슴전: 달리는 하모닉 마이너, 위에서 쏟아지는 종소리 아르페지오
+    hart: { bpm: 146, root: 45, scale: 'hminor', prog: [0, 5, 3, 4], pad: 0.6, organ: true, bass: [0, 3, 6, 8, 11, 14], kick: [0, 6, 8, 14], snare: [4, 12], hat: [2, 6, 10, 14], bellArp: [0, 4, 7, 9, 7, 4, 2, 4], arpEvery: 2,
+      melody: [[[0, 7, 4], [4, 9, 2], [6, 11, 2], [8, 10, 4], [12, 9, 4]], [[0, 12, 6], [6, 11, 2], [8, 9, 8]], [[0, 10, 4], [4, 9, 4], [8, 7, 4], [12, 6, 4]], [[0, 8, 4], [4, 6, 4], [8, 7, 8]]], melInst: 'lead', melOct: 12 },
     ending: { bpm: 70, root: 50, scale: 'major', prog: [0, 3, 4, 0], pad: 0.9, arp: [0, 2, 4, 7, 4, 2], arpEvery: 2, arpInst: 'bell', arpOct: 12, arpVol: 0.35,
       melody: [[[0, 4, 4], [4, 5, 4], [8, 7, 8]], [[0, 8, 6], [6, 7, 2], [8, 5, 8]], [[0, 6, 4], [4, 7, 4], [8, 8, 8]], [[0, 7, 16]]], melInst: 'bell', melOct: 12 },
   };
   // ───────────── 믹스 레벨 (tests/mix.js 측정으로 맞춘 값) ─────────────
-  const TRACK_LV = { title: 0.62, forest: 0.69, fungus: 0.66, dusk: 0.81, stone: 0.7, grove: 0.74, royal: 0.96, mine: 0.91, crystal: 1.0, boss: 0.84, warden: 0.88, owl: 0.77, sky: 0.74, fen: 0.693, keeper: 0.813, ending: 0.73 };
-  const SFX_LV = { step: 17.0, tick: 3.51, healCharge: 1.75, shard: 3.02, map: 7.38, select: 3.91, deny: 2.39, spit: 2.77, crumble: 17.97, jump: 3.42, walljump: 2.86, djump: 3.55, land: 1.94, pogo: 2.74, swing: 10.36, dash: 10.02, pop: 2.85, clink: 2.69, rock: 1.98, heal: 1.43, feather: 2.26, swoop: 4.67, chirp: 2.58, gust: 6.42, hit: 2.576, crunch: 1.903, ready: 2.665, splash: 2.341, croak: 2.993, gather: 1.687, release: 1.34, toll: 1.19, hurt: 3.67, boom: 1.59, breakwall: 2.11, gate: 3.27, roar: 3.06, die: 2.55, item: 0.71, ability: 1.07, rest: 0.84, wake: 1.07 };
-  const AMB_LV = { drip: 1, forest: 1.85, grove: 1.49, dusk: 1.75, fungus: 4.46, stone: 2.95, royal: 4.33, mine: 3.88, crystal: 6.21, sky: 0.98, fen: 2.824 };
+  const TRACK_LV = { title: 0.62, forest: 0.69, fungus: 0.66, dusk: 0.81, stone: 0.7, grove: 0.74, royal: 0.96, mine: 0.91, crystal: 1.0, boss: 0.84, warden: 0.88, owl: 0.77, sky: 0.74, fen: 0.693, keeper: 0.813, ember: 0.74, frost: 0.773, crab: 0.853, hart: 0.733, ending: 0.73 };
+  const SFX_LV = { step: 17.0, tick: 3.51, healCharge: 1.75, shard: 3.02, map: 7.38, select: 3.91, deny: 2.39, spit: 2.77, crumble: 17.97, jump: 3.42, walljump: 2.86, djump: 3.55, land: 1.94, pogo: 2.74, swing: 10.36, dash: 10.02, pop: 2.85, clink: 2.69, rock: 1.98, heal: 1.43, feather: 2.26, swoop: 4.67, chirp: 2.58, gust: 6.42, hit: 2.576, crunch: 1.903, ready: 2.665, splash: 2.341, croak: 2.993, gather: 1.687, release: 1.34, flame: 2.437, ice: 2.191, star: 1.991, toll: 1.19, hurt: 3.67, boom: 1.59, breakwall: 2.11, gate: 3.27, roar: 3.06, die: 2.55, item: 0.71, ability: 1.07, rest: 0.84, wake: 1.07 };
+  const AMB_LV = { drip: 1, forest: 1.85, grove: 1.49, dusk: 1.75, fungus: 4.46, stone: 2.95, royal: 4.33, mine: 3.88, crystal: 6.21, sky: 0.98, fen: 2.824, ember: 3, frost: 3.055 };
   // 음악 덕킹: [몇 dB 낮출지, 유지 시간(초)]
   const PUMP = { hurt: [5, 0.35], boom: [4, 0.4], breakwall: [4, 0.5], roar: [6, 0.9], gate: [3, 0.3], toll: [4, 0.6], item: [8, 1.1], ability: [9, 1.6], rest: [5, 0.8] };
 
   const ROOM_TRACK = {
     start: 'forest', hall: 'forest', cave: 'fungus', shrine: 'fungus', chasm: 'dusk', belfry: 'dusk', sky1: 'sky', sky2: 'sky', sky3: 'sky', sky4: 'sky', shaft: 'stone', grotto: 'grove',
     sanctum: 'royal', throne: 'royal', mine1: 'mine', mine2: 'mine', mine3: 'crystal', mine4: 'mine',
-    fen1: 'fen', fen2: 'fen', fen3: 'fen',
+    fen1: 'fen', fen2: 'fen', fen3: 'fen', fen4: 'fen',
+    ember1: 'ember', ember2: 'ember', ember3: 'ember', ember4: 'ember', frost1: 'frost', frost2: 'frost', frost3: 'frost', frost4: 'frost',
   };
 
   // ───────────── 시퀀서 ─────────────
@@ -273,6 +286,12 @@
     crunch: p => { tone('sine', 140, 40, 0.2, 0.22, p, 0.12); hiss('bandpass', 2400, 700, 0.14, 0.3, p, 0.15, 1.5); tone('triangle', 640, 220, 0.11, 0.2, p, 0.2); hiss('highpass', 4000, 2500, 0.05, 0.12, p, 0.1); },
     // 보스가 빛으로 풀려남: 맑은 화음이 번지고 숨이 빠져나감
     release: p => { [0, 7, 12, 16, 19, 24].forEach((n, i) => INST.bell(60 + n, now() + i * 0.07, 1.2, 0.8 * lv, bus, (i % 2 ? 0.35 : -0.35))); hiss('bandpass', 700, 3800, 1.1, 0.08, p, 0.7, 0.8); tone('sine', 262, 262, 1.4, 0.05, p, 0.7, 0.05); },
+    // 불길이 솟음: 확 번지는 바람 + 낮은 울림
+    flame: p => { hiss('bandpass', 400, 1800, 0.4, 0.2, p, 0.2, 0.7); hiss('lowpass', 900, 200, 0.5, 0.16, p, 0.2); tone('sine', 95, 50, 0.3, 0.14, p, 0.1); },
+    // 얼음이 깨짐: 유리 같은 조각 소리
+    ice: p => { [2100, 2900, 3700].forEach((f, i) => at(i * 0.03, () => tone('triangle', f * (0.95 + Math.random() * 0.1), f * 0.8, 0.12, 0.05, p, 0.4))); hiss('highpass', 5000, 3500, 0.12, 0.08, p, 0.3); },
+    // 별빛: 위에서 아래로 떨어지는 짧은 종소리
+    star: p => { [0, -5, -12].forEach((n, i) => at(i * 0.05, () => tone('sine', mtof(96 + n), mtof(96 + n), 0.25, 0.05, p, 0.6))); },
     // 분노 직전: 낮은 데서 차오르는 울림 + 빨려 드는 바람
     gather: p => { tone('sawtooth', 48, 150, 0.6, 0.12, p, 0.35, 0.35); tone('sine', 90, 420, 0.6, 0.1, p, 0.5, 0.4); hiss('bandpass', 260, 2600, 0.6, 0.14, p, 0.4, 1.2); },
     // 개굴: 낮게 떨리는 울음 (등롱지기)
@@ -335,6 +354,7 @@
     fungus: { f: 220, q: 1.2, v: 0.05, wob: 0.08, drip: 0.5 }, stone: { f: 300, q: 0.8, v: 0.05, wob: 0.1, drip: 0.3 },
     royal: { f: 260, q: 1, v: 0.04, wob: 0.06 }, sky: { f: 900, q: 0.5, v: 0.06, wob: 0.3 }, mine: { f: 120, q: 1.5, v: 0.08, wob: 0.05, drip: 0.6 }, crystal: { f: 1800, q: 3, v: 0.015, wob: 0.1, drip: 0.9 },
     fen: { f: 340, q: 0.9, v: 0.05, wob: 0.12, drip: 0.7 },
+    ember: { f: 170, q: 0.8, v: 0.07, wob: 0.35 }, frost: { f: 1100, q: 1.4, v: 0.03, wob: 0.18 },
   };
   function dripSound() { bus = ambBus; lv = AMB_LV.drip; try { tone('sine', 1400 + Math.random() * 1600, 700, 0.12, 0.03, Math.random() * 1.6 - 0.8, 0.8); } finally { bus = sfxBus; lv = 1; } }
   function ambSource(conf, t) {

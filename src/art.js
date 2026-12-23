@@ -18,11 +18,16 @@
     // 바람 고원: 새벽 하늘빛, 구름이 걸린 바위 첨탑
     sky: { sky: ['#7f9fc0', '#22304a'], far: '#5a7696', mid: '#3d5470', tile: '#5f7088', hi: '#a6b8cc', dk: '#36435a', edge: '#eef5ff', glow: '#fff1cf', motif: 'cloud', deco: 'grass', under: 'roots', plank: 'wood', hang: false, dark: 0.12, rays: 'rgba(255,244,214,0.10)', fog: 'rgba(225,238,255,0.14)', grade: '#7a92b4' },
     fen: { sky: ['#183a3a', '#061312'], far: '#143130', mid: '#0d2423', tile: '#2c4a40', hi: '#5e8f72', dk: '#16291f', edge: '#a8e6b0', glow: '#f4ffb8', motif: 'mushroom', deco: 'fern', under: 'roots', plank: 'fungus', hang: true, dark: 0.32, rays: null, fog: 'rgba(168,230,176,0.12)', grade: '#2f6a5a' },
+    // 잿불 심층: 그을린 뿌리와 가마 굴뚝, 땅속에서 새어 나오는 불빛
+    ember: { sky: ['#3a201a', '#0d0706'], far: '#2a1814', mid: '#1b0f0d', tile: '#4c3d3a', hi: '#8a665a', dk: '#291e1d', edge: '#ffab6e', glow: '#ffd09a', motif: 'mushroom', deco: 'grass', under: 'roots', plank: 'rail', dark: 0.36, rays: null, fog: 'rgba(255,150,90,0.09)', grade: '#8a3a20', lift: 0.12 },
+    // 서리별 정원: 얼어붙은 밤, 별빛과 눈
+    frost: { sky: ['#262b52', '#080a18'], far: '#1e2344', mid: '#141834', tile: '#505a86', hi: '#98a6d8', dk: '#272d50', edge: '#d6e0ff', glow: '#f2f4ff', motif: 'mushroom', deco: 'crystal', under: 'drips', plank: 'wood', dark: 0.3, rays: 'rgba(214,224,255,0.06)', fog: 'rgba(200,214,255,0.12)', grade: '#4a56a0', lift: 0.1 },
   };
   const ROOM_THEME = {
     start: 'forest', hall: 'forest', cave: 'fungus', shrine: 'fungus', chasm: 'dusk', belfry: 'dusk', sky1: 'sky', sky2: 'sky', sky3: 'sky', sky4: 'sky', shaft: 'stone',
     grotto: 'grove', sanctum: 'royal', throne: 'royal', mine1: 'mine', mine2: 'mine', mine3: 'crystal', mine4: 'mine',
     fen1: 'fen', fen2: 'fen', fen3: 'fen', fen4: 'fen',
+    ember1: 'ember', ember2: 'ember', ember3: 'ember', ember4: 'ember', frost1: 'frost', frost2: 'frost', frost3: 'frost', frost4: 'frost',
   };
   const themeOf = id => THEMES[ROOM_THEME[id] || id] || THEMES.forest;
 

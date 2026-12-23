@@ -232,7 +232,7 @@ function check(name, ok, info = '') {
   });
   check('보스가 깨어나고 문이 닫힘', bossRun.woke && bossRun.gate === 'G', JSON.stringify(bossRun));
   check('보스 패턴 3종(돌진·도약·포자) 모두 나옴', ['charge', 'leap', 'tele_spore'].every(k => bossRun.states.includes(k)), JSON.stringify(bossRun.states));
-  check('보스 처치 → 엔딩, 문 열림', bossRun.bossDead && bossRun.mode === 'ending' && bossRun.gateAfter === '.', JSON.stringify(bossRun));
+  check('보스 처치 → 문 열림, 엔딩 없이 이어짐', bossRun.bossDead && bossRun.mode === 'play' && bossRun.gateAfter === '.', JSON.stringify(bossRun));
 
   // 12. 튜닝 프리셋마다 길막힘 규칙이 유지되는지
   const presetNames = await page.evaluate(() => Object.keys(window.__game.TUNE_PRESETS));
@@ -863,10 +863,12 @@ function check(name, ok, info = '') {
     const c = g.canvas.getBoundingClientRect(), r = L.rows[0];                       // 마우스로 첫 문양
     g.canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: c.left + (r.x + 20) / 960 * c.width, clientY: c.top + (r.y + 20) / 540 * c.height }));
     const byMouse = g.S.equipped.join(), mode = g.mode; H.tap('attack');
+    // 문양 열 개를 다 모아도 창 안에 들어감 (어느 휴식처에서든)
+    let ten = true; for (const [id, rm] of Object.entries(window.WORLD.rooms)) for (const e of rm.ents.filter(e => e.type === 'R')) { H.setup(id, e.x, e.y, { owned: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'] }); g.frames(20); H.tap('up'); g.render(3); const Q = g.benchLayout; if (g.mode !== 'bench' || Q.rows.length !== 12 || !Q.rows.every(r => r.x >= Q.x && r.x + r.w <= Q.x + Q.w && r.y + r.h <= Q.y + Q.h - 40) || Q.y < 0 || Q.y + Q.h > 540) ten = false; H.tap('attack'); }
     let pumpMax = 0; for (let t = 0; t < 60; t += 0.05) pumpMax = Math.max(pumpMax, g.spitPump(t));
-    return { rows: last, inside, byKey, byMouse, mode, pumpMax, ratio: g.canvas.width / g.canvas.height };
+    return { ten, rows: last, inside, byKey, byMouse, mode, pumpMax, ratio: g.canvas.width / g.canvas.height };
   });
-  check('문양 8개를 다 모아도 휴식처 메뉴가 창 안에 들어감', uiFix.rows === 10 && uiFix.inside, JSON.stringify(uiFix));
+  check('문양 8개를 다 모아도 휴식처 메뉴가 창 안에 들어감', uiFix.rows === 10 && uiFix.ten && uiFix.inside, JSON.stringify(uiFix));
   check('휴식처 메뉴: 방향키로 옆 줄 이동, 마우스로 장착', uiFix.byKey === '6' && uiFix.byMouse === '6,1' && uiFix.mode === 'bench', JSON.stringify(uiFix));
   check('포자꽃은 멀리서 기다려도 끝없이 부풀지 않음', uiFix.pumpMax > 2 && uiFix.pumpMax < 4, String(uiFix.pumpMax));
 
@@ -879,12 +881,12 @@ function check(name, ok, info = '') {
   });
   check('균사 군주: 갓을 베면 맞고, 갓 아래는 안전', cap.safe && cap.hit, JSON.stringify(cap));
 
-  // 43. 일반 몬스터 11종: 모든 자세가 양쪽 방향으로 그려짐(맞은 순간 포함)
+  // 43. 일반 몬스터 15종: 모든 자세가 양쪽 방향으로 그려짐(맞은 순간 포함)
   const mon = await page.evaluate(() => {
-    const g = window.__game, states = { K: ['idle', 'wind', 'charge'], Y: ['crouch', 'air'], L: ['idle', 'drop', 'wait', 'rise'], Z: ['idle', 'puff'], V: ['idle', 'tele', 'dive', 'back'], E: ['under', 'leap'] };
+    const g = window.__game, states = { K: ['idle', 'wind', 'charge'], Y: ['crouch', 'air'], L: ['idle', 'drop', 'wait', 'rise'], Z: ['idle', 'puff'], V: ['idle', 'tele', 'dive', 'back'], E: ['under', 'leap'], A: ['idle', 'fuse'], T: ['idle', 'tele'], g: ['idle', 'tele', 'spike'], i: ['idle', 'tele', 'blink'] };
     const bad = [], seen = new Set();
     for (const id in window.WORLD.rooms) for (const en of window.WORLD.rooms[id].ents) {
-      if (!'CFSKYLQZVEJ'.includes(en.type) || seen.has(en.type)) continue; seen.add(en.type);
+      if (!'CFSKYLQZVEJATgi'.includes(en.type) || seen.has(en.type)) continue; seen.add(en.type);
       H.setup('start', 6, 19); g.loadRoom(id, { x: 2, y: 2 }); g.cancelTransition();
       const e = g.enemies.find(o => o.type === en.type); if (!e) { bad.push(en.type + ' 없음'); continue; }
       for (const st of states[en.type] || ['idle']) for (const dir of [-1, 1]) for (const flash of [0, 1]) {
@@ -894,24 +896,24 @@ function check(name, ok, info = '') {
     }
     return { n: seen.size, bad };
   });
-  check('일반 몬스터 11종 모든 자세 그리기', mon.n === 11 && !mon.bad.length, JSON.stringify(mon));
+  check('일반 몬스터 15종 모든 자세 그리기', mon.n === 15 && !mon.bad.length, JSON.stringify(mon));
 
-  // 44. 투사체 6종·충격파 5종: 좌우 방향 모두 오류 없이 그려짐
+  // 44. 투사체 9종·충격파 8종: 좌우 방향 모두 오류 없이 그려짐
   const shots = await page.evaluate(() => {
     const g = window.__game; H.setup('start', 6, 19); const P0 = { x: 200, y: 200, w: 12, h: 12, vy: -80, g: 900, life: 2, color: '#ffcf7a' }, bad = [];
     for (const d of [-1, 1]) {
-      for (const o of [{ kind: 'spore' }, {}, { spine: true }, { feather: true }, { bubble: true }, { rock: true }, { rock: true, delay: 0.3 }, { bubble: true, life: 0.1 }]) g.projs.push({ ...P0, vx: d * 200, ...o });
-      for (const kind of ['mycel', 'toll', 'gust', 'mud', 'crystal']) g.waves.push({ x: 300, y: 400, w: 24, h: 30, vx: d * 300, life: 0.2, kind, color: '#7fe0d0' });
+      for (const o of [{ kind: 'spore' }, {}, { spine: true }, { feather: true }, { bubble: true }, { rock: true }, { rock: true, delay: 0.3 }, { bubble: true, life: 0.1 }, { kind: 'cinder' }, { kind: 'fireball' }, { kind: 'star' }, { kind: 'star', delay: 0.3 }]) g.projs.push({ ...P0, vx: d * 200, ...o });
+      for (const kind of ['mycel', 'toll', 'gust', 'mud', 'crystal', 'ember', 'flame', 'frost']) g.waves.push({ x: 300, y: 400, w: 24, h: 30, vx: d * 300, life: 0.2, kind, color: '#7fe0d0' });
     }
     const n = g.projs.length + g.waves.length; try { g.render(1.3); } catch (e) { bad.push(e.message); }
     g.projs.length = 0; g.waves.length = 0; return { n, bad };
   });
-  check('투사체·충격파 모두 그리기', shots.n === 26 && !shots.bad.length, JSON.stringify(shots));
+  check('투사체·충격파 모두 그리기', shots.n === 40 && !shots.bad.length, JSON.stringify(shots));
 
   // 45. 보스 넷: 모든 상태·방향·단계(맞은 순간 포함)가 오류 없이 그려짐
   const bossArt = await page.evaluate(() => {
     const g = window.__game, bad = []; let n = 0;
-    const J = { boss: ['throne', ['sleep', 'wake', 'idle', 'tele_charge', 'charge', 'stun', 'tele_leap', 'leap', 'land', 'tele_spore', 'dead']], warden: ['mine4', ['sleep', 'wake', 'idle', 'tele_roll', 'roll', 'uncurl', 'tele_burrow', 'under', 'erupt', 'tele_rocks', 'dead']], owl: ['belfry', ['sleep', 'wake', 'hover', 'tele_swoop', 'swoop', 'tele_feathers', 'feathers2', 'tele_toll', 'toll2', 'tele_plunge', 'aim', 'plunge', 'recover', 'dead']], keeper: ['fen4', ['sleep', 'wake', 'idle', 'tele_tongue', 'tongue', 'tele_bubbles', 'tele_dive', 'under', 'tele_lunge', 'lunge', 'beached', 'return', 'recover', 'dead']] };
+    const J = { boss: ['throne', ['sleep', 'wake', 'idle', 'tele_charge', 'charge', 'stun', 'tele_leap', 'leap', 'land', 'tele_spore', 'dead']], warden: ['mine4', ['sleep', 'wake', 'idle', 'tele_roll', 'roll', 'uncurl', 'tele_burrow', 'under', 'erupt', 'tele_rocks', 'dead']], owl: ['belfry', ['sleep', 'wake', 'hover', 'tele_swoop', 'swoop', 'tele_feathers', 'feathers2', 'tele_toll', 'toll2', 'tele_plunge', 'aim', 'plunge', 'recover', 'dead']], keeper: ['fen4', ['sleep', 'wake', 'idle', 'tele_tongue', 'tongue', 'tele_bubbles', 'tele_dive', 'under', 'tele_lunge', 'lunge', 'beached', 'return', 'recover', 'dead']], crab: ['ember4', ['sleep', 'wake', 'idle', 'tele_slam', 'slam', 'tele_mortar', 'tele_dash', 'dash', 'stun', 'tele_vent', 'recover', 'dead']], hart: ['frost4', ['sleep', 'wake', 'idle', 'tele_charge', 'charge', 'tele_stars', 'tele_leap', 'leap', 'land', 'tele_beams', 'blink', 'recover', 'dead']] };
     for (const name in J) { H.setup(J[name][0], 20, 5); if (name === 'boss') { g.S.bossDead = false; g.loadRoom('throne', { x: 20, y: 5 }); g.cancelTransition(); } const o = g[name];
       for (const st of J[name][1]) for (const face of [-1, 1]) for (const phase of [1, 2]) for (const flash of [0, 0.1]) {
         Object.assign(o, { state: st, face, phase, flash, t: 0.3, y: name === 'keeper' ? 340 : 300, sink: 0, vx: face * 300, puff: st === 'tele_tongue' ? 1 : 0, tongue: st === 'tongue' ? 0.8 : 0, tongueDir: face, path: { s: 0.4 }, markX: 480, mx: 480 });
@@ -919,7 +921,7 @@ function check(name, ok, info = '') {
         try { g.render(1.3 + n * 0.07); n++; } catch (e) { bad.push(`${name}:${st} ${e.message}`); } } }
     return { n, bad: [...new Set(bad)] };
   });
-  check('보스 넷 모든 자세 그리기', bossArt.n === 50 * 8 && !bossArt.bad.length, JSON.stringify(bossArt));
+  check('보스 여섯 모든 자세 그리기', bossArt.n === 75 * 8 && !bossArt.bad.length, JSON.stringify(bossArt));
 
   // 46. 주인공: 모든 동작·방향(벼린 칼 포함)이 오류 없이 그려지고, 그리기가 물리 상태를 건드리지 않음
   const heroArt = await page.evaluate(() => {
@@ -962,7 +964,7 @@ function check(name, ok, info = '') {
 
   // 49. 보스의 분노: 체력 절반이 되는 한 방에 시작, 그동안 서로 다치지 않고, 날아오던 것은 사라지고, 끝나면 싸움이 이어짐
   const rage = await page.evaluate(() => {
-    const g = window.__game, out = {}, J = { boss: ['throne', 'bossDead', 14, 19, ['idle', 'charge', 'leap']], warden: ['mine4', 'wardenDead', 14, 19, ['idle', 'uncurl', 'tele_burrow']], owl: ['belfry', 'owlDead', 16, 19, ['hover', 'recover', 'plunge']], keeper: ['fen4', 'fenDead', 36, 16, ['idle', 'tongue', 'beached', 'lunge']] };
+    const g = window.__game, out = {}, J = { boss: ['throne', 'bossDead', 14, 19, ['idle', 'charge', 'leap']], warden: ['mine4', 'wardenDead', 14, 19, ['idle', 'uncurl', 'tele_burrow']], owl: ['belfry', 'owlDead', 16, 19, ['hover', 'recover', 'plunge']], keeper: ['fen4', 'fenDead', 36, 16, ['idle', 'tongue', 'beached', 'lunge']], crab: ['ember4', 'crabDead', 14, 19, ['idle', 'dash', 'stun']], hart: ['frost4', 'hartDead', 14, 19, ['idle', 'charge', 'recover']] };
     for (const k in J) { const [room, flag, x, y, sts] = J[k]; out[k] = [];
       for (const st of sts) {
         H.setup(room, x, y); g.S[flag] = false; g.loadRoom(room, { x, y }); g.cancelTransition(); g.P.inv = 0; g.P.hp = 5;
@@ -979,29 +981,29 @@ function check(name, ok, info = '') {
     return out;
   });
   const rageAll = Object.values(rage).flat();
-  check('보스의 분노: 시작·무적·탄막 지우기·이어서 싸움', rageAll.length === 13 && rageAll.every(r => r.started && r.clear && r.phase === 2 && r.safe && r.grace && r.on && r.frames > 80 && r.frames < 130), JSON.stringify(rage));
+  check('보스의 분노: 시작·무적·탄막 지우기·이어서 싸움', rageAll.length === 19 && rageAll.every(r => r.started && r.clear && r.phase === 2 && r.safe && r.grace && r.on && r.frames > 80 && r.frames < 130), JSON.stringify(rage));
 
   // 50. 보스가 잠드는 순간: 남은 탄에 다치지 않고, 땅에 내려앉고, 보상이 나오고, 최종 보스는 어떤 경우에도 엔딩으로 이어짐
   const rest50 = await page.evaluate(() => {
-    const g = window.__game, out = {}, J = { boss: ['throne', 'bossDead', 14, 19, ''], warden: ['mine4', 'wardenDead', 14, 19, 'U'], owl: ['belfry', 'owlDead', 16, 19, '5'], keeper: ['fen4', 'fenDead', 36, 16, '8'] };
+    const g = window.__game, out = {}, J = { boss: ['throne', 'bossDead', 14, 19, ''], warden: ['mine4', 'wardenDead', 14, 19, 'U'], owl: ['belfry', 'owlDead', 16, 19, '5'], keeper: ['fen4', 'fenDead', 36, 16, '8'], crab: ['ember4', 'crabDead', 14, 19, ''], hart: ['frost4', 'hartDead', 14, 19, ''] };
     const start = k => { const [room, flag, x, y] = J[k]; H.setup(room, x, y); g.S[flag] = false; g.S.endPending = false; g.loadRoom(room, { x, y }); g.cancelTransition(); g.P.hp = 1; g.P.inv = 0; const o = g[k]; Object.assign(o, { state: 'idle', phase: 2, rageKind: k, sink: 0, y: k === 'keeper' ? 300 : 250 }); if (k === 'keeper') o.x = 38 * 24; g.defeat(o, k); return o; };
     for (const k in J) {
       const o = start(k), r = { saved: g.S[J[k][1]] }; let n = 0, ground = 0; for (let i = 0; i < 4; i++) g.projs.push({ x: g.P.x, y: g.P.y, w: 16, h: 16, vx: 0, vy: 0, g: 0, life: 9, color: '#fff' });
       while (g[k] && n++ < 420) { g.P.x = k === 'keeper' ? g.P.x : o.x; g.frames(1); if (g[k]) ground = o.y + o.h; if (n % 5 === 0) g.render(4 + n / 60); }
       r.frames = n; r.alive = !g.P.dead && g.P.hp === 1; r.floor = Math.abs(ground - (k === 'keeper' ? 17 : 20) * 24) < 2; r.item = !J[k][4] || g.S.got[Object.keys(g.S.got).pop()] === true || g.items.some(e => e.type === J[k][4]); r.mode = g.mode; out[k] = r;
     }
-    start('boss'); g.frames(30); g.loadRoom('start', { x: 6, y: 19 }); g.cancelTransition(); g.frames(3); out.left = [g.mode, g.S.endPending];       // 연출 중에 방을 나감
-    start('boss'); g.frames(30); g.P.hp = 0; g.P.dead = true; let n = 0; g.loadRoom('start', { x: 6, y: 19 }); g.cancelTransition(); g.resetPlayer(); while (g.mode !== 'ending' && n++ < 200) g.frames(1); out.died = g.mode;
+    start('hart'); g.frames(30); g.loadRoom('start', { x: 6, y: 19 }); g.cancelTransition(); g.frames(3); out.left = [g.mode, g.S.endPending];       // 연출 중에 방을 나감
+    start('hart'); g.frames(30); g.P.hp = 0; g.P.dead = true; let n = 0; g.loadRoom('start', { x: 6, y: 19 }); g.cancelTransition(); g.resetPlayer(); while (g.mode !== 'ending' && n++ < 200) g.frames(1); out.died = g.mode;
     g.mode = 'play'; g.frames(30); out.once = g.mode;   // 한 번 본 엔딩은 되풀이되지 않음
     return out;
   });
-  const fallAll = ['boss', 'warden', 'owl', 'keeper'].map(k => rest50[k]);
-  check('보스가 잠드는 순간: 안전·착지·보상', fallAll.every(r => r.saved && r.alive && r.floor && r.item && r.frames > 150 && r.frames < 330) && rest50.boss.mode === 'ending' && rest50.warden.mode === 'play', JSON.stringify(rest50));
+  const fallAll = ['boss', 'warden', 'owl', 'keeper', 'crab', 'hart'].map(k => rest50[k]);
+  check('보스가 잠드는 순간: 안전·착지·보상', fallAll.every(r => r.saved && r.alive && r.floor && r.item && r.frames > 150 && r.frames < 345) && rest50.hart.mode === 'ending' && ['boss', 'crab', 'warden'].every(k => rest50[k].mode === 'play'), JSON.stringify(rest50));
   check('최종 보스를 이기면 엔딩을 놓치지 않음', rest50.left[0] === 'ending' && rest50.left[1] === false && rest50.died === 'ending' && rest50.once === 'play', JSON.stringify([rest50.left, rest50.died, rest50.once]));
 
   // 51. 보스의 등장: 문이 닫히고, 조용하다가 포효와 함께 음악, 그동안 서로 다치지 않고, 두 번째부터는 짧고, 주인공이 화면 안에 있음
   const come51 = await page.evaluate(() => {
-    const g = window.__game, out = [], J = { boss: ['throne', 'bossDead', 7.3, 19], warden: ['mine4', 'wardenDead', 7.3, 19], owl: ['belfry', 'owlDead', 11.3, 19], keeper: ['fen4', 'fenDead', 37.5, 16] };
+    const g = window.__game, out = [], J = { boss: ['throne', 'bossDead', 7.3, 19], warden: ['mine4', 'wardenDead', 7.3, 19], owl: ['belfry', 'owlDead', 11.3, 19], keeper: ['fen4', 'fenDead', 37.5, 16], crab: ['ember4', 'crabDead', 7.3, 19], hart: ['frost4', 'hartDead', 7.3, 19] };
     for (const k in J) for (const again of [false, true]) {
       const [room, flag, x, y] = J[k]; H.setup(room, 20, 5); if (!again) g.S.met = {}; else g.S.met = { [k]: true };
       g.S[flag] = false; g.loadRoom(room, { x, y }); g.cancelTransition(); g.P.x = x * 24; g.P.hp = 5; g.P.inv = 0;
@@ -1012,8 +1014,114 @@ function check(name, ok, info = '') {
     }
     return out;
   });
-  check('보스의 등장: 문·무적·음악·이어서 싸움', come51.length === 8 && come51.every(r => r.asleep && r.woke && r.gate && r.safe && r.grace && r.music && r.met && r.next !== 'wake'), JSON.stringify(come51));
+  check('보스의 등장: 문·무적·음악·이어서 싸움', come51.length === 12 && come51.every(r => r.asleep && r.woke && r.gate && r.safe && r.grace && r.music && r.met && r.next !== 'wake'), JSON.stringify(come51));
   check('보스의 등장은 처음만 길고 다시 도전할 땐 짧음', come51.every(r => r.again ? r.sec > 0.9 && r.sec < 1.3 : r.sec > 2.6 && r.sec < 3.5), JSON.stringify(come51.map(r => [r.k, r.again, r.sec])));
+
+  // 52. 스테이지: 보스를 이겨야 다음 스테이지 문이 열리고, 처음 들어서면 스테이지 이름이 나옴
+  const stages = await page.evaluate(() => {
+    const g = window.__game, out = {}, door = () => g.grid[18][39];
+    const walk = (room, flags) => { H.setup(room, 33, 19, flags); const d = door(); H.hold('right'); H.run(110); H.reset(); const r = [d, g.room.id, g.banner && g.banner.top]; g.frames(40); return r; };
+    out.shut = walk('ember4', { bossDead: true, crabDead: false, visited: {} }).slice(0, 2); H.setup('throne', 33, 19, {}); g.S.bossDead = false; g.loadRoom('throne', { x: 5, y: 5 }); out.throneShut = door();
+    out.two = walk('throne', { bossDead: true, visited: {} }); out.three = walk('ember4', { bossDead: true, crabDead: true, visited: {} });
+    // 보스를 이긴 자리에서 바로 문이 열리고, 엔딩은 나오지 않음
+    out.live = [['throne', 'boss', 'bossDead'], ['ember4', 'crab', 'crabDead']].map(([room, k, flag]) => { H.setup(room, 20, 19); g.S[flag] = false; g.loadRoom(room, { x: 14, y: 19 }); g.cancelTransition(); const a = door(); g[k].state = 'idle'; g.defeat(g[k], k); let n = 0, top = ''; while (g[k] && n++ < 500) g.frames(1); top = g.banner && g.banner.text; H.reset(); return [a, door(), g.mode, top]; });
+    // 예전 저장 파일(1스테이지까지만 있던 때): 군주를 이겼어도 엔딩으로 끌려가지 않고 이어서 할 수 있음
+    localStorage.setItem('sporewood-save-v1', JSON.stringify({ bossDead: true, endPending: true, room: 'throne', x: 5, y: 19 })); localStorage.removeItem('sporewood-best-v2'); const old = g.loadSave(); out.old = [old.endPending, old.crabDead, old.hartDead];
+    localStorage.setItem('sporewood-save-v1', JSON.stringify({ bossDead: true, crabDead: true, hartDead: true })); out.won = g.loadSave().endPending; localStorage.removeItem('sporewood-save-v1');
+    return out;
+  });
+  check('스테이지 문: 이기기 전엔 닫힘, 이기면 다음 스테이지로', stages.shut[0] === 'd' && stages.shut[1] === 'ember4' && stages.throneShut === 'd' && stages.two[1] === 'ember1' && stages.two[2] === '2스테이지' && stages.three[1] === 'frost1' && stages.three[2] === '3스테이지', JSON.stringify(stages));
+  check('보스를 이긴 자리에서 문이 열리고 통과 안내', stages.live.every((r, i) => r[0] === 'd' && r[1] === '.' && r[2] === 'play' && r[3] === `${i + 1}스테이지 통과`), JSON.stringify(stages.live));
+  check('예전 저장 파일로 2스테이지에 이어짐', !stages.old[0] && stages.old[1] === false && stages.old[2] === false && stages.won === true, JSON.stringify([stages.old, stages.won]));
+
+  // 53. 2·3스테이지 방: 이단 점프 없이(대시+이끼 발톱) 끝까지 갈 수 있음
+  const routes = await page.evaluate(() => {
+    const g = window.__game, out = {}, tx = () => (g.P.x + 8) / 24, row = () => Math.round((g.P.y + g.P.h) / 24) - 1, steer = x => { const d = x - tx(); g.held.right = d > 0.15; g.held.left = d < -0.15; };
+    const go = room => { H.setup(room, 2, g.room && window.WORLD.rooms[room].h === 44 ? 41 : 19, { claw: true, dash: true, djump: false, maxHp: 99, bossDead: true, crabDead: true, hartDead: false }); g.P.hp = 99; };
+    // 목표 칸까지 한 번 움직임. 달빛 발판이면 막 켜졌을 때, when이 있으면 그 순간까지 기다렸다 뜀
+    const hop = (x, r, o = {}) => {
+      const m = g.moons.find(q => q.y === r + 1 && x >= q.x0 && x <= q.x1 + 1); let n = 0;
+      if (o.at != null) { while (Math.abs(tx() - o.at) > 0.2 && n++ < 300) { steer(o.at); g.frames(1); } H.reset(); g.frames(3); }
+      n = 0; while (n++ < 600 && ((m && !(g.cyc(m) < 0.35)) || (o.when && !o.when()))) g.frames(1);
+      if (!o.fall) g.press('jump'); n = 0;
+      while (n++ < 260) { steer(x); if (o.dash && n === 14) { g.press('dash'); g.frames(1); g.release('dash'); } g.frames(1); if (n > 4 && g.P.onGround && row() === r && Math.abs(x - tx()) < 0.6) break; }
+      H.reset(); g.frames(1); return g.P.onGround && row() === r;
+    };
+    // 솟는 바람을 타고 r줄까지 오름
+    const ride = (x, r, col, i) => { const w = g.room.wind[i]; let n = 0; while (n++ < 500 && !(g.windT % (w.on + w.off) < 0.2)) g.frames(1); g.press('jump'); n = 0; while (n++ < 400) { steer(row() <= r ? x : col); g.frames(1); if (n > 10 && g.P.onGround) break; } H.reset(); return row() === r; };
+    const leave = () => { const id = g.room.id; let n = 0; H.hold('right'); while (g.room.id === id && n++ < 900) g.frames(1); H.reset(); g.frames(60); return g.room.id; };
+    const off = i => () => { const j = g.jets[i], t = g.cyc(j); return t > j.on + 0.05 && t < j.on + 0.45; };
+    go('ember1'); out.ember1 = [hop(19, 19, { at: 12.2, dash: 1 }), hop(27, 19, { at: 22.3, when: off(0), fall: 1 }), hop(33, 16, { at: 28.2 }), hop(39.5, 19, { dash: 1 }), g.P.hp === 99, leave()];
+    go('ember2'); out.ember2 = [hop(19, 16, { at: 15.2 }), hop(24.5, 15, { when: off(0) }), hop(30, 16), hop(35.5, 19, { dash: 1 }), hop(42.7, 19, { at: 39.5, when: off(1), fall: 1 }), hop(46, 19, { when: off(2), fall: 1 }), hop(54.5, 19, { at: 46.3, dash: 1 }), hop(59.5, 19, { at: 55.5, when: off(3), fall: 1 }), g.P.hp === 99, leave()];
+    go('ember3'); out.ember3 = [hop(9.5, 38, { at: 7 }), ride(16.2, 25, 12.4, 0), hop(24.2, 25, { fall: 1, when: off(0) }), ride(22.5, 12, 27.4, 1), hop(13, 12, { fall: 1, when: off(1) }), hop(12, 8, { at: 14.4 }), hop(17, 5), hop(22, 6), g.P.hp === 99, leave()];
+    go('frost1'); out.frost1 = [hop(20, 17, { at: 14 }), hop(27.5, 19, { at: 21.5, dash: 1 }), g.P.hp === 99, leave()];
+    go('frost2'); out.frost2 = [hop(16.5, 16, { at: 11.3 }), hop(21.5, 16), hop(26.5, 16), hop(33, 19, { dash: 1 }), g.P.hp === 99, leave()];
+    go('frost3'); out.frost3 = [hop(9.3, 37, { at: 5.5 }), hop(15, 34), hop(21, 31), hop(25.5, 27), hop(20.5, 24, { at: 24.6 }), hop(13.5, 21), hop(8.5, 18), hop(4, 15), hop(11, 12), hop(18, 9), hop(23.5, 6), g.P.hp === 99, leave()];
+    // 문양·생명 그릇·결정 더미가 있는 높은 곳
+    const at = (room, x, y) => { go(room); g.loadRoom(room, { x, y }); g.cancelTransition(); g.clearEnemies(); g.P.hp = 99; g.frames(4); };
+    const got = c => Object.keys(g.S.got).length > 0;
+    at('ember1', 20, 19); out.e1top = [hop(22, 15), hop(28, 11), hop(21.4, 7, { at: 26.3 }), got()];
+    at('ember2', 35, 19); out.e2top = [hop(38, 15), hop(42.5, 11), hop(36.4, 7, { at: 41.3 }), g.S.owned.includes('9')];
+    at('ember3', 9, 12); out.e3H = [hop(3, 20, { fall: 1, at: 8.2 }), hop(2.3, 20, { fall: 1 }), got()];
+    at('frost1', 35, 19); out.f1top = [hop(28, 15, { at: 30 }), hop(32.5, 11), hop(37, 7), got()];
+    at('frost2', 38, 19); out.f2top = [hop(42, 15), hop(47.5, 12), hop(42.5, 9), hop(35.4, 6), g.S.owned.includes('0')];
+    return out;
+  });
+  const NEXT = { ember1: 'ember2', ember2: 'ember3', ember3: 'ember4', frost1: 'frost2', frost2: 'frost3', frost3: 'frost4' };
+  check('2·3스테이지 방: 이단 점프 없이 다치지 않고 통과', Object.entries(NEXT).every(([k, to]) => routes[k].slice(0, -1).every(Boolean) && routes[k][routes[k].length - 1] === to), JSON.stringify(routes));
+  check('2·3스테이지 보물: 이단 점프 없이 닿음', ['e1top', 'e2top', 'e3H', 'f1top', 'f2top'].every(k => routes[k].every(Boolean)), JSON.stringify(routes));
+
+  // 54. 지형지물: 용암·불기둥·달빛 발판·고드름
+  const haz = await page.evaluate(() => {
+    const g = window.__game, out = {}; let n;
+    H.setup('ember1', 11, 19); g.P.hp = 5; g.P.x = 15 * 24; g.P.y = 18 * 24; g.P.vy = 0; n = 0; while (g.P.hp === 5 && n++ < 90) g.frames(1); g.frames(120); out.lava = [g.P.hp, g.P.onGround, g.grid[19][Math.floor((g.P.x + 8) / 24)] === '.', Math.floor((g.P.x + 8) / 24) < 13];
+    const jet = (from, to) => { H.setup('ember1', 24, 19); g.P.inv = 0; const j = g.jets[0]; n = 0; while (!(g.cyc(j) > from && g.cyc(j) < to) && n++ < 400) { g.P.x = 20 * 24; g.frames(1); } g.P.hp = 5; g.P.inv = 0; g.P.x = 24 * 24 + 4; g.frames(3); return g.P.hp; }; out.jet = [jet(0.3, 0.5), jet(1.3, 1.5)];
+    H.setup('frost1', 13, 19); const m = g.moons[0], stand = () => { g.P.x = 19.5 * 24; g.P.y = 18 * 24 - g.P.h - 2; g.P.vy = 0; g.frames(6); return g.P.onGround; }; n = 0; while (!(g.cyc(m) < 0.1) && n++ < 400) g.frames(1); out.moon = [stand()]; n = 0; while (g.P.onGround && n++ < 300) g.frames(1); out.moon.push(n < 200, g.grid[18][19]);
+    H.setup('frost1', 28, 19, {}); g.P.hp = 5; g.P.inv = 0; const q = g.icicles[0]; g.P.x = q.x - 2; g.frames(60); const st1 = q.st; n = 0; while (g.P.hp === 5 && n++ < 120) g.frames(1); out.ice = [st1, g.P.hp]; g.P.x = 28 * 24 - 60; g.frames(200); out.ice.push(q.st);
+    H.setup('frost1', 28, 19, {}); g.P.hp = 5; g.P.inv = 0; H.hold('right'); g.frames(200); H.reset(); out.iceRun = g.P.hp;   // 멈추지 않고 달리면 안 맞음
+    return out;
+  });
+  check('용암: 한 칸 다치고 안전한 땅으로', haz.lava[0] === 4 && haz.lava[1] && haz.lava[3], JSON.stringify(haz.lava));
+  check('불기둥: 솟을 때만 다침', haz.jet[0] === 4 && haz.jet[1] === 5, JSON.stringify(haz.jet));
+  check('달빛 발판: 켜지면 딛고 꺼지면 떨어짐', haz.moon[0] && haz.moon[1] && haz.moon[2] === '.', JSON.stringify(haz.moon));
+  check('고드름: 머물면 맞고 달리면 피하고 다시 자람', haz.ice[1] === 4 && haz.ice[2] === 'hang' && haz.iceRun === 5, JSON.stringify([haz.ice, haz.iceRun]));
+
+  // 55. 새 적 네 종의 규칙
+  const foes55 = await page.evaluate(() => {
+    const g = window.__game, out = {}; let n;
+    const only = (room, type, x, y) => { H.setup(room, x, y, { noEnemies: false }); const e = g.enemies.find(v => v.type === type); g.enemies.splice(0, g.enemies.length, e); g.P.hp = 5; g.P.inv = 0; return e; };
+    const kill = e => { e.st = 'idle'; e.hp = 1; g.P.x = e.x - 40; g.P.y = 20 * 24 - g.P.h; g.P.face = 1; g.press('attack'); g.frames(4); g.release('attack'); };
+    let e = only('ember1', 'A', 21, 19); kill(e); const fuse = e.st, alive = !e.dead; g.P.hp = 5; g.P.inv = 0; n = 0; while (!e.dead && n++ < 120) { g.P.x = e.x - 20; g.P.vx = 0; g.frames(1); } g.frames(2); out.bomb = [fuse, alive, e.dead, g.P.hp];
+    e = only('ember1', 'A', 21, 19); kill(e); g.P.hp = 5; g.P.inv = 0; n = 0; while (!e.dead && n++ < 120) { g.P.x = e.x - 110; g.frames(1); } g.frames(2); out.away = g.P.hp;
+    e = only('ember1', 'T', 33, 11); g.P.x = e.x; g.P.y = 16 * 24 - g.P.h; n = 0; let q = null; while (!q && n++ < 400) { g.P.inv = 1; g.P.x = e.x; g.frames(1); q = g.projs.find(p => p.kind === 'cinder'); } out.fly = [!!q, q && q.vy > 0];
+    e = only('frost1', 'g', 36, 19); n = 0; while (e.st !== 'spike' && n++ < 400) { g.P.inv = 1; g.P.x = e.x - 90; g.frames(1); } const hp0 = e.hp; g.P.x = e.x - 40; g.P.y = 20 * 24 - g.P.h; g.P.face = 1; H.reset(); g.press('attack'); g.frames(4); g.release('attack'); const guard = e.hp === hp0; n = 0; while (e.st !== 'idle' && n++ < 200) { g.P.x = e.x - 200; g.frames(1); } g.P.x = e.x - 40; g.P.face = 1; g.frames(30); g.P.x = e.x - 40; g.P.face = 1; g.P.atkCd = 0; g.press('attack'); g.frames(4); g.release('attack'); out.hog = [guard, e.hp < hp0];
+    e = only('frost2', 'i', 18, 19); g.loadRoom; const x0 = e.x, y0 = e.y; n = 0; const seen = new Set(); let star = false; while (n++ < 500 && !(seen.has('blink') && e.st === 'idle')) { g.P.inv = 1; g.P.x = 20 * 24; g.P.y = 16 * 24; g.P.vy = 0; g.frames(1); seen.add(e.st); if (g.projs.some(p => p.kind === 'star')) star = true; } out.fairy = [star, seen.has('blink'), Math.hypot(e.x - x0, e.y - y0) > 20];
+    // 문양: 불씨 주머니(체력 2 이하 공격력 +1), 별똥 꼬리(대시 중 무적)
+    e = only('ember1', 'A', 21, 19); g.S.owned.push('9', '0'); const dmg = (eq, hp) => { g.S.equipped = eq; e.hp = 9; e.st = 'idle'; e.kT = 0; g.P.hp = hp; g.P.atkCd = 0; g.P.x = e.x - 40; g.P.y = 20 * 24 - g.P.h; g.P.face = 1; g.P.inv = 1; g.frames(20); g.P.x = e.x - 40; g.P.face = 1; g.press('attack'); g.frames(4); g.release('attack'); g.frames(30); return 9 - e.hp; }; out.s9 = [dmg([], 2), dmg(['9'], 2), dmg(['9'], 5)];
+    const dashHit = eq => { H.setup('ember1', 10, 19, { dash: true }); g.S.equipped = eq; g.P.hp = 5; g.P.inv = 0; g.P.face = 1; g.press('dash'); g.frames(2); g.release('dash'); g.projs.push({ x: g.P.x - 20, y: g.P.y - 10, w: 80, h: 60, vx: 0, vy: 0, g: 0, life: 0.05, color: '#fff' }); g.frames(2); return g.P.hp; }; out.s0 = [dashHit([]), dashHit(['0'])];
+    return out;
+  });
+  check('숯덩이벌레: 쓰러진 뒤 터짐, 물러서면 안전', foes55.bomb[0] === 'fuse' && foes55.bomb[1] && foes55.bomb[2] && foes55.bomb[3] === 4 && foes55.away === 5, JSON.stringify([foes55.bomb, foes55.away]));
+  check('불티 잠자리·별똥 요정: 불씨와 별을 던지고 자리를 옮김', foes55.fly.every(Boolean) && foes55.fairy.every(Boolean), JSON.stringify([foes55.fly, foes55.fairy]));
+  check('서리 고슴도치: 가시를 세우면 튕기고 접으면 베임', foes55.hog.every(Boolean), JSON.stringify(foes55.hog));
+  check('새 문양 둘: 불씨 주머니·별똥 꼬리', foes55.s9[1] === foes55.s9[0] + 1 && foes55.s9[2] === foes55.s9[0] && foes55.s0[0] === 4 && foes55.s0[1] === 5, JSON.stringify([foes55.s9, foes55.s0]));
+
+  // 56. 2·3스테이지 보스: 봇이 싸워서 모든 공격을 보고 이김. 사슴을 이기면 엔딩
+  const duel = await page.evaluate(() => {
+    const g = window.__game, out = {};
+    for (const [k, room, flag] of [['crab', 'ember4', 'crabDead'], ['hart', 'frost4', 'hartDead']]) {
+      H.setup(room, 5, 19, { dash: true, claw: true, nail: 2, bossDead: true, crabDead: k === 'hart', maxHp: 9 }); g.S[flag] = false; g.loadRoom(room, { x: 5, y: 19 }); g.cancelTransition(); const seen = new Set(); let n = 0, off = false; H.hold('right'); H.run(40); H.reset();
+      while (g[k] && g[k].state !== 'dead' && n++ < 60 * 200) { const o = g[k]; g.P.hp = 9; g.P.inv = 1; seen.add(o.state + (o.phase === 2 ? '2' : '')); const dx = o.x + o.w / 2 - g.P.x - 8; H.hold('right', dx > 40); H.hold('left', dx < -40);
+        if (o.phase === 1 && o.hp < o.maxHp / 2 + 6 && !(k === 'crab' ? ['tele_slam', 'tele_mortar', 'tele_dash', 'stun'] : ['tele_charge', 'tele_stars', 'tele_leap']).every(s => seen.has(s))) o.hp = Math.ceil(o.maxHp / 2) + 6;   // 1단계 공격도 모두 볼 때까지
+        if (o.hp < 12 && !['tele_slam2', 'tele_mortar2', 'tele_dash2', 'tele_vent2', 'tele_charge2', 'tele_stars2', 'tele_leap2', 'tele_beams2', 'blink2'].filter(s => (k === 'crab') === ['tele_slam2', 'tele_mortar2', 'tele_dash2', 'tele_vent2'].includes(s)).every(s => seen.has(s)) && n < 60 * 120) o.hp = 12;   // 분노한 뒤의 공격을 모두 볼 때까지 살려 둠
+        if (Math.abs(dx) < 60 && g.P.atkCd <= 0) { g.P.face = Math.sign(dx) || 1; g.press('attack'); } H.run(1); g.release('attack'); if (o.x < 20 || o.x + o.w > 40 * 24 - 20 || o.y + o.h > 20 * 24 + 1) off = true; if (n % 9 === 0) g.render(n / 60); }
+      H.reset(); const dead = g.S[flag]; n = 0; while (g[k] && n++ < 500) g.frames(1); out[k] = { seen: [...seen], dead, off, mode: g.mode };
+    }
+    return out;
+  });
+  const need = { crab: ['tele_slam', 'tele_mortar', 'tele_dash', 'stun', 'tele_slam2', 'tele_mortar2', 'tele_dash2', 'tele_vent2'], hart: ['tele_charge', 'tele_stars', 'tele_leap', 'tele_charge2', 'tele_stars2', 'tele_leap2', 'tele_beams2', 'blink2'] };
+  check('화로지기전: 공격 네 가지, 벽을 뚫지 않고, 이기면 계속 진행', need.crab.every(k => duel.crab.seen.includes(k)) && duel.crab.dead && !duel.crab.off && duel.crab.mode === 'play', JSON.stringify(duel.crab));
+  check('월식의 흰 사슴전: 공격 다섯 가지, 이기면 엔딩', need.hart.every(k => duel.hart.seen.includes(k)) && duel.hart.dead && !duel.hart.off && duel.hart.mode === 'ending', JSON.stringify(duel.hart));
 
   // 스크린샷 몇 장
   await page.evaluate(() => { H.setup('chasm', 20, 19, { dash: true }); window.__game.loadRoom('chasm', { x: 27, y: 19 }); H.run(10); window.__game.manual = false; window.__game.mode = 'play'; });
