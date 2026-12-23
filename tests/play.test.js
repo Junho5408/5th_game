@@ -960,6 +960,27 @@ function check(name, ok, info = '') {
   });
   check('타이틀·엔딩 무대 그리기', stage.n === 94 && !stage.bad.length, JSON.stringify(stage));
 
+  // 49. 보스의 분노: 체력 절반이 되는 한 방에 시작, 그동안 서로 다치지 않고, 날아오던 것은 사라지고, 끝나면 싸움이 이어짐
+  const rage = await page.evaluate(() => {
+    const g = window.__game, out = {}, J = { boss: ['throne', 'bossDead', 14, 19, ['idle', 'charge', 'leap']], warden: ['mine4', 'wardenDead', 14, 19, ['idle', 'uncurl', 'tele_burrow']], owl: ['belfry', 'owlDead', 16, 19, ['hover', 'recover', 'plunge']], keeper: ['fen4', 'fenDead', 36, 16, ['idle', 'tongue', 'beached', 'lunge']] };
+    for (const k in J) { const [room, flag, x, y, sts] = J[k]; out[k] = [];
+      for (const st of sts) {
+        H.setup(room, x, y); g.S[flag] = false; g.loadRoom(room, { x, y }); g.cancelTransition(); g.P.inv = 0; g.P.hp = 5;
+        const o = g[k], hp = Math.floor(o.maxHp / 2) + 1; Object.assign(o, { state: st, t: 0.5, hp, sink: 0, vx: 0, vy: 0, tongue: 0, tongueDir: 1, path: { x0: 900, y0: 358, x1: 40 * 24, s: 0.6, dur: 0.7, h: 100 } });
+        if (k === 'owl') { o.x = g.P.x + 22; o.y = g.P.y - 12; } else if (k !== 'keeper') { o.x = g.P.x + 26; o.y = 20 * 24 - o.h; }
+        if (k === 'keeper') { o.x = st === 'beached' ? g.P.x + 20 : g.P.x - 90; o.y = 340; if (st === 'lunge') { o.wantRage = true; o.phase = 1; } }
+        g.projs.push({ x: 60, y: 60, w: 10, h: 10, vx: 0, vy: 0, g: 0, life: 9, color: '#fff' });
+        if (st === 'lunge') { let n = 0; while (!(o.rage > 0) && n++ < 120) { g.P.inv = 1; g.frames(1); } }
+        else { g.P.face = o.x + o.w / 2 > g.P.x ? 1 : -1; g.press('attack'); let n = 0; while (!(o.rage > 0) && n++ < 30) { g.P.inv = 1; g.frames(1); } g.release('attack'); }
+        const r = { st, started: o.rage > 0, clear: g.projs.length === 0, phase: o.phase }, h0 = o.hp; g.P.inv = 0; g.P.hp = 5; let n = 0, frames = 0;
+        while (o.rage > 0 && n++ < 200) { g.P.x = o.x + o.w / 2 - 8; if (n % 20 === 0) g.press('attack'); if (n % 20 === 5) g.release('attack'); g.frames(1); frames++; if (n % 6 === 0) g.render(3 + n / 60); }
+        g.release('attack'); r.frames = frames; r.safe = g.P.hp === 5 && o.hp === h0; for (let i = 0; i < 18; i++) g.frames(1); r.grace = g.P.hp === 5; g.P.x = (k === 'owl' ? 20 : 5) * 24; const seen = new Set(); for (let i = 0; i < 260; i++) { g.P.inv = 1; g.frames(1); seen.add(o.state); } r.on = seen.size > 1 && !(o.rage > 0);
+        out[k].push(r); } }
+    return out;
+  });
+  const rageAll = Object.values(rage).flat();
+  check('보스의 분노: 시작·무적·탄막 지우기·이어서 싸움', rageAll.length === 13 && rageAll.every(r => r.started && r.clear && r.phase === 2 && r.safe && r.grace && r.on && r.frames > 80 && r.frames < 130), JSON.stringify(rage));
+
   // 스크린샷 몇 장
   await page.evaluate(() => { H.setup('chasm', 20, 19, { dash: true }); window.__game.loadRoom('chasm', { x: 27, y: 19 }); H.run(10); window.__game.manual = false; window.__game.mode = 'play'; });
   await page.waitForTimeout(400);

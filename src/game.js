@@ -665,6 +665,7 @@
       if (e.hp <= 0) killEnemy(e);
       if (hitsDown) pogod = true; else if (P.atkDir === 'side') recoil = true;
     }
+    for (const b of [boss, warden, owl, keeper]) if (b && b.rage > 0 && !P.swingHits.has(b) && overlap(box, b === boss ? bossHurt(b) : b)) { P.swingHits.add(b); SND.clink(); slashSpark(cx(b), cy(P)); if (hitsDown) pogod = true; }
     if (boss && boss.state !== 'dead' && boss.state !== 'sleep' && !P.swingHits.has(boss) && overlap(box, bossHurt(boss))) {
       P.swingHits.add(boss);
       boss.hp -= dmg; boss.flash = 0.1; addGauge(GAUGE_HIT); freeze = Math.max(freeze, TUNE.hitstop); shake = Math.max(shake, 3); SND.hit();
@@ -672,7 +673,7 @@
       burst(cx(P) + P.face * 30, cy(P), 10, '#ffd0c0', 240, 0.35, 2);
       if (hitsDown) pogod = true; else if (P.atkDir === 'side') recoil = true;
       if (boss.hp <= 0) killBoss();
-      else if (boss.phase === 1 && boss.hp <= boss.maxHp / 2) { boss.phase = 2; shake = 10; burst(cx(boss), cy(boss), 30, '#ff8a7a', 300, 0.8, 4); }
+      else if (boss.phase === 1 && boss.hp <= boss.maxHp / 2) enrage(boss, 'boss');
     }
     if (warden && !['dead', 'sleep', 'under'].includes(warden.state) && !P.swingHits.has(warden) && overlap(box, warden)) {
       const w = warden;
@@ -684,7 +685,7 @@
         slashSpark(cx(w), cy(P));
         if (!hitsDown && P.atkDir === 'side') recoil = true;
         if (w.hp <= 0) killWarden();
-        else if (w.phase === 1 && w.hp <= w.maxHp / 2) { w.phase = 2; shake = 10; burst(cx(w), cy(w), 30, '#c9a5ff', 300, 0.8, 4); }
+        else if (w.phase === 1 && w.hp <= w.maxHp / 2) enrage(w, 'warden');
       }
       if (hitsDown) pogod = true;
     }
@@ -697,7 +698,7 @@
       if (!hitsDown && P.atkDir === 'side') recoil = true;
       if (hitsDown) pogod = true;
       if (o.hp <= 0) killOwl();
-      else if (o.phase === 1 && o.hp <= o.maxHp / 2) { o.phase = 2; shake = 10; burst(cx(o), cy(o), 30, '#ffb347', 300, 0.8, 4); snd('roar', cx(o)); }
+      else if (o.phase === 1 && o.hp <= o.maxHp / 2) enrage(o, 'owl');
     }
     if (keeperHittable(keeper) && !P.swingHits.has(keeper) && overlap(box, keeper)) {
       const k = keeper;
@@ -708,7 +709,7 @@
       if (!hitsDown && P.atkDir === 'side') recoil = true;
       if (hitsDown) pogod = true;
       if (k.hp <= 0) killKeeper();
-      else if (k.phase === 1 && k.hp <= k.maxHp / 2) { k.phase = 2; shake = 10; burst(cx(k), k.y, 30, '#ff8a5a', 300, 0.8, 4); snd('croak', cx(k)); }
+      else if (k.phase === 1 && k.hp <= k.maxHp / 2) { if (['lunge', 'return'].includes(k.state)) k.wantRage = true; else enrage(k, 'keeper'); }   // 뛰어오르는 중이면 내려앉은 뒤에
     }
     for (const q of projs) if (q.bubble && !(q.delay > 0) && q.life > 0 && overlap(box, q)) {
       q.life = 0; burst(q.x + 8, q.y + 8, 10, q.color, 160, 0.35, 2); snd('pop', q.x); addGauge(4);
@@ -991,6 +992,7 @@
       if (w.t <= 0) warden = null;
       return;
     }
+    if (w.rage > 0) { rageStep(w, dt); w.vy = Math.min(1100, w.vy + GRAV * dt); if (moveY(w, w.vy * dt, false) === 'down') w.vy = 0; return; }
     const toP = Math.sign(cx(P) - cx(w)) || 1;
     w.t -= dt;
     switch (w.state) {
@@ -1085,6 +1087,7 @@
       if (o.t <= 0) owl = null;
       return;
     }
+    if (o.rage > 0) { rageStep(o, dt); owlFly(o, Math.max(minX, Math.min(maxX, cx(o))), 9 * T + Math.sin(o.rage * 40) * 2, 4, dt); return; }
     o.t -= dt;
     const px = cx(P);
     if (o.state !== 'swoop' && o.state !== 'plunge') o.face = Math.sign(px - cx(o)) || o.face;
@@ -1230,6 +1233,8 @@
       if (k.t <= 0) keeper = null;
       return;
     }
+    if (k.wantRage && !['lunge', 'return'].includes(k.state)) { k.wantRage = false; enrage(k, 'keeper'); }
+    if (k.rage > 0) { rageStep(k, dt); if (k.state === 'beached') k.y = floorY - k.h; else { k.sink += (0 - k.sink) * Math.min(1, dt * 6); k.y = surf - 50 + k.sink * 66; if (Math.random() < 0.5) splash(cx(k) + (Math.random() - 0.5) * 90, surf, 1); } return; }
     k.t -= dt;
     const inPool = () => { const x = cx(k); return x > 14 * T && x < 34 * T; };
     if (!['lunge', 'return', 'tongue'].includes(k.state)) k.face = Math.sign(px - cx(k)) || k.face;
@@ -1337,6 +1342,72 @@
     }
   }
 
+  // ───────────── 보스의 분노 (체력 절반) ─────────────
+  // 힘 모으기 → RAGE_POP에서 폭발(색·음악이 바뀜) → 숨 고르기. 그동안 보스는 공격하지도 다치지도 않고, 닿아도 아프지 않음. 플레이어는 계속 움직일 수 있음
+  const RAGE_T = 1.8, RAGE_POP = 0.55;
+  const RAGE = {
+    boss: { col: '#ffb648', name: '균사 군주', line: '갈라진 갓 사이로, 묻어 둔 불씨가 깨어난다', roar: ['roar'], next: 'idle' },
+    warden: { col: '#ff9ae0', name: '광맥 수호자', line: '달아오른 수정이 갑옷 밑에서 울기 시작한다', roar: ['roar'], next: 'idle' },
+    owl: { col: '#ff8a4a', name: '종지기 올빼미', line: '깨진 종이 울고, 깃털마다 노을이 옮겨붙는다', roar: ['roar', 'toll'], next: 'hover' },
+    keeper: { col: '#ff8a5a', name: '늪의 등롱지기', line: '등불이 붉게 물들고, 고요하던 늪이 끓어오른다', roar: ['roar', 'croak'], next: 'recover' },
+  };
+  const isHot = b => b.phase === 2 && !(b.rage > RAGE_T - RAGE_POP);
+  const ragePose = (b, gather, pop) => !(b.rage > 0) ? b.state : b.rage > RAGE_T - RAGE_POP ? gather : pop;
+  const raging = () => [boss, warden, owl, keeper].find(b => b && b.rage > 0) || null;
+  function enrage(b, kind) {
+    const R = RAGE[kind];
+    b.phase = 2; b.rage = RAGE_T; b.rageKind = kind; b.vx = 0; b.vy = Math.max(0, b.vy || 0); b.flash = 0.18; b.t = 0.7;
+    if (b.state !== 'beached') b.state = R.next;
+    if (kind === 'keeper') { b.tongue = 0; b.puff = 0; }
+    // 날아오던 것들은 빛 부스러기로 흩어짐
+    for (const q of projs) if (!(q.delay > 0)) burst(q.x + q.w / 2, q.y + q.h / 2, 6, q.color || R.col, 120, 0.4, 2);
+    for (const w of waves) burst(w.x + w.w / 2, w.y + w.h / 2, 8, w.color || R.col, 120, 0.4, 2);
+    projs = []; waves = [];
+    freeze = Math.max(freeze, 0.16); shake = Math.max(shake, 6); snd('gather', cx(b)); AU.rage();
+  }
+  function rageStep(b, dt) {
+    const R = RAGE[b.rageKind], was = b.rage; b.rage = Math.max(0, b.rage - dt); b.face = Math.sign(cx(P) - cx(b)) || b.face;
+    const pop = RAGE_T - RAGE_POP;
+    if (b.rage > pop) { shake = Math.max(shake, 1.5); return; }
+    if (was > pop) {
+      shake = 15; b.flash = 0.08; for (const n of R.roar) snd(n, cx(b)); snd('boom', cx(b)); if (b === owl && bell) bell.swing = 1;
+      burst(cx(b), cy(b), 46, R.col, 420, 0.9, 4); burst(cx(b), cy(b), 18, '#fff3d0', 260, 0.6, 3);
+      if (b === keeper && b.state !== 'beached') splash(cx(b), KEEP_SURF(), 34);
+      showBanner(R.name, R.line, 2.1, b === owl ? 330 : 0);
+    }
+    if (b.rage > 0.45) shake = Math.max(shake, 4.5);
+    if (b.rage <= 0) { b.t = 0.7; if (overlap(P, { x: b.x - 20, y: b.y - 20, w: b.w + 40, h: b.h + 40 })) P.inv = Math.max(P.inv, 0.7); }   // 겹쳐 서 있었다면 빠져나올 틈
+  }
+  // 분노 연출의 카메라: 보스 쪽으로 살짝 당겨졌다 돌아옴
+  function rageZoom() {
+    const b = raging(); if (!b) return null;
+    const q = RAGE_T - b.rage, ez = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+    return { z: 1 + 0.13 * Math.min(1, TUNE.shake) * ez(q / RAGE_POP) * ez(b.rage / 0.5), x: Math.max(0, Math.min(VW, cx(b) - cam.x)), y: Math.max(0, Math.min(VH, cy(b) - cam.y)) };
+  }
+  // 화면 효과. 연출이 끝난 뒤에도 불티와 가장자리 빛은 싸움이 끝날 때까지 남음
+  function drawRage(time) {
+    const AB = activeBoss(), b = AB && AB.b; if (!b || b.phase !== 2 || !b.rageKind) return;
+    const R = RAGE[b.rageKind], q = b.rage > 0 ? RAGE_T - b.rage : 9, bx = cx(b) - cam.x, by = cy(b) - cam.y - (b === boss ? 20 : 0), cl = v => Math.max(0, Math.min(1, v));
+    if (q < RAGE_POP) {   // 모으기: 어두워지며 빛이 빨려 듦
+      const k = cl(q / RAGE_POP), g = ctx.createRadialGradient(bx, by, 30, bx, by, 520 - 260 * k); g.addColorStop(0, 'rgba(4,4,10,0)'); g.addColorStop(1, `rgba(4,4,10,${0.55 * cl(k * 2)})`);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+      ctx.save(); ctx.translate(bx, by); halo(40 + 60 * k, R.col, 0.55 * k); ctx.restore();
+      ctx.lineCap = 'round'; for (let i = 0; i < 34; i++) { const u = cl(k * 1.5 - rnd(i) * 0.5), a = rnd(i + 70) * Math.PI * 2 + u * 0.9, r = (150 + rnd(i + 30) * 170) * (1 - u * u), l = 6 + 26 * u; if (u <= 0 || u >= 1) continue; strokes(hexA(i % 4 ? R.col : '#fff3d0', 0.85 * Math.min(1, u * 3)), 1.4 + rnd(i + 5) * 1.4, () => { ctx.moveTo(bx + Math.cos(a) * r, by + Math.sin(a) * r); ctx.lineTo(bx + Math.cos(a - 0.05) * (r + l), by + Math.sin(a - 0.05) * (r + l)); }); }
+      return;
+    }
+    if (q < RAGE_T) {   // 폭발: 충격 고리와 빛살
+      const e = q - RAGE_POP, out = cl(e / 0.12) * cl((RAGE_T - RAGE_POP - e) / 0.5);
+      const g = ctx.createRadialGradient(bx, by, 90, bx, by, 620); g.addColorStop(0, hexA(R.col, 0.1 * out)); g.addColorStop(1, `rgba(6,3,8,${0.55 * out})`); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+      for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2 + rnd(i) * 0.2, r0 = 110 + rnd(i + 8) * 70 + e * 120, l = 60 + rnd(i + 3) * 170, f = out * (0.25 + 0.25 * Math.abs(Math.sin(time * 26 + i * 2.1))); strokes(hexA(R.col, f), 1.4 + rnd(i + 15) * 2.4, () => { ctx.moveTo(bx + Math.cos(a) * r0, by + Math.sin(a) * r0); ctx.lineTo(bx + Math.cos(a) * (r0 + l), by + Math.sin(a) * (r0 + l)); }); }
+      for (const d of [0, 0.13, 0.32]) { const u = cl((e - d) / 0.75); if (u <= 0 || u >= 1) continue; const r = 20 + 560 * (1 - (1 - u) ** 2.4); strokes(hexA(R.col, 0.5 * (1 - u)), 16 * (1 - u) + 2, () => { ctx.moveTo(bx + r, by); ctx.arc(bx, by, r, 0, 7); }); strokes(hexA('#fff6dc', 0.9 * (1 - u)), 3.4 * (1 - u) + 0.6, () => { ctx.moveTo(bx + r, by); ctx.arc(bx, by, r, 0, 7); }); }
+      const fl = cl(1 - e / 0.22) * 0.28 * Math.min(1, TUNE.shake);   // 화면 흔들림을 줄이면 번쩍임도 줄어듦
+      if (fl > 0) { ctx.fillStyle = hexA('#fff3d8', fl); ctx.fillRect(0, 0, VW, VH); }
+    }
+    // 분노한 동안 계속: 바닥에서 오르는 불티 + 가장자리 빛
+    const on = cl((q - RAGE_POP) / 0.8), eg = ctx.createRadialGradient(VW / 2, VH / 2, VH * 0.52, VW / 2, VH / 2, VW * 0.62); eg.addColorStop(0, hexA(R.col, 0)); eg.addColorStop(1, hexA(R.col, on * (0.13 + 0.05 * Math.sin(time * 3.2)))); ctx.fillStyle = eg; ctx.fillRect(0, 0, VW, VH);
+    for (let i = 0; i < 18; i++) { const u = (time * (0.09 + rnd(i) * 0.1) + rnd(i + 11)) % 1; dots(hexA(R.col, on * 0.75 * Math.sin(u * Math.PI)), [[rnd(i + 21 + Math.floor(time * (0.09 + rnd(i) * 0.1) + rnd(i + 11))) * VW + Math.sin(time * 1.6 + i) * 12, VH - 40 - u * 380, 1 + rnd(i + 4) * 1.5]]); }
+  }
+
   // ───────────── 보스: 균사 군주 ─────────────
   function makeBoss(tx, ty) {
     return { x: tx * T - 12, y: (ty + 2) * T - 64, w: 48, h: 64, hp: BHP(BOSS_HP), maxHp: BHP(BOSS_HP), vx: 0, vy: 0, state: 'sleep', t: 0, face: -1, flash: 0, last: null, phase: 1 };
@@ -1362,6 +1433,7 @@
       if (b.t <= 0) { boss = null; startEnding(); }
       return;
     }
+    if (b.rage > 0) { rageStep(b, dt); b.vy = Math.min(1100, b.vy + GRAV * dt); if (moveY(b, b.vy * dt, false) === 'down') b.vy = 0; return; }
     const toP = Math.sign(cx(P) - cx(b)) || 1;
     b.t -= dt;
     switch (b.state) {
@@ -2309,7 +2381,7 @@
   };
   function drawBoss(time, b = boss) {
     if (!b) return;
-    const st = b.state, W = b.flash > 0, C = teleC(W, blink(st, time)), hot = b.phase === 2, sleep = st === 'sleep', dead = st === 'dead', tele = st.startsWith('tele');
+    const st = ragePose(b, 'land', 'wake'), W = b.flash > 0, C = teleC(W, blink(b.state, time)), hot = isHot(b), sleep = st === 'sleep', dead = st === 'dead', tele = st.startsWith('tele');
     const want = KING[st === 'leap' && b.vy > 60 ? 'drop' : st] || KING.idle, p = b.pose ||= want.slice(); for (let i = 0; i < want.length; i++) p[i] = lerp(p[i], want[i], rdt * (st === 'land' ? 30 : 17));
     const [lean, sq, hdx, hdy, tilt, fx, fy, sa, bx, by, orb, brow] = p, f = b.face, flick = Math.sin(time * 5) * 0.5 + 0.5;
     const ember = dead ? '#ffe3a0' : hot ? '#ffb648' : '#ff6a48', br = Math.sin(time * (sleep ? 1.2 : 2.1)), jit = st === 'tele_charge' || (dead && b.t > 0.6) ? Math.sin(time * 70) * 1.3 : 0;
@@ -2394,7 +2466,7 @@
 
   // 광맥 수호자: 갑옷판을 겹겹이 두른 굴착 벌레. 등엔 수정 밭, 앞발은 삽, 코엔 곡괭이 뿔
   function drawWardenBody(w, time) {
-    const st = w.state, C = teleC(w.flash > 0, blink(st, time)), W = w.flash > 0, hot = w.phase === 2, sleep = st === 'sleep', dead = st === 'dead';
+    const st = ragePose(w, 'uncurl', 'tele_rocks'), C = teleC(w.flash > 0, blink(w.state, time)), W = w.flash > 0, hot = isHot(w), sleep = st === 'sleep', dead = st === 'dead';
     const cr = hot ? '#ff9ae0' : '#a9dcff', ph = time * (st === 'idle' ? 3 : 7), br = Math.sin(time * (sleep ? 1.4 : 2.4)) * 0.018;
     if (st === 'roll' || st === 'tele_roll') {   // 공: 빛은 그대로, 갑옷 무늬와 수정만 구름
       const roll = st === 'roll', spin = roll ? time * 15 : Math.sin(time * 45) * 0.09;
@@ -2464,7 +2536,7 @@
   }
   // 늪의 등롱지기: 등이 통째로 작은 늪인 늙은 두꺼비. 부들·버섯·이끼를 이고, 덩굴 등롱을 흔든다
   function drawKeeperBody(k, time) {
-    const st = k.state, W = k.flash > 0, C = teleC(W, false), hot = k.phase === 2, lc = hot ? '#ff8a5a' : '#ffe08a', f = k.face;
+    const st = k.state === 'beached' ? 'beached' : ragePose(k, 'tele_dive', 'tele_bubbles'), W = k.flash > 0, C = teleC(W, false), hot = isHot(k), lc = hot ? '#ff8a5a' : '#ffe08a', f = k.face;
     const air = st === 'lunge' || st === 'return', beach = st === 'beached', shut = st === 'sleep' || st === 'dead', dive = st === 'tele_dive', bub = st === 'tele_bubbles';
     const br = shut ? 0 : Math.sin(time * (beach ? 9 : 2.4)) * (beach ? 0.035 : 0.018), s = air ? k.path.s : 0;
     const L = keeperLure(k, time), lx = (L.x - cx(k)) * f, ly = L.y - (k.y + k.h);
@@ -2521,7 +2593,7 @@
   }
   function drawKeeper(time) {
     const k = keeper; if (!k) return;
-    const mx = cx(k), hot = k.phase === 2, lc = hot ? '#ff8a5a' : '#ffe08a';
+    const mx = cx(k), hot = isHot(k), lc = hot ? '#ff8a5a' : '#ffe08a';
     if (k.state === 'under' || k.state === 'tele_lunge') {   // 물밑: 큰 그림자 + 눈빛 + 등불, 솟기 직전엔 물결 고리
       const lure = keeperLure(k, time), y = KEEP_SURF(), go = k.state === 'tele_lunge';
       ctx.save(); ctx.translate(mx, y + 34); ctx.fillStyle = 'rgba(4,14,12,0.5)'; for (const [x, yy, rx, ry] of [[0, 0, 46, 17], [-30, 7, 18, 9], [30, 7, 18, 9]]) { ctx.beginPath(); ctx.ellipse(x, yy, rx, ry, 0, 0, 7); ctx.fill(); }
@@ -2542,7 +2614,7 @@
 
   // 종지기 올빼미: 밧줄 목걸이에 작은 종을 단 늙은 파수꾼. 날개깃을 한 장씩 펼친다
   function drawOwlBody(o, time) {
-    const st = o.state, W = o.flash > 0, C = teleC(W, blink(st, time)), hot = o.phase === 2, eye = hot ? '#ff6a3a' : '#ffb347';
+    const st = ragePose(o, 'recover', 'tele_feathers'), W = o.flash > 0, C = teleC(W, blink(o.state, time)), hot = isHot(o), eye = hot ? '#ff6a3a' : '#ffb347';
     const perch = st === 'sleep', dead = st === 'dead', swoop = st === 'swoop', plunge = st === 'plunge', fan = st === 'tele_feathers', wind = st === 'tele_swoop', toll = st === 'tele_toll', rise = st === 'tele_plunge', rest = st === 'recover';
     if (swoop) ctx.rotate(0.5); if (wind) ctx.rotate(-0.2); if (dead) ctx.rotate(0.5);
     const back = hot ? '#4d4a5e' : '#3f5d6b', deep = hot ? '#373349' : '#2b4553', pale = '#e9d9b4';
@@ -2793,9 +2865,9 @@
     if (S.lost && S.lost.room === room.id) L.push({ x: S.lost.x + 8, y: S.lost.y + 14, r: 130, i: 0.85, c: '#9fd8ff' });
     if (boss) L.push({ x: cx(boss), y: boss.y + 30, r: 170, i: 0.55, c: '#ff8a7a' });
     if (warden && warden.state !== 'under') L.push({ x: cx(warden), y: warden.y + 16, r: 150, i: 0.5, c: '#c9a5ff' });
-    if (keeper) { const lp = keeperLure(keeper, uiT); L.push({ x: lp.x, y: lp.y, r: keeper.state === 'under' ? 90 : 170, i: keeper.state === 'tele_bubbles' ? 0.85 : 0.6, c: keeper.phase === 2 ? '#ff8a5a' : '#ffe08a' }); }
+    if (keeper) { const lp = keeperLure(keeper, uiT); L.push({ x: lp.x, y: lp.y, r: keeper.state === 'under' ? 90 : 170, i: keeper.state === 'tele_bubbles' ? 0.85 : 0.6, c: isHot(keeper) ? '#ff8a5a' : '#ffe08a' }); }
     if (P.healT > 0 && has('8')) L.push({ x: cx(P), y: cy(P), r: 140, i: 0.6, c: '#bff5d0' });
-    if (owl && owl.y > -owl.h) L.push({ x: cx(owl), y: owl.y + 14, r: 150, i: 0.55, c: owl.phase === 2 ? '#ff8a5a' : '#ffcf7a' });
+    if (owl && owl.y > -owl.h) L.push({ x: cx(owl), y: owl.y + 14, r: 150, i: 0.55, c: isHot(owl) ? '#ff8a5a' : '#ffcf7a' });
     if (bell) L.push({ x: BELL_X, y: BEAM_Y + 40, r: 120 + 60 * bell.swing, i: 0.45 + 0.4 * bell.swing, c: '#ffd59a' });
     window.ART.lighting(ctx, art, L, cam, VW, VH);
     window.ART.post(ctx, art, VW, VH);
@@ -3013,8 +3085,9 @@
       ctx.fillStyle = sh; ctx.fillRect(0, VH - 90, VW, 90);
       ctx.shadowColor = 'rgba(0,0,0,0.95)'; ctx.shadowBlur = 8 * RS; ctx.font = `20px ${DISPLAY}`; ctx.textAlign = 'center'; ctx.fillStyle = UI.bone; ctx.fillText(AB.name, VW / 2, y - 11); ctx.shadowBlur = 0;
       ctx.strokeStyle = 'rgba(236,228,204,0.25)'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.stroke();
-      ctx.shadowColor = UI.ember; ctx.shadowBlur = 10 * RS;
-      ctx.strokeStyle = UI.ember; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w * f, y); ctx.stroke();
+      const mad = isHot(AB.b) && AB.b.rageKind, bc = mad ? RAGE[AB.b.rageKind].col : UI.ember, pop = mad && AB.b.rage > 0 ? AB.b.rage / (RAGE_T - RAGE_POP) : 0;
+      ctx.shadowColor = bc; ctx.shadowBlur = (mad ? 16 + 14 * pop : 10) * RS; ctx.strokeStyle = bc; ctx.lineWidth = 4 + 4 * pop; ctx.beginPath(); ctx.moveTo(x, y);
+      if (mad) { const x1 = x + w * f; for (let px = x; px < x1; px += 5) ctx.lineTo(px, y + Math.sin(px * 0.16 + uiT * 9) * (0.9 + 3 * pop) * Math.min(1, (x1 - px) / 20)); ctx.lineTo(x1, y); } else ctx.lineTo(x + w * f, y); ctx.stroke();
       ctx.shadowBlur = 0;
       knot(x - 8, y, 3, UI.bone); knot(x + w + 8, y, 3, UI.bone); knot(x + w / 2, y + 8, 2, 'rgba(236,228,204,0.6)');
     }
@@ -3561,7 +3634,10 @@
     if (mode === 'title' || !room) drawTitle(time);
     else {
       const covered = mode === 'ending' && endT >= END_BLOOM + 1.3;   // 에필로그가 화면을 다 덮은 뒤에는 방을 그리지 않음
-      if (!covered) drawWorld(time);
+      if (!covered) {
+        const Z = rageZoom(); ctx.save(); if (Z) { ctx.translate(Z.x, Z.y); ctx.scale(Z.z, Z.z); ctx.translate(-Z.x, -Z.y); }
+        drawWorld(time); if (mode !== 'ending') drawRage(time); ctx.restore();
+      }
       if (P.dead && mode === 'play') drawDeath();
       if (!covered) drawHUD();
       if (mode === 'map') drawMap();
@@ -3739,7 +3815,7 @@
     set manual(v) { manual = v; }, advance,
     newGame, loadRoom, saveGame, resetPlayer,
     clearEnemies() { enemies = []; },
-    benchLayout, pose, get banner() { return banner; }, spitPump, drawEnemy, cam, canvas: cv, get RS() { return RS; }, set rsCap(v) { rsCap = v; },
+    benchLayout, pose, enrage, RAGE, get banner() { return banner; }, spitPump, drawEnemy, cam, canvas: cv, get RS() { return RS; }, set rsCap(v) { rsCap = v; },
     TUNE, TUNE_PRESETS, tuneDefaults, simulateJump, toggleTune, AU, setDifficulty, DIFFS, get difficulty() { return diffName; },
     cancelTransition() { transition = null; freeze = 0; banner = null; popup = null; },
     frames(n) { for (let i = 0; i < n; i++) { handleMenus(); step(STEP); step(STEP); for (const k in pressed) pressed[k] = false; } },

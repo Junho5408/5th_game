@@ -187,7 +187,7 @@
   };
   // ───────────── 믹스 레벨 (tests/mix.js 측정으로 맞춘 값) ─────────────
   const TRACK_LV = { title: 0.62, forest: 0.69, fungus: 0.66, dusk: 0.81, stone: 0.7, grove: 0.74, royal: 0.96, mine: 0.91, crystal: 1.0, boss: 0.84, warden: 0.88, owl: 0.77, sky: 0.74, fen: 0.693, keeper: 0.813, ending: 0.73 };
-  const SFX_LV = { step: 17.0, tick: 3.51, healCharge: 1.75, shard: 3.02, map: 7.38, select: 3.91, deny: 2.39, spit: 2.77, crumble: 17.97, jump: 3.42, walljump: 2.86, djump: 3.55, land: 1.94, pogo: 2.74, swing: 10.36, dash: 10.02, pop: 2.85, clink: 2.69, rock: 1.98, heal: 1.43, feather: 2.26, swoop: 4.67, chirp: 2.58, gust: 6.42, hit: 2.576, crunch: 1.903, ready: 2.665, splash: 2.341, croak: 2.993, toll: 1.19, hurt: 3.67, boom: 1.59, breakwall: 2.11, gate: 3.27, roar: 3.06, die: 2.55, item: 0.71, ability: 1.07, rest: 0.84, wake: 1.07 };
+  const SFX_LV = { step: 17.0, tick: 3.51, healCharge: 1.75, shard: 3.02, map: 7.38, select: 3.91, deny: 2.39, spit: 2.77, crumble: 17.97, jump: 3.42, walljump: 2.86, djump: 3.55, land: 1.94, pogo: 2.74, swing: 10.36, dash: 10.02, pop: 2.85, clink: 2.69, rock: 1.98, heal: 1.43, feather: 2.26, swoop: 4.67, chirp: 2.58, gust: 6.42, hit: 2.576, crunch: 1.903, ready: 2.665, splash: 2.341, croak: 2.993, gather: 1.687, toll: 1.19, hurt: 3.67, boom: 1.59, breakwall: 2.11, gate: 3.27, roar: 3.06, die: 2.55, item: 0.71, ability: 1.07, rest: 0.84, wake: 1.07 };
   const AMB_LV = { drip: 1, forest: 1.85, grove: 1.49, dusk: 1.75, fungus: 4.46, stone: 2.95, royal: 4.33, mine: 3.88, crystal: 6.21, sky: 0.98, fen: 2.824 };
   // 음악 덕킹: [몇 dB 낮출지, 유지 시간(초)]
   const PUMP = { hurt: [5, 0.35], boom: [4, 0.4], breakwall: [4, 0.5], roar: [6, 0.9], gate: [3, 0.3], toll: [4, 0.6], item: [8, 1.1], ability: [9, 1.6], rest: [5, 0.8] };
@@ -271,6 +271,8 @@
     hit: p => { const r = 0.88 + Math.random() * 0.24; tone('square', 200 * r, 80 * r, 0.08, 0.12, p, 0.1); hiss('lowpass', 3000 * r, 300, 0.1, 0.18, p, 0.1); tone('sine', 150 * r, 55, 0.09, 0.22, p, 0.05); },
     // 처치: 묵직한 저음 + 바스러지는 소리
     crunch: p => { tone('sine', 140, 40, 0.2, 0.22, p, 0.12); hiss('bandpass', 2400, 700, 0.14, 0.3, p, 0.15, 1.5); tone('triangle', 640, 220, 0.11, 0.2, p, 0.2); hiss('highpass', 4000, 2500, 0.05, 0.12, p, 0.1); },
+    // 분노 직전: 낮은 데서 차오르는 울림 + 빨려 드는 바람
+    gather: p => { tone('sawtooth', 48, 150, 0.6, 0.12, p, 0.35, 0.35); tone('sine', 90, 420, 0.6, 0.1, p, 0.5, 0.4); hiss('bandpass', 260, 2600, 0.6, 0.14, p, 0.4, 1.2); },
     // 개굴: 낮게 떨리는 울음 (등롱지기)
     croak: p => { for (let i = 0; i < 3; i++) tone('sawtooth', 110 - i * 8, 70, 0.09 + i * 0.03, 0.12, p, 0.25); hiss('bandpass', 700, 300, 0.25, 0.12, p, 0.2, 3); tone('square', 220, 140, 0.18, 0.05, p, 0.2); },
     // 첨벙: 물 튀는 소리 + 꿀렁 하는 낮은 거품
@@ -357,6 +359,14 @@
   window.AUDIO = {
     init, sfx, setVolume, vol, TRACKS, AMB_KEYS: null,
     music(id) { startTrack(id); },
+    // 보스가 분노하면: 음악이 잠깐 가라앉았다가, 한 음 높고 빠르게 + 잔박을 더해 돌아옴
+    rage() {
+      if (!AC || !cur || cur.fading || cur.rage) return;
+      const t = AC.currentTime, g = cur.gain.gain, L = TRACK_LV[cur.id] ?? 1, tr = cur.tr;
+      cur.rage = true; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.setTargetAtTime(L * 0.08, t, 0.08); g.setTargetAtTime(L, t + 0.75, 0.12);
+      cur.tr = { ...tr, bpm: tr.bpm * 1.1, root: tr.root + 1, hat: [...new Set([...(tr.hat || []), 0, 2, 4, 6, 8, 10, 12, 14])] };
+    },
+    get raging() { return !!(cur && cur.rage); },
     room(id, ambKey) { startTrack(ROOM_TRACK[id] || 'forest'); setAmbience(ambKey); },
     duck(on) {
       ducked = on; if (!AC) return;
