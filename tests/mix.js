@@ -15,7 +15,7 @@ const SFX = {
   jump: -21, walljump: -21, djump: -20, land: -21, pogo: -20, swing: -19, dash: -19, pop: -20, clink: -19, rock: -22, heal: -22,
   // 큰 사건
   feather: -21, swoop: -19, chirp: -24, gust: -26,
-  hit: -16, crunch: -15, ready: -21, splash: -20, croak: -16, gather: -18, toll: -15, hurt: -14, boom: -14, breakwall: -14, gate: -16, roar: -15, die: -14, item: -18, ability: -17, rest: -20, wake: -20,
+  hit: -16, crunch: -15, ready: -21, splash: -20, croak: -16, gather: -18, release: -16, toll: -15, hurt: -14, boom: -14, breakwall: -14, gate: -16, roar: -15, die: -14, item: -18, ability: -17, rest: -20, wake: -20,
 };
 const TOL = 1.5;          // 허용 오차 (LU)
 const PHONE_LOSS = 12;    // 250Hz 아래를 잘랐을 때 이보다 많이 줄면 "휴대폰에서 잘 안 들림"

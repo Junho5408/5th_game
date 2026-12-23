@@ -981,6 +981,24 @@ function check(name, ok, info = '') {
   const rageAll = Object.values(rage).flat();
   check('보스의 분노: 시작·무적·탄막 지우기·이어서 싸움', rageAll.length === 13 && rageAll.every(r => r.started && r.clear && r.phase === 2 && r.safe && r.grace && r.on && r.frames > 80 && r.frames < 130), JSON.stringify(rage));
 
+  // 50. 보스가 잠드는 순간: 남은 탄에 다치지 않고, 땅에 내려앉고, 보상이 나오고, 최종 보스는 어떤 경우에도 엔딩으로 이어짐
+  const rest50 = await page.evaluate(() => {
+    const g = window.__game, out = {}, J = { boss: ['throne', 'bossDead', 14, 19, ''], warden: ['mine4', 'wardenDead', 14, 19, 'U'], owl: ['belfry', 'owlDead', 16, 19, '5'], keeper: ['fen4', 'fenDead', 36, 16, '8'] };
+    const start = k => { const [room, flag, x, y] = J[k]; H.setup(room, x, y); g.S[flag] = false; g.S.endPending = false; g.loadRoom(room, { x, y }); g.cancelTransition(); g.P.hp = 1; g.P.inv = 0; const o = g[k]; Object.assign(o, { state: 'idle', phase: 2, rageKind: k, sink: 0, y: k === 'keeper' ? 300 : 250 }); if (k === 'keeper') o.x = 38 * 24; g.defeat(o, k); return o; };
+    for (const k in J) {
+      const o = start(k), r = { saved: g.S[J[k][1]] }; let n = 0, ground = 0; for (let i = 0; i < 4; i++) g.projs.push({ x: g.P.x, y: g.P.y, w: 16, h: 16, vx: 0, vy: 0, g: 0, life: 9, color: '#fff' });
+      while (g[k] && n++ < 420) { g.P.x = k === 'keeper' ? g.P.x : o.x; g.frames(1); if (g[k]) ground = o.y + o.h; if (n % 5 === 0) g.render(4 + n / 60); }
+      r.frames = n; r.alive = !g.P.dead && g.P.hp === 1; r.floor = Math.abs(ground - (k === 'keeper' ? 17 : 20) * 24) < 2; r.item = !J[k][4] || g.S.got[Object.keys(g.S.got).pop()] === true || g.items.some(e => e.type === J[k][4]); r.mode = g.mode; out[k] = r;
+    }
+    start('boss'); g.frames(30); g.loadRoom('start', { x: 6, y: 19 }); g.cancelTransition(); g.frames(3); out.left = [g.mode, g.S.endPending];       // 연출 중에 방을 나감
+    start('boss'); g.frames(30); g.P.hp = 0; g.P.dead = true; let n = 0; g.loadRoom('start', { x: 6, y: 19 }); g.cancelTransition(); g.resetPlayer(); while (g.mode !== 'ending' && n++ < 200) g.frames(1); out.died = g.mode;
+    g.mode = 'play'; g.frames(30); out.once = g.mode;   // 한 번 본 엔딩은 되풀이되지 않음
+    return out;
+  });
+  const fallAll = ['boss', 'warden', 'owl', 'keeper'].map(k => rest50[k]);
+  check('보스가 잠드는 순간: 안전·착지·보상', fallAll.every(r => r.saved && r.alive && r.floor && r.item && r.frames > 150 && r.frames < 330) && rest50.boss.mode === 'ending' && rest50.warden.mode === 'play', JSON.stringify(rest50));
+  check('최종 보스를 이기면 엔딩을 놓치지 않음', rest50.left[0] === 'ending' && rest50.left[1] === false && rest50.died === 'ending' && rest50.once === 'play', JSON.stringify([rest50.left, rest50.died, rest50.once]));
+
   // 스크린샷 몇 장
   await page.evaluate(() => { H.setup('chasm', 20, 19, { dash: true }); window.__game.loadRoom('chasm', { x: 27, y: 19 }); H.run(10); window.__game.manual = false; window.__game.mode = 'play'; });
   await page.waitForTimeout(400);

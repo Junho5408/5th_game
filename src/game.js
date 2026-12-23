@@ -162,19 +162,20 @@
   AU.music('title');
 
   // ───────────── 저장 ─────────────
-  const SAVE_KEY = 'sporewood-save-v1';
+  const SAVE_KEY = 'sporewood-save-v1', BEST_KEY = 'sporewood-best-v1';
   function newSave() {
     return {
       dash: false, claw: false, maxHp: 5, owned: [], equipped: [], shards: 0, nail: 0,
       djump: false, wardenDead: false, owlDead: false, fenDead: false,
       bench: { room: 'start', x: 6, y: 19 }, visited: {}, got: {}, bossDead: false,
-      lost: null, deaths: 0, time: 0,
+      lost: null, deaths: 0, time: 0, endPending: false,
     };
   }
   let S = newSave();
   function saveGame() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* 저장 불가 환경 */ } }
   function loadSave() {
-    try { const raw = localStorage.getItem(SAVE_KEY); if (raw) return Object.assign(newSave(), JSON.parse(raw)); } catch (e) { /* 무시 */ }
+    try { const raw = localStorage.getItem(SAVE_KEY); if (raw) { const s = Object.assign(newSave(), JSON.parse(raw)); if (s.bossDead && !localStorage.getItem(BEST_KEY)) s.endPending = true; return s; } }   // 엔딩 기록이 없으면 아직 못 본 것
+    catch (e) { /* 무시 */ }
     return null;
   }
   const has = id => S.equipped.includes(id);
@@ -399,6 +400,7 @@
   function hurt(n, srcX, ignoreInv) {
     if (P.dead || mode !== 'play') return;
     if (!ignoreInv && P.inv > 0) return;
+    if (dying()) { if (!ignoreInv) return; n = 0; }   // 보스를 쓰러뜨린 뒤: 가시는 되돌려 보내기만 함
     P.hp -= n; P.inv = INVULN * (has('4') ? 1.6 : 1) * DIFF.inv; P.healT = 0; P.dashT = 0;
     freeze = 0.12; shake = 9; hurtFlash = 0.35; SND.hurt();
     burst(cx(P), cy(P), 14, '#ffffff', 260, 0.4, 3);
@@ -969,29 +971,13 @@
   function makeWarden(tx, ty) {
     return { x: tx * T - 16, y: (ty + 2) * T - 44, w: 56, h: 44, hp: BHP(WARDEN_HP), maxHp: BHP(WARDEN_HP), vx: 0, vy: 0, state: 'sleep', t: 0, face: -1, flash: 0, last: null, phase: 1, bounces: 0, mx: 0 };
   }
-  function killWarden() {
-    const w = warden;
-    w.state = 'dead'; w.t = 1.2; freeze = 0.25; shake = 12; snd('boom', cx(w)); snd('roar', cx(w)); AU.music(null);
-    setTimeout(() => { if (room && room.id === 'mine4') AU.room('mine4', art.themeKey); }, 3500);
-    burst(cx(w), cy(w), 50, '#c9a5ff', 380, 1, 5);
-    dropShards(cx(w), cy(w), 28);
-    S.wardenDead = true; setGate(false);
-    const e = room.ents.find(x => x.type === 'U');
-    const key = `${room.id}:${e.x},${e.y}`;
-    if (e && !S.got[key]) items.push({ type: 'U', x: e.x * T + 4, y: e.y * T + 2, w: 16, h: 20, key, t: 0 });
-    saveGame();
-  }
+  const killWarden = () => defeat(warden, 'warden');
   function updateWarden(dt) {
     const w = warden;
     if (!w) return;
     w.flash = Math.max(0, w.flash - dt);
     const fast = w.phase === 2, floorY = 20 * T;
-    if (w.state === 'dead') {
-      w.t -= dt;
-      if (Math.random() < 0.4) burst(cx(w), cy(w), 3, '#c9a5ff', 120, 0.5, 3);
-      if (w.t <= 0) warden = null;
-      return;
-    }
+    if (w.state === 'dead') { dyingFall(w, dt); if (dyingStep(w, dt)) warden = null; return; }
     if (w.rage > 0) { rageStep(w, dt); w.vy = Math.min(1100, w.vy + GRAV * dt); if (moveY(w, w.vy * dt, false) === 'down') w.vy = 0; return; }
     const toP = Math.sign(cx(P) - cx(w)) || 1;
     w.t -= dt;
@@ -1056,19 +1042,7 @@
     return { x: BELL_X - 22, y: BEAM_Y - 40, w: 44, h: 40, hp: BHP(OWL_HP), maxHp: BHP(OWL_HP), state: 'sleep', t: 0, face: -1, flash: 0, last: null, phase: 1,
       side: 1, path: null, markX: 0, vy: 0 };
   }
-  function killOwl() {
-    const o = owl;
-    o.state = 'dead'; o.t = 1.6; o.vy = -200; freeze = 0.25; shake = 12; snd('boom', cx(o)); snd('toll', cx(o)); AU.music(null);
-    setTimeout(() => { if (room && room.id === 'belfry') AU.room('belfry', art.themeKey); }, 3500);
-    burst(cx(o), cy(o), 50, '#ffb347', 380, 1, 5);
-    for (let i = 0; i < 24; i++) parts.push({ x: cx(o), y: cy(o), vx: (Math.random() - 0.5) * 300, vy: -Math.random() * 200, life: 1.6, max: 1.6, color: '#e8dcc0', size: 4, g: 200 });
-    dropShards(cx(o), cy(o), 30);
-    S.owlDead = true; setGate(false);
-    if (bell) bell.swing = 1;
-    const e = room.ents.find(x => x.type === '5');
-    if (e) { const key = `${room.id}:${e.x},${e.y}`; if (!S.got[key]) items.push({ type: '5', x: e.x * T + 4, y: e.y * T + 2, w: 16, h: 20, key, t: 0 }); }
-    saveGame();
-  }
+  const killOwl = () => defeat(owl, 'owl');
   function owlFly(o, tx, ty, k, dt) {   // 목표 위치로 부드럽게 (k: 따라붙는 빠르기)
     const a = Math.min(1, dt * k);
     o.x += (tx - o.w / 2 - o.x) * a; o.y += (ty - o.h / 2 - o.y) * a;
@@ -1081,12 +1055,7 @@
     if (!o) return;
     o.flash = Math.max(0, o.flash - dt);
     const fast = o.phase === 2, floorY = 20 * T, minX = 2 * T + 22, maxX = room.w * T - 2 * T - 22;
-    if (o.state === 'dead') {
-      o.t -= dt; o.vy = Math.min(900, o.vy + GRAV * dt); o.y = Math.min(floorY - o.h, o.y + o.vy * dt);
-      if (Math.random() < 0.4) burst(cx(o), cy(o), 3, '#ffb347', 120, 0.5, 3);
-      if (o.t <= 0) owl = null;
-      return;
-    }
+    if (o.state === 'dead') { o.vy = Math.min(900, o.vy + GRAV * dt); o.y = Math.min(floorY - o.h, o.y + o.vy * dt); if (dyingStep(o, dt)) owl = null; return; }
     if (o.rage > 0) { rageStep(o, dt); owlFly(o, Math.max(minX, Math.min(maxX, cx(o))), 9 * T + Math.sin(o.rage * 40) * 2, 4, dt); return; }
     o.t -= dt;
     const px = cx(P);
@@ -1198,19 +1167,7 @@
   const KEEP_SURF = () => 17 * T;            // 웅덩이 수면 높이
   const keeperPoolX = x => Math.max(15.5 * T, Math.min(32.5 * T, x));
   function keeperHittable(k) { return k && !['sleep', 'dead', 'under', 'tele_lunge'].includes(k.state) && k.sink < 0.6; }
-  function killKeeper() {
-    const k = keeper;
-    k.state = 'dead'; k.t = 2; freeze = 0.25; shake = 12; snd('boom', cx(k)); snd('croak', cx(k)); AU.music(null);
-    setTimeout(() => { if (room && room.id === 'fen4') AU.room('fen4', art.themeKey); }, 3500);
-    burst(cx(k), cy(k), 50, '#ffe08a', 380, 1, 5);
-    for (let i = 0; i < 20; i++) parts.push({ x: cx(k), y: cy(k), vx: (Math.random() - 0.5) * 300, vy: -Math.random() * 260, life: 1.6, max: 1.6, color: '#a8e6b0', size: 4, g: 300 });
-    dropShards(cx(k), k.y, 30);
-    projs = projs.filter(q => !q.bubble);
-    S.fenDead = true; setGate(false);
-    const e = room.ents.find(x => x.type === '8');
-    if (e) { const key = `${room.id}:${e.x},${e.y}`; if (!S.got[key]) items.push({ type: '8', x: e.x * T + 4, y: e.y * T + 2, w: 16, h: 20, key, t: 0 }); }
-    saveGame();
-  }
+  const killKeeper = () => defeat(keeper, 'keeper');
   function keeperBubbles(k, n) {
     const mx = cx(k) + k.face * 39, my = k.y + 10;
     for (let i = 0; i < n; i++) {
@@ -1227,10 +1184,11 @@
     if (!k) return;
     k.flash = Math.max(0, k.flash - dt);
     const fast = k.phase === 2, px = cx(P), surf = KEEP_SURF(), floorY = 17 * T;
-    if (k.state === 'dead') {
-      k.t -= dt; k.sink = Math.min(1.4, k.sink + dt * 0.6); k.y = surf - 50 + k.sink * 60;
-      if (Math.random() < 0.3) splash(cx(k) + (Math.random() - 0.5) * 50, surf, 2);
-      if (k.t <= 0) keeper = null;
+    if (k.state === 'dead') {   // 웅덩이에서는 천천히 가라앉고, 뭍에서는 그 자리에 엎드림
+      const pool = cx(k) > 14 * T && cx(k) < 34 * T, rest = pool ? surf - 50 + k.sink * 60 : floorY - k.h;
+      k.vy = Math.min(900, (k.vy || 0) + GRAV * dt); k.y = Math.min(rest, k.y + k.vy * dt);
+      if (pool && k.y >= rest) { k.sink = Math.min(0.5, k.sink + dt * 0.22); if (Math.random() < 0.3) splash(cx(k) + (Math.random() - 0.5) * 50, surf, 2); }
+      if (dyingStep(k, dt)) keeper = null;
       return;
     }
     if (k.wantRage && !['lunge', 'return'].includes(k.state)) { k.wantRage = false; enrage(k, 'keeper'); }
@@ -1380,8 +1338,10 @@
   }
   // 분노 연출의 카메라: 보스 쪽으로 살짝 당겨졌다 돌아옴
   function rageZoom() {
+    const ez = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }, d = dying();
+    if (d) { const D = DIE[d.dieKind], q = dieQ(d); return { z: 1 + Math.min(1, TUNE.shake) * 0.17 * ez(q / 0.5) * ez(1 - (q - D.pop) / 0.8), x: Math.max(0, Math.min(VW, cx(d) - cam.x)), y: Math.max(0, Math.min(VH, cy(d) - cam.y)) }; }
     const b = raging(); if (!b) return null;
-    const q = RAGE_T - b.rage, ez = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+    const q = RAGE_T - b.rage;
     return { z: 1 + 0.13 * Math.min(1, TUNE.shake) * ez(q / RAGE_POP) * ez(b.rage / 0.5), x: Math.max(0, Math.min(VW, cx(b) - cam.x)), y: Math.max(0, Math.min(VH, cy(b) - cam.y)) };
   }
   // 화면 효과. 연출이 끝난 뒤에도 불티와 가장자리 빛은 싸움이 끝날 때까지 남음
@@ -1408,6 +1368,71 @@
     for (let i = 0; i < 18; i++) { const u = (time * (0.09 + rnd(i) * 0.1) + rnd(i + 11)) % 1; dots(hexA(R.col, on * 0.75 * Math.sin(u * Math.PI)), [[rnd(i + 21 + Math.floor(time * (0.09 + rnd(i) * 0.1) + rnd(i + 11))) * VW + Math.sin(time * 1.6 + i) * 12, VH - 40 - u * 380, 1 + rnd(i + 4) * 1.5]]); }
   }
 
+  // ───────────── 보스가 잠드는 순간 ─────────────
+  // 마지막 한 방(멈춤 + 느린 시간) → 몸에서 빛이 새어 나옴(gaps) → pop에서 빛으로 풀려남 → 보상·자막. 이겼으면 가시가 아닌 것에는 다치지 않음
+  const DIE = {
+    warden: { pop: 1.35, end: 2.7, col: '#d9b8ff', sfx: 'clink', cry: 'roar', shards: 28, item: 'U', flag: 'wardenDead', room: 'mine4', line: '무거운 갑옷을 벗고, 깊은 땅의 꿈으로 돌아갔다' },
+    owl: { pop: 1.45, end: 2.8, col: '#ffcf7a', sfx: 'feather', cry: 'toll', shards: 30, item: '5', flag: 'owlDead', room: 'belfry', line: '마지막 종소리와 함께, 긴 파수를 마쳤다' },
+    keeper: { pop: 1.5, end: 2.9, col: '#ffe08a', sfx: 'pop', cry: 'croak', shards: 30, item: '8', flag: 'fenDead', room: 'fen4', line: '붉던 등불이 꺼지고, 늪이 다시 고요해졌다' },
+    boss: { pop: 1.9, end: 3.6, col: '#ffd98a', sfx: 'ready', cry: 'roar', shards: 40, flag: 'bossDead' },
+  };
+  let slowT = 0;
+  const dying = () => [boss, warden, owl, keeper].find(b => b && b.state === 'dead' && b.dieKind) || null;
+  const dieQ = b => DIE[b.dieKind].end - b.t;                       // 쓰러진 뒤 흐른 시간
+  const dieA = b => b && b.state === 'dead' && b.dieKind ? Math.max(0, Math.min(1, 1 - (dieQ(b) - DIE[b.dieKind].pop) / 0.55)) : 1;   // 몸의 불투명도
+  const gaps = D => [0.3, 0.55, 0.78].map(k => k * D.pop);          // 빛이 새는 세 순간
+  function defeat(b, kind) {
+    const D = DIE[kind];
+    b.state = 'dead'; b.dieKind = kind; b.t = D.end; b.rage = 0; b.wantRage = false; b.vx = 0; b.vy = Math.min(0, b.vy || 0) * 0.3 - (kind === 'owl' ? 160 : 0); b.flash = 0.12; b.cut = P.face * (P.atkDir === 'side' ? 0.32 : 1.2);
+    if (kind === 'keeper') { b.tongue = 0; b.puff = 0; }
+    for (const q of projs) if (!(q.delay > 0)) burst(q.x + q.w / 2, q.y + q.h / 2, 6, q.color || D.col, 120, 0.4, 2);
+    projs = []; waves = [];
+    freeze = 0.38; slowT = 0.6; shake = 14; snd('boom', cx(b)); snd('crunch', cx(b)); AU.music(null);
+    burst(cx(b), cy(b), 40, D.col, 420, 1, 4);
+    // 기록은 바로 남김 (연출 중에 게임을 꺼도 이긴 것은 이긴 것). 최종 보스는 엔딩을 볼 때까지 표시해 둠
+    S[D.flag] = true; if (kind === 'boss') S.endPending = true; setGate(false); saveGame();
+  }
+  function dyingFall(b, dt) { b.vy = Math.min(1100, b.vy + GRAV * dt); if (moveY(b, b.vy * dt, false) === 'down') b.vy = 0; }
+  function dyingStep(b, dt) {   // 끝나면 true
+    const D = DIE[b.dieKind], was = dieQ(b); b.t -= dt; const q = dieQ(b), hit = at => was < at && q >= at, x = cx(b), y = cy(b);
+    if (hit(0.12)) snd(D.cry, x);
+    gaps(D).forEach((at, i) => { if (hit(at)) { shake = Math.max(shake, 5 + i * 2); b.flash = 0.05; snd(D.sfx, x); snd('hit', x); burst(x + (Math.random() - 0.5) * b.w * 0.6, y + (Math.random() - 0.5) * b.h * 0.6, 14, D.col, 300, 0.6, 3); } });
+    if (hit(D.pop)) {
+      shake = 11; snd('release', x); snd('boom', x);
+      for (let i = 0; i < 70; i++) parts.push({ x: x + (Math.random() - 0.5) * b.w * 1.3, y: y + (Math.random() - 0.5) * b.h * 1.2, vx: (Math.random() - 0.5) * 150, vy: -30 - Math.random() * 150, life: 1.2 + Math.random() * 1.2, max: 2.4, color: i % 3 ? D.col : '#fffbe6', size: 2.5 + Math.random() * 3, g: -40 });
+      const bits = { warden: ['#b48aff', 34, 700, 420], owl: ['#e8dcc0', 34, 70, 190], keeper: ['#a8e6b0', 26, 340, 300] }[b.dieKind];   // 수정 조각 / 흩날리는 깃털 / 이끼
+      if (bits) for (let i = 0; i < bits[1]; i++) parts.push({ x, y, vx: (Math.random() - 0.5) * bits[3] * 1.6, vy: -Math.random() * bits[3], life: 1.8, max: 1.8, color: bits[0], size: 5, g: bits[2] });
+      dropShards(x, y, D.shards); if (b === owl && bell) bell.swing = 1;
+      const e = D.item && room.ents.find(v => v.type === D.item), key = e && `${room.id}:${e.x},${e.y}`;
+      if (e && !S.got[key] && !items.some(v => v.key === key)) { items.push({ type: D.item, x: e.x * T + 4, y: e.y * T + 2, w: 16, h: 20, key, t: 0 }); burst(e.x * T + 12, e.y * T + 12, 24, '#fff3b0', 160, 0.9, 3, -60); }
+    }
+    if (D.line && hit(D.pop + 0.35)) { showBanner(`${RAGE[b.dieKind].name}, 잠들다`, D.line, 3, P.y - cam.y < 190 ? 330 : 104); AU.room(room.id, art.themeKey); }
+    return b.t <= 0;
+  }
+  function drawDying(time) {
+    const b = dying(); if (!b) return;
+    const D = DIE[b.dieKind], q = dieQ(b), x = cx(b) - cam.x, y = cy(b) - cam.y - (b === boss ? 14 : 0), cl = v => Math.max(0, Math.min(1, v)), calm = Math.min(1, TUNE.shake);
+    const e = q - D.pop, dark = cl(1 - e / 0.4) * (0.5 + 0.12 * cl(q / D.pop));
+    const g = ctx.createRadialGradient(x, y, 60, x, y, 460); g.addColorStop(0, 'rgba(4,4,10,0)'); g.addColorStop(1, `rgba(4,4,10,${dark})`); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+    if (q < 0.22) {   // 마지막 한 방: 몸을 가르는 빛줄기
+      const k = 1 - q / 0.22, L = 520; ctx.save(); ctx.translate(x, y); ctx.rotate(b.cut);
+      for (const [c, w] of [[hexA(D.col, 0.55), 15], ['#fffdf2', 6]]) { ctx.fillStyle = c; poly([[-L, 0], [0, -w * k], [L, 0], [0, w * k]])(); ctx.fill(); } ctx.restore();
+    }
+    // 몸에서 새어 나오는 빛살: 틈이 벌어질 때마다 늘어남
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    if (e < 0.35) gaps(D).forEach((at, i) => {
+      const u = cl((q - at) / 0.18); if (!u) return; const n = 3 + i;
+      for (let j = 0; j < n; j++) { const a = rnd(i * 9 + j + 3) * Math.PI * 2 + time * 0.16 * (j % 2 ? 1 : -1), l = (110 + rnd(i * 5 + j) * 170) * u * (1 + 0.5 * cl(q / D.pop)), w = 0.05 + rnd(i + j * 7) * 0.07, al = (0.3 + 0.12 * Math.sin(time * 19 + i * 3 + j)) * u * cl(1 - e / 0.35);
+        const bg = ctx.createRadialGradient(x, y, 4, x, y, l); bg.addColorStop(0, hexA('#fffbe6', Math.min(1, al * 2.2))); bg.addColorStop(0.35, hexA(D.col, al * 1.3)); bg.addColorStop(1, hexA(D.col, 0)); ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, l, a - w, a + w); ctx.closePath(); ctx.fill(); }
+    });
+    if (e < 0) { ctx.save(); ctx.translate(x, y); halo(50 + 70 * cl(q / D.pop), D.col, 0.2 + 0.45 * cl(q / D.pop) ** 2); ctx.restore(); ctx.restore(); return; }
+    // 풀려남: 부드러운 고리와 따뜻한 빛이 방을 채웠다 가라앉음
+    const warm = cl(e / 0.15) * cl((D.end - q) / (D.end - D.pop)), wg = ctx.createRadialGradient(x, y, 10, x, y, 260 + 420 * cl(e / 0.7)); wg.addColorStop(0, hexA('#fff3cf', 0.6 * warm)); wg.addColorStop(0.4, hexA(D.col, 0.26 * warm)); wg.addColorStop(1, hexA(D.col, 0)); ctx.fillStyle = wg; ctx.fillRect(0, 0, VW, VH);
+    for (const d of [0, 0.22]) { const u = cl((e - d) / 1.1); if (u > 0 && u < 1) strokes(hexA('#fff6dc', 0.7 * (1 - u) ** 1.5), 9 * (1 - u) + 0.8, () => { const r = 16 + 460 * (1 - (1 - u) ** 2.6); ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 7); }); }
+    const fl = cl(1 - e / 0.3) * 0.26 * calm; if (fl > 0) { ctx.fillStyle = hexA('#fff6e0', fl); ctx.fillRect(0, 0, VW, VH); }
+    ctx.restore();
+  }
+
   // ───────────── 보스: 균사 군주 ─────────────
   function makeBoss(tx, ty) {
     return { x: tx * T - 12, y: (ty + 2) * T - 64, w: 48, h: 64, hp: BHP(BOSS_HP), maxHp: BHP(BOSS_HP), vx: 0, vy: 0, state: 'sleep', t: 0, face: -1, flash: 0, last: null, phase: 1 };
@@ -1416,23 +1441,13 @@
     const tiles = room.gate || [[0, 17], [0, 18], [0, 19]];
     for (const [x, y] of tiles) grid[y][x] = closed ? 'G' : '.';
   }
-  function killBoss() {
-    boss.state = 'dead'; boss.t = 2.4; freeze = 0.3; shake = 16; snd('boom', cx(boss)); snd('roar', cx(boss)); AU.music(null);
-    burst(cx(boss), cy(boss), 60, '#ff8a7a', 420, 1.2, 5);
-    dropShards(cx(boss), cy(boss), 40);
-    S.bossDead = true; setGate(false); saveGame();
-  }
+  const killBoss = () => defeat(boss, 'boss');
   function updateBoss(dt) {
     const b = boss;
     if (!b) return;
     b.flash = Math.max(0, b.flash - dt);
     const fast = b.phase === 2;
-    if (b.state === 'dead') {
-      b.t -= dt;
-      if (Math.random() < 0.4) burst(cx(b) + (Math.random() - 0.5) * 40, cy(b) + (Math.random() - 0.5) * 50, 3, '#ff8a7a', 120, 0.5, 3);
-      if (b.t <= 0) { boss = null; startEnding(); }
-      return;
-    }
+    if (b.state === 'dead') { dyingFall(b, dt); if (dyingStep(b, dt)) { boss = null; startEnding(); } return; }
     if (b.rage > 0) { rageStep(b, dt); b.vy = Math.min(1100, b.vy + GRAV * dt); if (moveY(b, b.vy * dt, false) === 'down') b.vy = 0; return; }
     const toP = Math.sign(cx(P) - cx(b)) || 1;
     b.t -= dt;
@@ -1620,12 +1635,14 @@
     if (mode === 'ending') { endT += dt; return; }
     if (mode !== 'play') return;
     if (freeze > 0) { freeze -= dt; return; }
+    if (slowT > 0) { slowT -= dt; dt *= 0.3; }
     S.time += dt;
     if (P.dead) {
       deathT -= dt; updateParticles(dt);
       if (deathT <= 0) startTransition(respawnAtBench);
       return;
     }
+    if (S.endPending && !boss) { startEnding(); return; }   // 최종 보스를 이겼는데 엔딩을 못 본 채 방을 나갔거나 껐다 켠 경우
     updatePlayer(dt);
     updateScarf(dt);
     updateEnemies(dt);
@@ -2828,15 +2845,12 @@
     }
     for (const s of shardDrops) { ctx.save(); ctx.translate(s.x + 3.5, s.y + 3); form(poly([[0, -5], [3.6, -0.6], [0, 5], [-3.6, -0.6]]), '#ffd766', -3.6, -5, 7.2, 10, { lw: 1.1, light: 'rgba(255,255,235,0.85)', shade: 'rgba(210,110,20,0.4)' }); ctx.restore(); }
     for (const e of enemies) shadow(cx(e), e.y + e.h, e.w * 0.5);
-    if (boss && boss.state !== 'sleep') shadow(cx(boss), boss.y + boss.h, 38);
-    if (warden && warden.state !== 'under') shadow(cx(warden), warden.y + warden.h, 30);
-    if (owl && owl.y > 0 && owl.state !== 'sleep') shadow(cx(owl), owl.y + owl.h, 22);
+    if (boss && boss.state !== 'sleep' && dieA(boss) > 0.5) shadow(cx(boss), boss.y + boss.h, 38);
+    if (warden && warden.state !== 'under' && dieA(warden) > 0.5) shadow(cx(warden), warden.y + warden.h, 30);
+    if (owl && owl.y > 0 && owl.state !== 'sleep' && dieA(owl) > 0.5) shadow(cx(owl), owl.y + owl.h, 22);
     // 어두운 실루엣 지형 위에서도 보이도록 캐릭터에 지역색 역광(테두리 빛)
     for (const e of enemies) drawEnemyLit(e, time);
-    if (boss) litSprite(cx(boss), boss.y + 10, 130, 12, () => drawBoss(time));
-    drawWarden(time);
-    drawOwl(time);
-    drawKeeper(time);
+    for (const [b, f] of [[boss, () => litSprite(cx(boss), boss.y + 10, 130, 12, () => drawBoss(time))], [warden, () => drawWarden(time)], [owl, () => drawOwl(time)], [keeper, () => drawKeeper(time)]]) { const a = dieA(b); if (b && a > 0) { ctx.save(); ctx.globalAlpha = a; f(); ctx.restore(); } }
     for (const q of projs) if (q.rock || !(q.delay > 0)) drawProj(q, time);
     for (const w of waves) drawWave(w, time);
     drawPlayer(time);
@@ -3470,10 +3484,9 @@
   }
   // ───────────── 엔딩: 빛이 번짐 → 에필로그 4줄 → 결과 카드 ─────────────
   const END_BLOOM = 3.0, END_LINE = 3.8, END_EPI = END_BLOOM + END_LINE * 4;
-  const BEST_KEY = 'sporewood-best-v1';
   let endInfo = null, endIdx = 0;
   function startEnding() {
-    mode = 'ending'; endT = 0; endIdx = 0; AU.music('ending');
+    mode = 'ending'; endT = 0; endIdx = 0; S.endPending = false; AU.music('ending');
     const cs = collectStats(), bossesAll = [['균사 군주', S.bossDead], ['광맥 수호자', S.wardenDead], ['종지기 올빼미', S.owlDead], ['늪의 등롱지기', S.fenDead]];
     const pct = Math.round((cs.got + bossesAll.filter(b => b[1]).length) / (cs.total + bossesAll.length) * 100);
     let best = null; try { best = JSON.parse(localStorage.getItem(BEST_KEY) || 'null'); } catch (e) { /* 무시 */ }
@@ -3636,7 +3649,7 @@
       const covered = mode === 'ending' && endT >= END_BLOOM + 1.3;   // 에필로그가 화면을 다 덮은 뒤에는 방을 그리지 않음
       if (!covered) {
         const Z = rageZoom(); ctx.save(); if (Z) { ctx.translate(Z.x, Z.y); ctx.scale(Z.z, Z.z); ctx.translate(-Z.x, -Z.y); }
-        drawWorld(time); if (mode !== 'ending') drawRage(time); ctx.restore();
+        drawWorld(time); if (mode !== 'ending') { drawRage(time); drawDying(time); } ctx.restore();
       }
       if (P.dead && mode === 'play') drawDeath();
       if (!covered) drawHUD();
@@ -3815,9 +3828,9 @@
     set manual(v) { manual = v; }, advance,
     newGame, loadRoom, saveGame, resetPlayer,
     clearEnemies() { enemies = []; },
-    benchLayout, pose, enrage, RAGE, get banner() { return banner; }, spitPump, drawEnemy, cam, canvas: cv, get RS() { return RS; }, set rsCap(v) { rsCap = v; },
+    benchLayout, pose, enrage, RAGE, defeat, DIE, get banner() { return banner; }, spitPump, drawEnemy, cam, canvas: cv, get RS() { return RS; }, set rsCap(v) { rsCap = v; },
     TUNE, TUNE_PRESETS, tuneDefaults, simulateJump, toggleTune, AU, setDifficulty, DIFFS, get difficulty() { return diffName; },
-    cancelTransition() { transition = null; freeze = 0; banner = null; popup = null; },
+    cancelTransition() { transition = null; freeze = 0; slowT = 0; banner = null; popup = null; },
     frames(n) { for (let i = 0; i < n; i++) { handleMenus(); step(STEP); step(STEP); for (const k in pressed) pressed[k] = false; } },
     press, release,
   };
