@@ -921,6 +921,20 @@ function check(name, ok, info = '') {
   });
   check('보스 셋 모든 자세 그리기', bossArt.n === 39 * 8 && !bossArt.bad.length, JSON.stringify(bossArt));
 
+  // 46. 주인공: 모든 동작·방향(벼린 칼 포함)이 오류 없이 그려지고, 그리기가 물리 상태를 건드리지 않음
+  const heroArt = await page.evaluate(() => {
+    H.setup('hall', 14, 19); const g = window.__game, P = g.P, bad = []; let n = 0;
+    const base = { onGround: true, wall: 0, vx: 0, vy: 0, dashT: 0, healT: 0, knockT: 0, atkT: 0, inv: 0 };
+    const J = { idle: {}, run: { vx: 190 }, rise: { onGround: false, vy: -400 }, fall: { onGround: false, vy: 400 }, wall: { onGround: false, wall: 1 }, wallBack: { onGround: false, wall: -1 }, dash: { dashT: 0.1, vx: 600 }, heal: { healT: 0.3 }, hurt: { knockT: 0.2 }, side: { atkT: 0.1, atkDir: 'side' }, up: { atkT: 0.1, atkDir: 'up' }, down: { atkT: 0.1, atkDir: 'down', onGround: false } };
+    for (const k in J) for (const face of [-1, 1]) for (const nail of [0, 1]) for (let i = 0; i < 4; i++) {
+      g.S.nail = nail; Object.assign(P, base, J[k], { face, anim: i * 0.09 }); const was = [P.x, P.y, P.vx, P.vy, P.hp].join();
+      try { g.render(2 + n * 0.031); n++; } catch (e) { bad.push(`${k} ${e.message}`); }
+      if ([P.x, P.y, P.vx, P.vy, P.hp].join() !== was) bad.push(k + ' 상태가 바뀜');
+    }
+    g.S.nail = 0; Object.assign(P, base); return { n, bad: [...new Set(bad)] };
+  });
+  check('주인공 모든 동작 그리기', heroArt.n === 192 && !heroArt.bad.length, JSON.stringify(heroArt));
+
   // 스크린샷 몇 장
   await page.evaluate(() => { H.setup('chasm', 20, 19, { dash: true }); window.__game.loadRoom('chasm', { x: 27, y: 19 }); H.run(10); window.__game.manual = false; window.__game.mode = 'play'; });
   await page.waitForTimeout(400);
