@@ -896,6 +896,18 @@ function check(name, ok, info = '') {
   });
   check('일반 몬스터 11종 모든 자세 그리기', mon.n === 11 && !mon.bad.length, JSON.stringify(mon));
 
+  // 44. 투사체 6종·충격파 5종: 좌우 방향 모두 오류 없이 그려짐
+  const shots = await page.evaluate(() => {
+    const g = window.__game; H.setup('start', 6, 19); const P0 = { x: 200, y: 200, w: 12, h: 12, vy: -80, g: 900, life: 2, color: '#ffcf7a' }, bad = [];
+    for (const d of [-1, 1]) {
+      for (const o of [{ kind: 'spore' }, {}, { spine: true }, { feather: true }, { bubble: true }, { rock: true }, { rock: true, delay: 0.3 }, { bubble: true, life: 0.1 }]) g.projs.push({ ...P0, vx: d * 200, ...o });
+      for (const kind of ['mycel', 'toll', 'gust', 'mud', 'crystal']) g.waves.push({ x: 300, y: 400, w: 24, h: 30, vx: d * 300, life: 0.2, kind, color: '#7fe0d0' });
+    }
+    const n = g.projs.length + g.waves.length; try { g.render(1.3); } catch (e) { bad.push(e.message); }
+    g.projs.length = 0; g.waves.length = 0; return { n, bad };
+  });
+  check('투사체·충격파 모두 그리기', shots.n === 26 && !shots.bad.length, JSON.stringify(shots));
+
   // 스크린샷 몇 장
   await page.evaluate(() => { H.setup('chasm', 20, 19, { dash: true }); window.__game.loadRoom('chasm', { x: 27, y: 19 }); H.run(10); window.__game.manual = false; window.__game.mode = 'play'; });
   await page.waitForTimeout(400);
