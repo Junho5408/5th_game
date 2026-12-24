@@ -428,6 +428,7 @@
     }
     if (k === 'bound') { const cuts = w > 60 ? [x0 + 13, x1 - 24] : [x0 + w * 0.32]; let q = a + 5; for (const u of [...cuts, b - 1]) { if (u - 2 > q) top(q, u - 2); q = u + 12; } } else top(a + 7, b - 5, k === 'birch' ? '#ffffff' : undefined);
   }
+  const PLANT = { w: 72, h: 40, base: 34, cols: 14 };
   function buildRoom(room, grid, RS = 1) {
     const th = themeOf(room.id), r = rng('room-' + room.id);
     // 방 밖까지 땅이 이어지도록 여유를 두고 그림 (좁은 방에서 벽이 기둥처럼 떠 보이지 않게)
@@ -435,7 +436,7 @@
     const W = (room.w + px * 2) * T, H = (room.h + py * 2) * T;
     const cv = canvas(W * RS, H * RS), c = cv.getContext('2d');
     c.scale(RS, RS); c.translate(px * T, py * T);
-    const lights = [];
+    const lights = [], plants = [];   // plants: 흔들리는 풀·고사리·들꽃. 지형 그림에 굽지 않고 따로 모아 게임이 매 프레임 그림
     const cl = (v, a, b) => Math.max(a, Math.min(b, v));
     const at = (x, y) => (x < 0 || y < 0 || x >= room.w || y >= room.h) ? '.' : grid[y][x];
     const solid = (x, y) => grid[cl(y, 0, room.h - 1)][cl(x, 0, room.w - 1)] === STATIC_SOLID;
@@ -463,6 +464,7 @@
     c.restore();
     pathLoops(c, loops); c.strokeStyle = hexA(mix(th.hi, th.dk, 0.35), 0.75); c.lineWidth = 1.4; c.stroke();
 
+    const plant = (x, y, bend, draw) => plants.push({ x, y, bend, ph: r() * 6.28, wet: at(Math.floor(x / T), Math.floor(y / T)) === 'w', b: 0, v: 0, draw });
     // 2) 윗면: 불규칙하게 흘러내린 이끼(또는 서리) + 풀포기 + 장식 / 아랫면: 뿌리·종유석
     const icy = th.deco === 'crystal';
     for (let y = 0; y <= Y1; y++) for (let x = X0; x <= X1; x++) {
@@ -475,10 +477,10 @@
         const roll = r(), y0 = yy - 0.5, dense = wob(q * 0.6, yy * 3) > -0.15; if (q < free) continue;
         if (th.deco === 'mushroom' && roll < 0.13) { mushrooms(c, r, q, y0, th, lights); free = q + 26; }
         else if (icy && roll < (th === THEMES.frost ? 0.12 : 0.2)) { crystals(c, r, q, y0, th, lights); free = q + 28; }
-        else if (th.deco === 'fern' && roll < 0.15) { fern(c, r, q, y0, th); free = q + 32; }
-        else if ((th.deco === 'grass' && roll < 0.09) || (th === THEMES.frost && roll < 0.2)) { flower(c, r, q, y0, th, lights); free = q + 18; }
+        else if (th.deco === 'fern' && roll < 0.15) { plant(q, y0, 0.62, (g, k) => fern(g, k, 0, 0, th)); free = q + 32; }
+        else if ((th.deco === 'grass' && roll < 0.09) || (th === THEMES.frost && roll < 0.2)) { plant(q, y0, 0.85, (g, k) => flower(g, k, 0, 0, th, [])); lights.push({ x: q, y: y0 - 12, r: 34, i: 0.35, c: th.glow }); free = q + 18; }
         else if (roll > 0.94 && th.deco !== 'mushroom') { pebble(c, r, q, y0, th); free = q + 16; }
-        else if (!icy && dense) { tuft(c, r, q, y0, th, (th.deco === 'fern' ? 13 : 11.5) * (0.7 + r() * 0.5)); if (++gap % 3 === 0) free = q + 34 + r() * 30; }
+        else if (!icy && dense) { const tall = (th.deco === 'fern' ? 13 : 11.5) * (0.7 + r() * 0.5); plant(q, y0, 1, (g, k) => tuft(g, k, 0, 0, th, tall)); if (++gap % 3 === 0) free = q + 34 + r() * 30; }
       }
       // 흘러내린 자락: 폭과 길이가 제각각인 둥근 물결 (같은 폭이면 차양처럼 보임). 오른쪽부터
       const drip = icy ? 3.4 : 5.4, sc = [], xl = a + (L ? 1 : -2); for (let q = b - (R ? 1 : -2); q > xl + 0.1;) { let w2 = 8 + r() * r() * 24; if (q - w2 < xl + 7) w2 = q - xl; q -= w2; sc.push([q, w2, drip * (0.5 + r() * 0.6 + w2 / 40 + (r() < 0.12 ? 0.8 : 0))]); }
@@ -516,7 +518,13 @@ for (const [q, w2, d] of sc) c.bezierCurveTo(q + w2 * 0.94, yy + 2.6 + d * extra
         briar(c, r, x, y, th, y < room.h - 1 && !solid(x, y + 1) ? (solid(x - 1, y) ? 1 : solid(x + 1, y) ? -1 : 0) : 0);
       }
     }
-    return { theme: th, themeKey: ROOM_THEME[room.id] || 'forest', canvas: cv, lights, ox: -px * T, oy: -py * T, RS, textured: !!terrainImg };
+    // 식물 모음판: 한 칸에 한 포기(뿌리가 칸의 (PW/2, PB)), 화면 해상도로 한 번만 그려 둠
+    let sprites = null;
+    if (plants.length) {
+      sprites = canvas(PLANT.cols * PLANT.w * RS, Math.ceil(plants.length / PLANT.cols) * PLANT.h * RS); const g = sprites.getContext('2d');
+      plants.forEach((p, i) => { p.sx = (i % PLANT.cols) * PLANT.w; p.sy = Math.floor(i / PLANT.cols) * PLANT.h; g.setTransform(RS, 0, 0, RS, (p.sx + PLANT.w / 2) * RS, (p.sy + PLANT.base) * RS); p.draw(g, rng(`plant-${room.id}-${i}`)); delete p.draw; });
+    }
+    return { plants, sprites, theme: th, themeKey: ROOM_THEME[room.id] || 'forest', canvas: cv, lights, ox: -px * T, oy: -py * T, RS, textured: !!terrainImg };
   }
   // 가시덤불: 붙어 있는 면(바닥·왼벽·오른벽)에서 바깥으로 돋음. dir 0 위로, 1 오른쪽으로, -1 왼쪽으로
   function briar(c, r, x, y, th, dir) {
@@ -594,5 +602,5 @@ for (const [q, w2, d] of sc) c.bezierCurveTo(q + w2 * 0.94, yy + 2.6 + d * extra
     ctx.drawImage(vignette, 0, 0);
   }
 
-  window.ART = { THEMES, ROOM_THEME, themeOf, buildRoom, drawBackground, lighting, post, hexA, mix, keyart: () => keyartImg, painted, boulder, terrainReady: () => !!terrainImg };
+  window.ART = { PLANT, THEMES, ROOM_THEME, themeOf, buildRoom, drawBackground, lighting, post, hexA, mix, keyart: () => keyartImg, painted, boulder, terrainReady: () => !!terrainImg };
 })();

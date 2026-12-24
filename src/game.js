@@ -2074,10 +2074,37 @@
   if (document.fonts) for (const f of ['48px "Song Myung"', '16px "Gowun Dodum"', 'bold 16px "Gowun Dodum"']) document.fonts.load(f).catch(() => {});
   const bgSpores = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), z: 0.2 + Math.random() * 0.6, s: Math.random() * 2 + 1, p: Math.random() * 6 }));
 
+  // ───────────── 흔들리는 풀 ─────────────
+  // 늘 부는 산들바람 + 바람 구역 + 지나가는 몸·충격파에 눌렸다가 용수철처럼 되돌아옴. 보기용이라 판정과 무관
+  const CALM = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let plantAir = 0;
+  function drawPlants() {
+    if (!art.sprites) return;
+    const { w: PW, h: PH, base: PB } = window.ART.PLANT, dt = Math.min(rdt, 1 / 30), CUT = 9, t = lastRT;
+    const mv = []; const add = (o, k) => { if (o) mv.push([cx(o), o.y + o.h, o.w / 2 + 11, Math.max(-1, Math.min(1, (o.vx || 0) / 260)) * k, k]); };
+    if (!P.dead) add(P, 1); for (const e of enemies) if (!e.dead && !ghost(e)) add(e, 0.7);
+    for (const o of [boss, warden, crab, hart]) if (o && o.state !== 'under') add(o, 1.2); for (const q of waves) if (q.vx) add(q, 1);
+    const thud = P.onGround && plantAir > 330 ? Math.min(1, plantAir / 700) : 0; plantAir = P.onGround ? 0 : Math.max(0, P.vy);   // 높은 데서 내려앉으면 둘레의 풀이 바깥으로 확 눕음
+    for (const p of art.plants) {
+      if (p.x < cam.x - 40 || p.x > cam.x + VW + 40 || p.y < cam.y - 20 || p.y > cam.y + VH + 40) continue;
+      let to = 0; const wd = room.wind && windAt(p.x, p.y - 8);
+      if (wd) to += Math.max(-0.62, Math.min(0.62, wd.fx / 260)) * (0.85 + Math.sin(t * 9 + p.ph) * 0.15) + (wd.fy ? Math.sin(t * 13 + p.ph) * 0.3 : 0);
+      for (const [x, y, r, vx, k] of mv) { const d = p.x - x, n = 1 - Math.abs(d) / r; if (n > 0 && Math.abs(y - p.y) < 14) to += (vx * 0.75 + (d < 0 ? -1 : 1) * 0.3 * k) * Math.min(1, n * 1.8); }
+      if (thud && Math.abs(P.y + P.h - p.y) < 10) { const d = p.x - cx(P); if (Math.abs(d) < 64) p.v += Math.sign(d || 1) * 9 * thud * (1 - Math.abs(d) / 64); }
+      const stiff = p.wet ? 34 : 150, damp = p.wet ? 5 : 8.5; p.v += ((Math.max(-1, Math.min(1, to)) - p.b) * stiff - p.v * damp) * dt; p.b = Math.max(-1.2, Math.min(1.2, p.b + p.v * dt));
+      const air = CALM ? 0 : p.wet ? Math.sin(t * 0.9 + p.x * 0.03 + p.ph * 0.3) * 0.2 : Math.sin(t * 1.7 - p.x * 0.02 + p.ph * 0.25) * (0.06 + 0.09 * Math.max(0, Math.sin(t * 0.45 - p.x * 0.005))) + Math.sin(t * 3.9 + p.ph) * 0.018;
+      const k = (p.b + air) * p.bend, lo = k * 0.6, hi = k * 1.25;   // 아래 토막은 덜, 위 토막은 더 기울여 휘어 보이게
+      ctx.save(); ctx.translate(p.x, p.y); ctx.scale(1, 1 - Math.min(0.3, Math.abs(k) * 0.24));
+      ctx.save(); ctx.transform(1, 0, -lo, 1, 0, 0); ctx.drawImage(art.sprites, p.sx * RS, (p.sy + PB - CUT) * RS, PW * RS, (PH - PB + CUT) * RS, -PW / 2, -CUT, PW, PH - PB + CUT); ctx.restore();
+      ctx.transform(1, 0, -hi, 1, (lo - hi) * CUT, 0); ctx.drawImage(art.sprites, p.sx * RS, p.sy * RS, PW * RS, (PB - CUT + 1.5) * RS, -PW / 2, -PB, PW, PB - CUT + 1.5);   // 이음매가 비치지 않게 조금 겹침
+      ctx.restore();
+    }
+  }
   // 정적 지형은 방을 불러올 때 art.js가 한 장으로 그려 둠 → 화면에 보이는 부분만 잘라 붙임
   function drawTiles() {
     // 해상도가 바뀌었거나 지형 질감이 늦게 도착했으면 방 그림을 다시 만듦
     if (art.RS !== RS || (!art.textured && window.ART.terrainReady())) art = window.ART.buildRoom(room, grid, RS);
+    drawPlants();   // 뿌리는 땅 그림이 덮음
     const aw = art.canvas.width / RS, ah = art.canvas.height / RS;
     const sx = Math.max(0, cam.x - art.ox - 12), sy = Math.max(0, cam.y - art.oy - 12), sw = Math.min(aw - sx, VW + 24), sh = Math.min(ah - sy, VH + 24);
     if (sw > 0 && sh > 0) ctx.drawImage(art.canvas, sx * RS, sy * RS, sw * RS, sh * RS, sx + art.ox, sy + art.oy, sw, sh);
@@ -4711,7 +4738,7 @@
     set manual(v) { manual = v; }, advance,
     newGame, loadRoom, saveGame, loadSave, resetPlayer, drawCrab, drawHart, openDoor,
     clearEnemies() { enemies = []; },
-    benchLayout, pose, enrage, RAGE, defeat, DIE, COME, comeQ, drawShot: { proj: drawProj, wave: drawWave }, drawProp: { item: drawItem, rest: drawRest, bouncer: drawBouncer, amulet }, drawFoe: { boss: drawBoss, warden: drawWardenBody, owl: drawOwlBody, keeper: drawKeeperBody, crab: drawCrabBody, hart: drawHartBody }, get banner() { return banner; }, spitPump, drawEnemy, cam, canvas: cv, get RS() { return RS; }, set rsCap(v) { rsCap = v; },
+    get plants() { return art.plants; }, benchLayout, pose, enrage, RAGE, defeat, DIE, COME, comeQ, drawShot: { proj: drawProj, wave: drawWave }, drawProp: { item: drawItem, rest: drawRest, bouncer: drawBouncer, amulet }, drawFoe: { boss: drawBoss, warden: drawWardenBody, owl: drawOwlBody, keeper: drawKeeperBody, crab: drawCrabBody, hart: drawHartBody }, get banner() { return banner; }, spitPump, drawEnemy, cam, canvas: cv, get RS() { return RS; }, set rsCap(v) { rsCap = v; },
     TUNE, TUNE_PRESETS, tuneDefaults, simulateJump, toggleTune, AU, setDifficulty, DIFFS, get difficulty() { return diffName; },
     cancelTransition() { transition = null; freeze = 0; slowT = 0; banner = null; popup = null; },
     frames(n) { for (let i = 0; i < n; i++) { handleMenus(); step(STEP); step(STEP); for (const k in pressed) pressed[k] = false; } },

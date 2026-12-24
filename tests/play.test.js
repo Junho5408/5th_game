@@ -1159,6 +1159,19 @@ function check(name, ok, info = '') {
   await phone.close();
   check('터치 단추 여덟 개가 좁은 화면에서도 겹치지 않음', pads.n === 8 && pads.shown && !pads.bad.length, JSON.stringify(pads));
 
+  // 60. 흔들리는 풀: 지나가면 가는 쪽으로 눌렸다가 되돌아오고, 바람 구역에서는 바람 쪽으로 누우며, 판정에는 영향이 없음
+  const grass = await page.evaluate(() => {
+    const g = window.__game, out = {}; let t = 50; const step = n => { for (let i = 0; i < n; i++) { g.frames(1); g.render(t += 1 / 60); } };
+    H.setup('grotto', 5, 19); g.clearEnemies(); step(60);
+    const row = g.plants.filter(p => p.y > 470 && p.x > 200 && p.x < 330), peak = row.map(() => 0), y0 = g.P.y;
+    H.hold('right'); for (let i = 0; i < 110; i++) { step(1); row.forEach((p, k) => { peak[k] = Math.max(peak[k], p.b); }); } H.hold('right', false);
+    const yy = g.P.y; step(240); out.n = row.length; out.push = Math.min(...peak); out.rest = Math.max(...row.filter(p => Math.abs(p.x - g.P.x) > 60).map(p => Math.abs(p.b))); out.flat = Math.abs(yy - y0) < 1;
+    H.setup('sky2', 4, 19); g.clearEnemies(); const z = { lo: 0, hi: 0 }, windy = g.plants.filter(p => p.x > 19 * 24 && p.x < 22 * 24), calm = g.plants.filter(p => p.x > 8 * 24 && p.x < 16 * 24); let still = 0;
+    for (let i = 0; i < 400; i++) { step(1); for (const p of windy) { z.lo = Math.min(z.lo, p.b); z.hi = Math.max(z.hi, p.b); } for (const p of calm) still = Math.max(still, Math.abs(p.b)); }
+    return { ...out, ...z, still, windy: windy.length, calm: calm.length };
+  });
+  check('풀: 지나가면 눌렸다 되돌아오고, 바람 구역에서는 바람을 따라 누움', grass.n > 1 && grass.push > 0.3 && grass.rest < 0.03 && grass.flat && grass.windy > 0 && grass.lo < -0.3 && grass.hi > 0.3 && grass.still < 0.05, JSON.stringify(grass));
+
   // 스크린샷 몇 장
   await page.evaluate(() => { H.setup('chasm', 20, 19, { dash: true }); window.__game.loadRoom('chasm', { x: 27, y: 19 }); H.run(10); window.__game.manual = false; window.__game.mode = 'play'; });
   await page.waitForTimeout(400);
