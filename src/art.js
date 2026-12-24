@@ -7,21 +7,21 @@
 
   // ───────────── 테마 ─────────────
   const THEMES = {
-    forest: { sky: ['#2b4148', '#0e171b'], far: '#1d2f35', mid: '#14232a', tile: '#34524f', hi: '#5b8a7a', dk: '#1d302f', edge: '#8fd6b0', glow: '#c8ffd9', motif: 'mushroom', deco: 'mushroom', under: 'roots', plank: 'fungus', dark: 0.38, rays: 'rgba(210,255,225,0.06)', fog: 'rgba(143,214,176,0.10)', grade: '#3f7a6a' },
-    fungus: { sky: ['#2a2140', '#0e0b17'], far: '#211a33', mid: '#181226', tile: '#4a3a63', hi: '#7a62a0', dk: '#271e38', edge: '#c49be0', glow: '#f0c8ff', motif: 'mushroom', deco: 'mushroom', under: 'roots', plank: 'fungus', dark: 0.4, rays: null, fog: 'rgba(196,155,224,0.10)', grade: '#5a3a7a', hang: true },
-    dusk: { sky: ['#4a2d26', '#140c0b'], far: '#33201c', mid: '#231512', tile: '#5e4038', hi: '#9a6a52', dk: '#33221d', edge: '#e0a77a', glow: '#ffd6a8', motif: 'pillar', deco: 'grass', under: 'drips', plank: 'wood', dark: 0.25, rays: 'rgba(255,210,170,0.07)', fog: 'rgba(224,167,122,0.10)', grade: '#8a4a30' },
-    stone: { sky: ['#222c35', '#0a0e12'], far: '#1a232b', mid: '#121a21', tile: '#3e4e5a', hi: '#6a8290', dk: '#222c34', edge: '#a6c3c9', glow: '#d8f4ff', motif: 'pillar', deco: 'grass', under: 'drips', plank: 'wood', dark: 0.32, rays: 'rgba(200,230,255,0.04)', fog: 'rgba(166,195,201,0.08)', grade: '#3a5a6a', paintDim: 0.12, lift: 0.14 },
-    grove: { sky: ['#1b3a28', '#08130d'], far: '#16301f', mid: '#0f2316', tile: '#2f5a3f', hi: '#5c9a63', dk: '#183220', edge: '#9be08a', glow: '#e4ffb0', motif: 'mushroom', deco: 'fern', under: 'roots', plank: 'fungus', dark: 0.3, rays: 'rgba(220,255,180,0.07)', fog: 'rgba(155,224,138,0.10)', grade: '#3f7a3a' },
-    royal: { sky: ['#3a1622', '#12060a'], far: '#2a0f19', mid: '#1d0a11', tile: '#5e2a3a', hi: '#9a4a5e', dk: '#331520', edge: '#ff9a8a', glow: '#ffc8c0', motif: 'mushroom', deco: 'mushroom', under: 'roots', plank: 'fungus', dark: 0.42, rays: 'rgba(255,190,190,0.05)', fog: 'rgba(255,138,122,0.09)', grade: '#7a2a3a' },
+    forest: { sky: ['#2b4148', '#0e171b'], far: '#1d2f35', mid: '#14232a', tile: '#34524f', hi: '#5b8a7a', dk: '#1d302f', edge: '#8fd6b0', glow: '#c8ffd9', motif: 'mushroom', deco: 'mushroom', under: 'roots', plank: 'shelf', dark: 0.38, rays: 'rgba(210,255,225,0.06)', fog: 'rgba(143,214,176,0.10)', grade: '#3f7a6a' },
+    fungus: { sky: ['#2a2140', '#0e0b17'], far: '#211a33', mid: '#181226', tile: '#4a3a63', hi: '#7a62a0', dk: '#271e38', edge: '#c49be0', glow: '#f0c8ff', motif: 'mushroom', deco: 'mushroom', under: 'roots', plank: 'shelf', dark: 0.4, rays: null, fog: 'rgba(196,155,224,0.10)', grade: '#5a3a7a', hang: true },
+    dusk: { sky: ['#4a2d26', '#140c0b'], far: '#33201c', mid: '#231512', tile: '#5e4038', hi: '#9a6a52', dk: '#33221d', edge: '#e0a77a', glow: '#ffd6a8', motif: 'pillar', deco: 'grass', under: 'drips', plank: 'lintel', dark: 0.25, rays: 'rgba(255,210,170,0.07)', fog: 'rgba(224,167,122,0.10)', grade: '#8a4a30' },
+    stone: { sky: ['#222c35', '#0a0e12'], far: '#1a232b', mid: '#121a21', tile: '#3e4e5a', hi: '#6a8290', dk: '#222c34', edge: '#a6c3c9', glow: '#d8f4ff', motif: 'pillar', deco: 'grass', under: 'drips', plank: 'bound', dark: 0.32, rays: 'rgba(200,230,255,0.04)', fog: 'rgba(166,195,201,0.08)', grade: '#3a5a6a', paintDim: 0.12, lift: 0.14 },
+    grove: { sky: ['#1b3a28', '#08130d'], far: '#16301f', mid: '#0f2316', tile: '#2f5a3f', hi: '#5c9a63', dk: '#183220', edge: '#9be08a', glow: '#e4ffb0', motif: 'mushroom', deco: 'fern', under: 'roots', plank: 'bough', dark: 0.3, rays: 'rgba(220,255,180,0.07)', fog: 'rgba(155,224,138,0.10)', grade: '#3f7a3a' },
+    royal: { sky: ['#3a1622', '#12060a'], far: '#2a0f19', mid: '#1d0a11', tile: '#5e2a3a', hi: '#9a4a5e', dk: '#331520', edge: '#ff9a8a', glow: '#ffc8c0', motif: 'mushroom', deco: 'mushroom', under: 'roots', plank: 'toad', dark: 0.42, rays: 'rgba(255,190,190,0.05)', fog: 'rgba(255,138,122,0.09)', grade: '#7a2a3a' },
     mine: { sky: ['#1e2236', '#080912'], far: '#181b2c', mid: '#10121f', tile: '#5a5676', hi: '#8a84b0', dk: '#2e2b48', edge: '#8fd0ff', glow: '#bfe8ff', motif: 'crystal', deco: 'crystal', under: 'drips', plank: 'rail', dark: 0.26, rays: null, fog: 'rgba(143,208,255,0.07)', grade: '#3a3a7a', hang: false, paintDim: 0.04, lift: 0.34 },
     crystal: { sky: ['#14284a', '#050b16'], far: '#11213d', mid: '#0b172b', tile: '#2f4a72', hi: '#5a80b0', dk: '#18263f', edge: '#a5f0ff', glow: '#e0fbff', motif: 'crystal', deco: 'crystal', under: 'drips', plank: 'rail', dark: 0.48, rays: 'rgba(180,240,255,0.05)', fog: 'rgba(165,240,255,0.10)', grade: '#2a5a8a' },
     // 바람 고원: 새벽 하늘빛, 구름이 걸린 바위 첨탑
-    sky: { sky: ['#7f9fc0', '#22304a'], far: '#5a7696', mid: '#3d5470', tile: '#5f7088', hi: '#a6b8cc', dk: '#36435a', edge: '#eef5ff', glow: '#fff1cf', motif: 'cloud', deco: 'grass', under: 'roots', plank: 'wood', hang: false, dark: 0.12, rays: 'rgba(255,244,214,0.10)', fog: 'rgba(225,238,255,0.14)', grade: '#7a92b4' },
-    fen: { sky: ['#183a3a', '#061312'], far: '#143130', mid: '#0d2423', tile: '#2c4a40', hi: '#5e8f72', dk: '#16291f', edge: '#a8e6b0', glow: '#f4ffb8', motif: 'mushroom', deco: 'fern', under: 'roots', plank: 'fungus', hang: true, dark: 0.32, rays: null, fog: 'rgba(168,230,176,0.12)', grade: '#2f6a5a' },
+    sky: { sky: ['#7f9fc0', '#22304a'], far: '#5a7696', mid: '#3d5470', tile: '#5f7088', hi: '#a6b8cc', dk: '#36435a', edge: '#eef5ff', glow: '#fff1cf', motif: 'cloud', deco: 'grass', under: 'roots', plank: 'bound', hang: false, dark: 0.12, rays: 'rgba(255,244,214,0.10)', fog: 'rgba(225,238,255,0.14)', grade: '#7a92b4' },
+    fen: { sky: ['#183a3a', '#061312'], far: '#143130', mid: '#0d2423', tile: '#2c4a40', hi: '#5e8f72', dk: '#16291f', edge: '#a8e6b0', glow: '#f4ffb8', motif: 'mushroom', deco: 'fern', under: 'roots', plank: 'lily', hang: true, dark: 0.32, rays: null, fog: 'rgba(168,230,176,0.12)', grade: '#2f6a5a' },
     // 잿불 심층: 그을린 뿌리와 가마 굴뚝, 땅속에서 새어 나오는 불빛
-    ember: { sky: ['#3a201a', '#0d0706'], far: '#2a1814', mid: '#1b0f0d', tile: '#4c3d3a', hi: '#8a665a', dk: '#291e1d', edge: '#ffab6e', glow: '#ffd09a', motif: 'mushroom', deco: 'grass', under: 'roots', plank: 'rail', dark: 0.36, rays: null, fog: 'rgba(255,150,90,0.09)', grade: '#8a3a20', lift: 0.12 },
+    ember: { sky: ['#3a201a', '#0d0706'], far: '#2a1814', mid: '#1b0f0d', tile: '#4c3d3a', hi: '#8a665a', dk: '#291e1d', edge: '#ffab6e', glow: '#ffd09a', motif: 'mushroom', deco: 'grass', under: 'roots', plank: 'char', dark: 0.36, rays: null, fog: 'rgba(255,150,90,0.09)', grade: '#8a3a20', lift: 0.12 },
     // 서리별 정원: 얼어붙은 밤, 별빛과 눈
-    frost: { sky: ['#262b52', '#080a18'], far: '#1e2344', mid: '#141834', tile: '#505a86', hi: '#98a6d8', dk: '#272d50', edge: '#d6e0ff', glow: '#f2f4ff', motif: 'mushroom', deco: 'crystal', under: 'drips', plank: 'wood', dark: 0.3, rays: 'rgba(214,224,255,0.06)', fog: 'rgba(200,214,255,0.12)', grade: '#4a56a0', lift: 0.1 },
+    frost: { sky: ['#262b52', '#080a18'], far: '#1e2344', mid: '#141834', tile: '#505a86', hi: '#98a6d8', dk: '#272d50', edge: '#d6e0ff', glow: '#f2f4ff', motif: 'mushroom', deco: 'crystal', under: 'drips', plank: 'birch', dark: 0.3, rays: 'rgba(214,224,255,0.06)', fog: 'rgba(200,214,255,0.12)', grade: '#4a56a0', lift: 0.1 },
   };
   const ROOM_THEME = {
     start: 'forest', hall: 'forest', cave: 'fungus', shrine: 'fungus', chasm: 'dusk', belfry: 'dusk', sky1: 'sky', sky2: 'sky', sky3: 'sky', sky4: 'sky', shaft: 'stone',
@@ -299,32 +299,92 @@
     f(mix(th.edge, th.dk, 0.5), [[x, y + 2], [mx + w * 0.1, y - h * 0.5], [tx, ty], [mx + w * 0.9, y - h * 0.55], [x + w, y + 2]]);
   }
   // 발판 한 줄: 지역마다 다른 재료. 윗면은 충돌선(py)과 정확히 맞춘다.
+  // 발판: 지역마다 그곳 재료로 만들고, 명암은 주인공·몬스터와 같은 규칙(왼쪽 위 빛, 오른쪽 아래 그늘, 잉크 외곽선).
+  // 밟는 면(y)은 언제나 곧고, 그 위에 지역색 밝은 선이 지나감. 밑으로 늘어지는 뾰족한 장식은 고드름·가시와 헷갈려서 쓰지 않음
+  const INK = '#17110f';
+  function lump(c, path, base, y, h, o = {}) {
+    const s = o.s ?? 3; path(); c.fillStyle = base; c.fill();
+    c.save(); path(); c.clip();
+    const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, 'rgba(255,240,205,0.24)'); g.addColorStop(0.5, 'rgba(255,240,205,0)'); g.addColorStop(1, 'rgba(24,8,44,0.36)'); c.fillStyle = g; c.fillRect(-1e4, y - 4, 4e4, h + 8);
+    c.save(); c.translate(-s * 0.8, -s); path(); c.rect(-1e4, y - 80, 4e4, 200); c.fillStyle = 'rgba(30,10,52,0.34)'; c.fill('evenodd'); c.restore();
+    c.save(); c.translate(s * 0.34, s * 0.42); path(); c.rect(-1e4, y - 80, 4e4, 200); c.fillStyle = 'rgba(255,246,220,0.34)'; c.fill('evenodd'); c.restore();
+    if (o.inner) o.inner(); c.restore();
+    path(); c.strokeStyle = INK; c.lineWidth = o.lw || 2; c.lineJoin = 'round'; c.stroke();
+  }
+  const lines = (c, col, w, f) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); f(); c.stroke(); };
   function platform(c, r, x0, x1, y, th) {
-    const w = x1 - x0, k = th.plank;
-    if (k === 'fungus') {
-      const ht = 15, a = x0 - 5, b = x1 + 5, m = (a + b) / 2;
-      const body = () => { c.beginPath(); c.moveTo(a, y + 3); c.quadraticCurveTo(a + 2, y - 0.5, a + 12, y); c.lineTo(b - 12, y); c.quadraticCurveTo(b - 2, y - 0.5, b, y + 3); c.bezierCurveTo(b - 6, y + 9, b - w * 0.2, y + ht, m, y + ht - 1); c.bezierCurveTo(a + w * 0.2, y + ht, a + 6, y + 9, a, y + 3); c.closePath(); };
-      const g = c.createLinearGradient(0, y, 0, y + ht); g.addColorStop(0, mix(th.edge, th.tile, 0.35)); g.addColorStop(0.35, mix(th.tile, th.dk, 0.15)); g.addColorStop(1, mix(th.dk, '#04070a', 0.45));
-      body(); c.fillStyle = g; c.fill();
-      c.save(); body(); c.clip(); c.lineWidth = 1;
-      for (let x = a + 6; x < b - 4; x += 4.5) { c.strokeStyle = hexA(th.edge, 0.13 + r() * 0.1); c.beginPath(); c.moveTo(x, y + 6); c.quadraticCurveTo(x + (m - x) * 0.05, y + 10, x + (m - x) * 0.14, y + ht); c.stroke(); }
-      for (let i = 0; i < w / 26; i++) { c.fillStyle = hexA(th.glow, 0.25 + r() * 0.25); c.beginPath(); c.ellipse(a + 10 + r() * (w - 10), y + 3 + r() * 1.5, 1.5 + r() * 2.5, 0.9, 0, 0, 7); c.fill(); }
-      c.restore();
-      c.strokeStyle = mix(th.edge, '#ffffff', 0.22); c.lineWidth = 1.8; c.lineCap = 'round'; c.beginPath(); c.moveTo(a + 3, y + 1.8); c.quadraticCurveTo(a + 5, y + 0.6, a + 12, y + 0.8); c.lineTo(b - 12, y + 0.8); c.quadraticCurveTo(b - 5, y + 0.6, b - 3, y + 1.8); c.stroke();
-      for (let i = 0; i < w / 40; i++) { const hx = a + 14 + r() * (w - 20), l = 6 + r() * 14; c.strokeStyle = hexA(th.edge, 0.35); c.lineWidth = 0.9; c.beginPath(); c.moveTo(hx, y + 9); c.quadraticCurveTo(hx + (r() - 0.5) * 5, y + 9 + l * 0.6, hx + (r() - 0.5) * 4, y + 9 + l); c.stroke(); c.fillStyle = hexA(th.glow, 0.7); c.beginPath(); c.arc(hx, y + 9 + l, 1, 0, 7); c.fill(); }
+    const w = x1 - x0, k = th.plank, top = (a, b, col = mix(th.edge, '#ffffff', 0.18)) => lines(c, col, 1.7, () => { c.moveTo(a, y + 1.3); c.lineTo(b, y + 1.3); });
+    // 위를 덮은 이끼·눈: 아래 가장자리가 둥글게 흘러내림
+    const cover = (a, b, col, d) => {
+      const n = Math.max(3, Math.round((b - a) / 13)), st = (b - a) / n, ds = Array.from({ length: n }, () => d * (0.55 + r() * 0.75));
+      const path = () => { c.beginPath(); c.moveTo(a, y + 2.5); c.quadraticCurveTo(a + 1, y, a + 5, y); c.lineTo(b - 5, y); c.quadraticCurveTo(b - 1, y, b, y + 2.5); for (let i = n - 1; i >= 0; i--) { const q = a + st * i; c.bezierCurveTo(q + st * 0.95, y + 3 + ds[i], q + st * 0.05, y + 3 + ds[i], q, y + 3 + (i ? 0.6 : -0.5)); } c.closePath(); };
+      lump(c, path, col, y, d + 4, { s: 1.6, lw: 1.6 });
+    };
+    if (k === 'shelf' || k === 'toad') {   // 선반버섯 / 군주의 붉은 갓
+      const a = x0 - 5, b = x1 + 5, m = (a + b) / 2, ht = 16, toad = k === 'toad', lip = toad ? mix('#b23a4c', th.tile, 0.25) : mix(th.tile, th.edge, 0.42), under = toad ? mix('#e8c9b4', th.dk, 0.42) : mix(th.edge, th.dk, 0.55);
+      const bowl = () => { c.beginPath(); c.moveTo(a + 5, y + 4); c.lineTo(b - 5, y + 4); c.bezierCurveTo(b - 12, y + 11, b - w * 0.24, y + ht, m, y + ht); c.bezierCurveTo(a + w * 0.24, y + ht, a + 12, y + 11, a + 5, y + 4); c.closePath(); };
+      lump(c, bowl, under, y + 4, ht - 4, { s: 2, inner: () => lines(c, 'rgba(20,8,34,0.42)', 1.1, () => { for (let x = a + 9; x < b - 7; x += 6) { c.moveTo(x, y + 6); c.quadraticCurveTo(x + (m - x) * 0.05, y + 11, x + (m - x) * 0.16, y + ht); } }) });
+      const n = Math.max(3, Math.round(w / 26)), st = (b - a) / n, ds = Array.from({ length: n }, () => 7.4 + r() * 2.2);
+      const rim = () => { c.beginPath(); c.moveTo(a, y + 4.5); c.quadraticCurveTo(a, y, a + 9, y); c.lineTo(b - 9, y); c.quadraticCurveTo(b, y, b, y + 4.5); for (let i = n - 1; i >= 0; i--) { const q = a + st * i; c.quadraticCurveTo(q + st * 0.5, y + ds[i] + 2.4, q, y + (i ? 6 : 4.5)); } c.closePath(); };
+      lump(c, rim, lip, y, 10, { s: 2.2, inner: () => {
+        if (toad) { c.fillStyle = 'rgba(255,236,220,0.85)'; for (let x = a + 12 + r() * 8; x < b - 10; x += 15 + r() * 14) { c.beginPath(); c.ellipse(x, y + 4.4 + r(), 2.6 + r() * 1.8, 1.5 + r() * 0.5, 0, 0, 7); c.fill(); } }
+        else if (th === THEMES.fungus) { c.fillStyle = hexA(mix(th.glow, '#ffffff', 0.2), 0.6); for (let x = a + 11 + r() * 5; x < b - 8; x += 8 + r() * 9) { c.beginPath(); c.arc(x, y + 4.4 + r() * 1.6, 0.9 + r() * 1.1, 0, 7); c.fill(); } }
+        else lines(c, hexA(mix(th.edge, '#ffffff', 0.35), 0.5), 1.2, () => { for (let i = 0; i < n; i++) { const q = a + st * i; c.moveTo(q + 3, y + 4.2); c.quadraticCurveTo(q + st * 0.5, y + ds[i] - 1.4, q + st - 3, y + 4.2); } });
+      } });
+      top(a + 9, b - 9);
       return;
     }
-    // 통나무(wood) / 갱목(rail)
-    const rail = k === 'rail', wood = rail ? mix('#6e6584', th.dk, 0.2) : mix('#8a6248', th.dk, 0.15), ht = rail ? 11 : 13;
-    const body = () => { c.beginPath(); c.moveTo(x0 - 3, y + 2); c.lineTo(x0 + 2, y); c.lineTo(x1 - 2, y); c.lineTo(x1 + 3, y + 2); c.quadraticCurveTo(x1 + 1, y + ht * 0.7, x1 - 2, y + ht - 1); for (let x = x1 - 14; x > x0 + 8; x -= 14) c.lineTo(x, y + ht + wob(x, y) * 1.6); c.lineTo(x0 + 2, y + ht - 1); c.quadraticCurveTo(x0 - 1, y + ht * 0.7, x0 - 3, y + 2); c.closePath(); };
-    const g = c.createLinearGradient(0, y, 0, y + ht); g.addColorStop(0, mix(wood, '#ffffff', 0.18)); g.addColorStop(0.3, wood); g.addColorStop(1, mix(wood, '#05060a', 0.7));
-    body(); c.fillStyle = g; c.fill();
-    c.save(); body(); c.clip();
-    for (let i = 0; i < w / 9; i++) { const sx = x0 + r() * w, l = 8 + r() * 22, yy = y + 2.5 + r() * (ht - 4); c.strokeStyle = `rgba(15,8,8,${0.2 + r() * 0.25})`; c.lineWidth = 0.7 + r() * 0.7; c.beginPath(); c.moveTo(sx, yy); c.quadraticCurveTo(sx + l / 2, yy + (r() - 0.5) * 2, sx + l, yy); c.stroke(); }
-    c.restore();
-    c.strokeStyle = mix(rail ? th.edge : mix(wood, th.edge, 0.7), '#ffffff', 0.12); c.lineWidth = 1.6; c.beginPath(); c.moveTo(x0 - 1, y + 1); c.lineTo(x1 + 1, y + 1); c.stroke();
-    if (rail) for (const bx of [x0 + 8, x1 - 14]) { c.fillStyle = mix(th.dk, '#8890a8', 0.45); c.beginPath(); c.roundRect(bx, y - 0.5, 6, ht + 2, 1.5); c.fill(); c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(bx + 1, y + 0.5, 1, ht - 1); c.fillStyle = 'rgba(0,0,0,0.5)'; c.beginPath(); c.arc(bx + 3.2, y + ht * 0.55, 1.1, 0, 7); c.fill(); }
-    else for (let i = 0; i < w / 34; i++) { const hx = x0 + 4 + r() * (w - 12), l = 5 + r() * 9; c.fillStyle = hexA(mix(th.edge, th.dk, 0.4), 0.8); c.beginPath(); c.moveTo(hx - 3, y + 1); c.quadraticCurveTo(hx - 1, y + l, hx, y + l + 2); c.quadraticCurveTo(hx + 1.5, y + l * 0.7, hx + 4, y + 1); c.fill(); }
+    if (k === 'lily') {   // 큰 연잎: 테두리가 들려 있고, 자줏빛 뒷면에 굵은 잎맥이 부챗살로 뻗음
+      const a = x0 - 5, b = x1 + 5, m = (a + b) / 2, col = mix(mix(th.hi, th.edge, 0.3), '#7fb850', 0.3), back = mix('#8a4660', th.tile, 0.38), ht = 12;
+      const bowl = () => { c.beginPath(); c.moveTo(a + 3, y + 3); c.lineTo(b - 3, y + 3); c.bezierCurveTo(b - 7, y + 10, b - 18, y + ht, b - 30, y + ht); c.lineTo(a + 30, y + ht); c.bezierCurveTo(a + 18, y + ht, a + 7, y + 10, a + 3, y + 3); c.closePath(); };
+      lump(c, bowl, back, y + 3, ht - 3, { s: 1.8, inner: () => lines(c, mix(back, '#ffd9c8', 0.5), 1.5, () => { for (let i = -5; i <= 5; i++) { c.moveTo(m + i * w * 0.055, y + ht); c.quadraticCurveTo(m + i * w * 0.08, y + 8, m + i * w * 0.105, y + 4); } }) });
+      const rim = () => { c.beginPath(); c.moveTo(a - 1, y - 3); c.quadraticCurveTo(a + 3, y + 0.2, a + 11, y); c.lineTo(b - 11, y); c.quadraticCurveTo(b - 3, y + 0.2, b + 1, y - 3); c.quadraticCurveTo(b + 1.6, y + 4.6, b - 7, y + 5.4); c.lineTo(a + 7, y + 5.4); c.quadraticCurveTo(a - 1.6, y + 4.6, a - 1, y - 3); c.closePath(); };
+      lump(c, rim, col, y - 3, 9, { s: 1.4 });
+      top(a + 11, b - 11);
+      return;
+    }
+    if (k === 'lintel') {   // 무너진 아치의 상인방: 모서리가 깨진 새김돌
+      const a = x0 - 2, b = x1 + 2, col = mix(th.hi, th.tile, 0.45), ch = 3 + r() * 3, ch2 = 4 + r() * 4;
+      const slab = () => { c.beginPath(); c.moveTo(a, y + 2); c.lineTo(a + 2, y); c.lineTo(b - 2, y); c.lineTo(b, y + 2); c.lineTo(b, y + 6); c.lineTo(b - 4, y + 7); c.lineTo(b - 4, y + 14 - ch2 * 0.5); c.lineTo(b - 4 - ch2, y + 15); c.lineTo(a + 4 + ch, y + 15); c.lineTo(a + 4, y + 15 - ch); c.lineTo(a + 4, y + 7); c.lineTo(a, y + 6); c.closePath(); };
+      lump(c, slab, col, y, 15, { s: 2.2, inner: () => {
+        lines(c, 'rgba(30,12,14,0.6)', 1.2, () => { c.moveTo(a + 3, y + 6.8); c.lineTo(b - 3, y + 6.8); });
+        lines(c, 'rgba(30,12,14,0.42)', 1.1, () => { for (let x = a + 13; x < b - 10; x += 11) { c.moveTo(x - 3.6, y + 13); c.quadraticCurveTo(x - 3.6, y + 9, x, y + 9); c.quadraticCurveTo(x + 3.6, y + 9, x + 3.6, y + 13); } });
+      } });
+      const q = x0 + w * (0.25 + r() * 0.5); lines(c, INK, 1.5, () => { c.moveTo(q, y + 1.5); c.lineTo(q + 2.4, y + 5); c.lineTo(q + 0.6, y + 8.4); c.lineTo(q + 3, y + 12); });
+      top(a + 3, b - 3);
+      return;
+    }
+    if (k === 'rail' || k === 'char') {   // 갱목 / 불에 그을린 들보: 쇠띠를 두른 각재
+      const char = k === 'char', a = x0 - 2, b = x1 + 2, col = char ? '#8a6556' : mix('#8a7690', th.tile, 0.35), iron = char ? '#a8938a' : '#8e98b4', ht = 13;
+      const beam = () => { c.beginPath(); c.moveTo(a, y + 1.5); c.lineTo(a + 1.5, y); c.lineTo(b - 1.5, y); c.lineTo(b, y + 1.5); c.lineTo(b - 1, y + ht - 2); c.lineTo(b - 3, y + ht); c.lineTo(a + 3, y + ht); c.lineTo(a + 1, y + ht - 2); c.closePath(); };
+      const grain = Array.from({ length: Math.round(w / 15) }, () => [x0 + 4 + r() * (w - 20), y + 4.5 + r() * 5.5, 7 + r() * 12]);
+      lump(c, beam, col, y, ht, { s: 2.2, inner: () => {
+        if (char) lines(c, 'rgba(18,8,12,0.55)', 1.2, () => { for (let x = a + 8, i = 0; x < b - 4; x += 9 + r() * 4, i++) { c.moveTo(x, y + 3); c.lineTo(x + 1.4, y + ht); c.moveTo(x, y + (i % 2 ? 6 : 8.6)); c.lineTo(x + 9, y + (i % 2 ? 6.6 : 8)); } });
+        else lines(c, 'rgba(24,12,34,0.42)', 1.1, () => { for (const [x, q, l] of grain) { c.moveTo(x, q); c.lineTo(x + l, q); } });
+      } });
+      top(a + 3, b - 3);
+      if (th === THEMES.crystal) for (const [d, e] of [[-6, 2.6], [0, 4], [6.4, 2.8]]) { const q = x0 + w * 0.62 + d, gem = () => { c.beginPath(); c.moveTo(q, y + 7 - e); c.lineTo(q + e * 0.8, y + 7); c.lineTo(q, y + 7 + e); c.lineTo(q - e * 0.8, y + 7); c.closePath(); }; lump(c, gem, mix(th.edge, th.hi, 0.3), y + 3, 8, { s: 1, lw: 1.4 }); }   // 나무에 박힌 수정
+      for (const q of [x0 + 7, x1 - 14]) { const strap = () => { c.beginPath(); c.roundRect(q, y - 1, 7, ht + 2.6, 1.6); }; lump(c, strap, iron, y - 1, ht + 2, { s: 1.4, lw: 1.7 }); c.fillStyle = INK; c.beginPath(); c.arc(q + 3.5, y + 6.4, 1.2, 0, 7); c.fill(); }
+      return;
+    }
+    // 통나무: bough 이끼 덮인 가지 / birch 눈 쌓인 자작나무 / bound 밧줄로 동여맨 통나무
+    const pale = th === THEMES.sky, a = x0 - 3, b = x1 + 1, ht = 14;
+    const col = k === 'birch' ? '#b9bdd6' : k === 'bough' ? mix('#8a6248', th.dk, 0.12) : pale ? '#a58c78' : mix('#8a6a54', th.tile, 0.3), wood = mix('#ecc79a', col, k === 'birch' ? 0.15 : 0.3);
+    const trunk = () => { c.beginPath(); c.moveTo(a + 4, y); c.lineTo(b, y); c.lineTo(b, y + ht); for (let x = b - 16; x > a + 10; x -= 16) c.lineTo(x, y + ht + wob(x, y) * 1.1); c.lineTo(a + 4, y + ht); c.quadraticCurveTo(a, y + ht * 0.86, a, y + ht * 0.5); c.quadraticCurveTo(a, y + ht * 0.14, a + 4, y); c.closePath(); };
+    const marks = Array.from({ length: Math.round(w / 13) }, () => [x0 + 6 + r() * (w - 24), y + 6 + r() * 5.5, k === 'birch' ? 3 + r() * 5 : 7 + r() * 12]);
+    lump(c, trunk, col, y, ht, { s: 2.4, inner: () => lines(c, k === 'birch' ? 'rgba(38,28,58,0.72)' : 'rgba(28,12,20,0.42)', k === 'birch' ? 1.7 : 1.1, () => { for (const [x, q, l] of marks) { c.moveTo(x, q); c.lineTo(x + l, q); } }) });
+    const face = () => { c.beginPath(); c.ellipse(b, y + ht / 2, 4, ht / 2, 0, 0, 7); };
+    lump(c, face, wood, y, ht, { s: 1.2, lw: 1.8, inner: () => lines(c, 'rgba(80,38,30,0.5)', 0.9, () => { c.ellipse(b, y + ht / 2, 2, ht * 0.26, 0, 0, 7); }) });
+    if (k === 'bough') cover(a + 1, b - 1, mix(th.hi, th.edge, 0.3), 5.5);
+    else if (k === 'birch') cover(a + 1, b, '#dfe6fb', 4.6);
+    else for (const q of w > 60 ? [x0 + 13, x1 - 24] : [x0 + w * 0.32]) {   // 세 번 감은 밧줄
+      const rope = mix('#d8b985', col, 0.12), knotY = y + ht;
+      const wrap = () => { c.beginPath(); c.roundRect(q, y - 1.2, 10, ht + 2.6, 2.6); };
+      lump(c, wrap, rope, y - 1, ht + 2, { s: 1.4, lw: 1.7, inner: () => lines(c, 'rgba(70,34,24,0.6)', 1.1, () => { for (const d of [3.3, 6.6]) { c.moveTo(q + d - 0.8, y - 2); c.lineTo(q + d + 0.8, y + ht + 2); } }) });
+      const tail = () => { c.beginPath(); c.moveTo(q + 4, knotY + 1); c.lineTo(q + 3, knotY + 7); c.lineTo(q + 7, knotY + 7.4); c.lineTo(q + 7, knotY + 1); c.closePath(); };
+      lump(c, tail, rope, knotY, 7, { s: 1, lw: 1.5 });
+    }
+    if (k === 'bound') { const cuts = w > 60 ? [x0 + 13, x1 - 24] : [x0 + w * 0.32]; let q = a + 5; for (const u of [...cuts, b - 1]) { if (u - 2 > q) top(q, u - 2); q = u + 12; } } else top(a + 7, b - 5, k === 'birch' ? '#ffffff' : undefined);
   }
   function buildRoom(room, grid, RS = 1) {
     const th = themeOf(room.id), r = rng('room-' + room.id);
