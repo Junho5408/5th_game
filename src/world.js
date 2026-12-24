@@ -19,6 +19,8 @@
 //   9 0 문양 (2·3스테이지)
 // 'v' 용암(가시처럼 되돌려 보냄)
 // r.jets    불기둥 {x, y(바닥 줄), h(칸), on, off, ph}      r.moon 달빛 발판 {x0, x1, y, on, off, ph}
+// r.ambush  매복 {x(이 열을 넘으면 시작), waves:[[[종류, x, y, 우두머리?]...]...]}: 양쪽 문이 닫히고, 다 물리치면 열림
+// r.chase   추격 {dir: 'up'|'right', from, to, v}: 용암이 차오르거나(줄) 월식이 옆에서 밀려옴(열). to에 닿으면 끝
 // r.icicles 고드름이 매달린 열 [x...]                        r.door 보스를 이겨야 열리는 문 {tiles, flag}
 // 바람 구역 (r.wind): 타일 사각형 안에서 몸을 밀어냄
 //   fy < 0 : 위로 부는 바람(그 속도까지 떠오름)   fx : 옆으로 미는 바람(px/s)
@@ -61,9 +63,9 @@
     r.ent('H', 19, 5);
     r.ent('R', 6, 19);
     r.mark('a', 37, 19);
-    r.text(6, 14, '[←] [→] 이동   [Z] 점프');
-    r.text(20, 8, '[X] 공격   [↑] [↓] 누른 채 [X] 위아래 베기');
-    r.text(6, 11, '휴식처에서 [↑] 쉬고 저장하기');
+    r.text(6, 14, '[left] [right] 이동   [jump] 점프');
+    r.text(20, 8, '[attack] 공격   [up] [down] 누른 채 [attack] 위아래 베기');
+    r.text(6, 11, '휴식처에서 [up] 쉬고 저장하기');
     r.links.right = { to: 'hall', at: 'a' };
     rooms.start = r;
   }
@@ -143,8 +145,8 @@
     r.fill(44, 15, 48, 15, '=').fill(44, 10, 48, 10, '=').fill(44, 5, 48, 5, '=');
     r.mark('a', 2, 19).mark('b', 61, 19).mark('c', 46, 4);
     r.text(41, 13, '높은 곳에서 종소리가…');
-    r.text(4, 14, '[C] 대시');
-    r.text(24, 6, '버섯 위에서 [↓] 누른 채 [X] 튕겨 오르기');
+    r.text(4, 14, '[dash] 대시');
+    r.text(24, 6, '버섯 위에서 [down] 누른 채 [attack] 튕겨 오르기');
     r.links.left = { to: 'hall', at: 'b' };
     r.links.right = { to: 'shaft', at: 'a' };
     r.links.up = { to: 'belfry', at: 'a' };
@@ -188,7 +190,7 @@
     r.fill(14, 16, 19, 16, '=');
     r.ent('S', 17, 15).ent('S', 24, 19).ent('C', 12, 19);
     r.mark('a', 2, 19).mark('b', 37, 19);
-    r.text(30, 13, '벽에 붙어서 [Z]');
+    r.text(30, 13, '벽에 붙어서 [jump]');
     r.links.left = { to: 'shaft', at: 'b' };
     r.links.right = { to: 'mine1', at: 'a' };
     rooms.grotto = r;
@@ -413,7 +415,7 @@
     r.wind = [{ x0: 13, y0: 2, x1: 15, y1: 31, fy: -380, on: 2.8, off: 2.0 }];   // 늪 김: 물 바닥에서 뿜어져 나옴, 불 때 올라타면 위로
     r.ent('E', 12, 29).ent('J', 22, 9).ent('J', 6, 11);
     r.mark('a', 10, 3).mark('b', 2, 23);
-    r.text(2, 19, '물속에서는 몸이 느려진다. [Z] 연달아 눌러 헤엄치기');
+    r.text(2, 19, '물속에서는 몸이 느려진다. [jump] 연달아 눌러 헤엄치기');
     r.text(17, 23, '김이 뿜어질 때 올라타면 떠오른다');
     r.links.up = { to: 'shrine', at: 'b' };
     r.links.left = { to: 'fen2', at: 'a' };
@@ -511,7 +513,7 @@
     r.mark('a', 2, 19).mark('b', 61, 19);
     r.text(35, 13, '숯덩이벌레는 쓰러뜨린 뒤 물러서기');
     r.links.left = { to: 'ember1', at: 'b' };
-    r.links.right = { to: 'ember3', at: 'a' };
+    r.links.right = { to: 'ember5', at: 'a' };
     rooms.ember2 = r;
   }
 
@@ -536,12 +538,82 @@
     r.ent('T', 21, 18).ent('A', 12, 12);
     r.mark('a', 2, 41).mark('b', 29, 6);
     r.text(2, 36, '열기가 솟을 때 올라타면 떠오른다');
-    r.links.left = { to: 'ember2', at: 'b' };
-    r.links.right = { to: 'ember4', at: 'a' };
+    r.links.left = { to: 'ember5', at: 'b' };
+    r.links.right = { to: 'ember6', at: 'a' };
     rooms.ember3 = r;
   }
 
-  // 26. 꺼지지 않는 화로 — 2스테이지 보스 '화로지기'
+  // 26. 녹아내린 다리 — 무너지는 돌판을 이어 밟는 긴 용암 다리. 가운데 구멍 아래에 숨은 저장고
+  {
+    const r = makeRoom('ember5', '녹아내린 다리', 76, 22).border();
+    r.fill(0, 17, 0, 19, '.').fill(75, 17, 75, 19, '.');
+    r.fill(11, 20, 28, 20, 'v');
+    r.fill(13, 17, 15, 17, '~').fill(18, 15, 20, 15, '=').fill(24, 17, 26, 17, '~');   // 불기둥 앞에는 늘 단단한 발판(기다릴 자리)
+    r.fill(38, 20, 40, 21, '.');                 // 바닥 구멍 → 식은 저장고
+    r.fill(35, 16, 43, 16, '=');
+    r.fill(48, 20, 65, 20, 'v');
+    r.fill(50, 17, 52, 17, '~').fill(54, 15, 56, 15, '=').fill(60, 17, 62, 17, '~');
+    r.fill(53, 11, 58, 11, '=');
+    r.ent('G', 57, 10);
+    r.jets = [{ x: 22, y: 20, h: 6, on: 1.0, off: 1.9, ph: 0 }, { x: 33, y: 20, h: 3, on: 0.9, off: 1.7, ph: 0.5 }, { x: 58, y: 20, h: 6, on: 1.0, off: 1.9, ph: 1.2 }, { x: 70, y: 20, h: 4, on: 1.0, off: 1.7, ph: 0.4 }];
+    r.ent('A', 36, 19).ent('T', 44, 10).ent('A', 45, 19).ent('K', 72, 19);
+    r.mark('a', 2, 19).mark('b', 73, 19).mark('c', 43, 19);
+    r.text(3, 14, '돌판이 식기 전에 다음 돌판으로');
+    r.text(36, 13, '↓ 식은 재 냄새가 올라온다');
+    r.links.left = { to: 'ember2', at: 'b' };
+    r.links.right = { to: 'ember3', at: 'a' };
+    r.links.down = { to: 'ember8', at: 'a' };
+    rooms.ember5 = r;
+  }
+
+  // 27. 식은 저장고 — 샛길. 불기둥 사이 가마 선반을 지나 생명 그릇
+  {
+    const r = makeRoom('ember8', '식은 저장고', 40, 22).border();
+    r.fill(17, 0, 21, 1, '.');                   // 위쪽 구멍 (다리로)
+    r.fill(16, 5, 22, 5, '=').fill(23, 8, 28, 8, '=').fill(17, 11, 22, 11, '=').fill(23, 14, 28, 14, '=').fill(30, 17, 34, 17, '=');
+    r.fill(5, 20, 14, 20, 'v');
+    r.fill(11, 17, 13, 17, '=').fill(6, 15, 8, 15, '~');
+    r.fill(1, 13, 3, 13, '#');                   // 왼쪽 선반 (서는 높이 12)
+    r.ent('H', 2, 12);
+    r.jets = [{ x: 9, y: 20, h: 7, on: 1.0, off: 2.0, ph: 0 }, { x: 25, y: 20, h: 4, on: 0.9, off: 1.7, ph: 0.8 }];
+    r.ent('A', 33, 19).ent('Z', 36, 19);
+    r.mark('a', 19, 3);
+    r.links.up = { to: 'ember5', at: 'c' };
+    rooms.ember8 = r;
+  }
+
+  // 28. 풀무 광장 — 매복 전투 세 물결
+  {
+    const r = makeRoom('ember6', '풀무 광장', 40, 22).border();
+    r.fill(0, 17, 0, 19, '.').fill(39, 17, 39, 19, '.');
+    r.fill(7, 16, 11, 16, '=').fill(28, 16, 32, 16, '=').fill(17, 13, 22, 13, '=');
+    r.ambush = { x: 9, waves: [
+      [['A', 30, 19], ['Y', 24, 19], ['Y', 34, 19]],
+      [['T', 12, 9], ['T', 28, 9], ['K', 33, 19]],
+      [['K', 31, 19, 1], ['A', 6, 19], ['T', 20, 8]],
+    ] };
+    r.mark('a', 2, 19).mark('b', 37, 19);
+    r.links.left = { to: 'ember3', at: 'b' };
+    r.links.right = { to: 'ember7', at: 'a' };
+    rooms.ember6 = r;
+  }
+
+  // 29. 끓어오르는 갱도 — 아래에서 용암이 차오르는 탈출. 꼭대기에 휴식처
+  {
+    const r = makeRoom('ember7', '끓어오르는 갱도', 32, 62).border();
+    r.fill(0, 57, 0, 59, '.').fill(31, 4, 31, 6, '.');
+    for (const [x0, x1, y, ch] of [[6, 10, 57, '='], [13, 17, 54, '='], [20, 25, 51, '='], [13, 17, 48, '~'], [5, 10, 45, '='], [12, 16, 42, '~'], [19, 24, 39, '='], [26, 30, 36, '='], [19, 23, 33, '~'], [12, 16, 30, '='], [4, 9, 27, '='], [11, 14, 24, '~'], [17, 21, 21, '='], [24, 28, 18, '='], [17, 21, 15, '~'], [10, 14, 12, '='], [15, 18, 9, '=']]) r.fill(x0, y, x1, y, ch);
+    r.fill(21, 7, 30, 8, '#');                   // 꼭대기 (서는 높이 6)
+    r.chase = { dir: 'up', at: 54, from: 63, to: 11, v: 50 };
+    r.ent('R', 25, 6).ent('G', 28, 35);
+    r.mark('a', 2, 59).mark('b', 29, 6);
+    r.text(2, 55, '땅이 떨린다. 멈추지 말고 위로');
+    r.links.left = { to: 'ember6', at: 'b' };
+    r.links.right = { to: 'ember4', at: 'a' };
+    rooms.ember7 = r;
+  }
+
+  // 30. 꺼지지 않는 화로 — 2스테이지 보스 '화로지기'
   {
     const r = makeRoom('ember4', '꺼지지 않는 화로', 40, 22).border();
     r.fill(0, 17, 0, 19, '.').fill(39, 17, 39, 19, '.');
@@ -549,13 +621,13 @@
     r.ent('c', 29, 18);
     r.door = { tiles: [[39, 17], [39, 18], [39, 19]], flag: 'crabDead' };
     r.mark('a', 2, 19).mark('b', 37, 19);
-    r.links.left = { to: 'ember3', at: 'b' };
+    r.links.left = { to: 'ember7', at: 'b' };
     r.links.right = { to: 'frost1', at: 'a' };
     rooms.ember4 = r;
   }
 
   // ═════════════ 3스테이지: 서리별 정원 (불이 꺼진 자리에 내린 긴 밤) ═════════════
-  // 27. 서리 문턱 — 휴식처, 달빛 발판과 고드름을 처음 만나는 곳
+  // 31. 서리 문턱 — 휴식처, 달빛 발판과 고드름을 처음 만나는 곳
   {
     const r = makeRoom('frost1', '서리 문턱', 48, 22).border();
     r.fill(0, 17, 0, 19, '.').fill(47, 17, 47, 19, '.');
@@ -574,7 +646,7 @@
     rooms.frost1 = r;
   }
 
-  // 28. 별비 정원 — 엇갈려 켜지는 달빛 발판 위의 긴 골짜기, 높은 곳에 문양 0
+  // 32. 별비 정원 — 엇갈려 켜지는 달빛 발판 위의 긴 골짜기, 높은 곳에 문양 0
   {
     const r = makeRoom('frost2', '별비 정원', 64, 22).border();
     r.fill(0, 17, 0, 19, '.').fill(63, 17, 63, 19, '.');
@@ -591,11 +663,11 @@
     r.mark('a', 2, 19).mark('b', 61, 19);
     r.text(33, 13, '별똥 요정은 쏘고 나면 자리를 옮긴다');
     r.links.left = { to: 'frost1', at: 'b' };
-    r.links.right = { to: 'frost3', at: 'a' };
+    r.links.right = { to: 'frost5', at: 'a' };
     rooms.frost2 = r;
   }
 
-  // 29. 달의 사다리 — 달빛 발판을 번갈아 딛고 오르는 높은 방
+  // 33. 달의 사다리 — 달빛 발판을 번갈아 딛고 오르는 높은 방
   {
     const r = makeRoom('frost3', '달의 사다리', 32, 44).border();
     r.fill(0, 39, 0, 41, '.').fill(31, 4, 31, 6, '.');
@@ -615,19 +687,94 @@
     r.ent('g', 27, 27);
     r.mark('a', 2, 41).mark('b', 29, 6);
     r.text(2, 34, '달이 켜질 때 한 칸씩 위로');
-    r.links.left = { to: 'frost2', at: 'b' };
-    r.links.right = { to: 'frost4', at: 'a' };
+    r.links.left = { to: 'frost5', at: 'b' };
+    r.links.right = { to: 'frost6', at: 'a' };
     rooms.frost3 = r;
   }
 
-  // 30. 월식의 뜰 — 마지막 보스 '월식의 흰 사슴'
+  // 35. 눈보라 능선 — 방향이 바뀌는 눈바람 속의 달빛 발판. 가운데 구멍 아래에 얼어붙은 종루
+  {
+    const r = makeRoom('frost5', '눈보라 능선', 76, 22).border();
+    r.fill(0, 17, 0, 19, '.').fill(75, 17, 75, 19, '.');
+    r.fill(11, 20, 30, 20, '.').fill(11, 21, 30, 21, '^');
+    r.moon = [{ x0: 13, x1: 16, y: 17, on: 2.6, off: 1.2, ph: 0 }, { x0: 24, x1: 27, y: 17, on: 2.6, off: 1.2, ph: 1.9 }, { x0: 45, x1: 48, y: 16, on: 2.6, off: 1.2, ph: 0 }, { x0: 51, x1: 54, y: 13, on: 2.6, off: 1.2, ph: 1.9 }];
+    r.fill(19, 15, 21, 15, '=');
+    r.fill(38, 20, 40, 21, '.');                 // 바닥 구멍 → 얼어붙은 종루
+    r.fill(47, 20, 55, 20, '.').fill(47, 21, 55, 21, '^');
+    r.fill(57, 10, 61, 10, '=');
+    r.ent('G', 60, 9);
+    r.wind = [{ x0: 44, y0: 8, x1: 57, y1: 19, fx: -130, flip: 1.9 }];   // 둘째 달빛 발판이 켜질 때 등바람이 되도록 달빛 주기(3.8초)에 맞춤
+    r.icicles = [62, 66, 70];
+    r.ent('g', 35, 19).ent('i', 43, 12).ent('g', 64, 19).ent('V', 34, 8);
+    r.mark('a', 2, 19).mark('b', 73, 19).mark('c', 43, 19);
+    r.text(35, 15, '↓ 얼어붙은 종소리가 들린다');
+    r.text(44, 8, '바람이 등 뒤로 돌 때 뛰기');
+    r.links.left = { to: 'frost2', at: 'b' };
+    r.links.right = { to: 'frost3', at: 'a' };
+    r.links.down = { to: 'frost8', at: 'a' };
+    rooms.frost5 = r;
+  }
+
+  // 36. 얼어붙은 종루 — 샛길. 고드름 아래를 지나 생명 그릇
+  {
+    const r = makeRoom('frost8', '얼어붙은 종루', 40, 22).border();
+    r.fill(17, 0, 21, 1, '.');
+    r.fill(16, 5, 22, 5, '=').fill(10, 8, 15, 8, '=').fill(16, 11, 21, 11, '=').fill(10, 14, 15, 14, '=').fill(4, 17, 8, 17, '=');
+    r.icicles = [25, 28, 31];
+    r.fill(34, 16, 38, 19, '#');                 // 오른쪽 단 (서는 높이 15)
+    r.moon = [{ x0: 28, x1: 31, y: 17, on: 2.6, off: 1.2, ph: 0 }];
+    r.ent('H', 37, 15);
+    r.ent('g', 24, 19).ent('i', 30, 10);
+    r.mark('a', 19, 3);
+    r.links.up = { to: 'frost5', at: 'c' };
+    rooms.frost8 = r;
+  }
+
+  // 37. 별무리 연못 — 매복 전투 세 물결
+  {
+    const r = makeRoom('frost6', '별무리 연못', 40, 22).border();
+    r.fill(0, 17, 0, 19, '.').fill(39, 17, 39, 19, '.');
+    r.fill(6, 16, 10, 16, '=').fill(29, 16, 33, 16, '=').fill(17, 13, 22, 13, '=');
+    r.ambush = { x: 9, waves: [
+      [['g', 30, 19], ['V', 22, 7], ['V', 32, 7]],
+      [['i', 12, 11], ['i', 29, 11], ['g', 34, 19]],
+      [['g', 31, 19, 1], ['i', 20, 8], ['V', 8, 7]],
+    ] };
+    r.mark('a', 2, 19).mark('b', 37, 19);
+    r.links.left = { to: 'frost3', at: 'b' };
+    r.links.right = { to: 'frost7', at: 'a' };
+    rooms.frost6 = r;
+  }
+
+  // 38. 쫓아오는 월식 — 왼쪽에서 어둠이 밀려오는 긴 길. 끝에 휴식처
+  {
+    const r = makeRoom('frost7', '쫓아오는 월식', 124, 22).border();
+    r.fill(0, 17, 0, 19, '.').fill(123, 17, 123, 19, '.');
+    const pit = (a, b) => r.fill(a, 20, b, 20, '.').fill(a, 21, b, 21, '^');
+    pit(17, 20); r.fill(26, 18, 28, 19, '#');
+    pit(33, 44); r.fill(35, 17, 37, 17, '~').fill(40, 17, 42, 17, '~');
+    r.fill(52, 17, 53, 19, '#').fill(56, 16, 57, 19, '#');
+    pit(61, 69); r.fill(64, 17, 66, 17, '=');
+    r.fill(76, 18, 77, 19, '#').fill(78, 16, 79, 19, '#');
+    pit(83, 97); r.fill(85, 17, 87, 17, '~').fill(90, 15, 92, 15, '~').fill(95, 17, 96, 17, '=');
+    r.icicles = [47, 72, 101];
+    r.chase = { dir: 'right', at: 9, from: -5, to: 106, v: 152 };
+    r.ent('R', 113, 19).ent('G', 57, 15);
+    r.mark('a', 2, 19).mark('b', 121, 19);
+    r.text(4, 14, '달이 등 뒤에서 먹히고 있다. 달리기');
+    r.links.left = { to: 'frost6', at: 'b' };
+    r.links.right = { to: 'frost4', at: 'a' };
+    rooms.frost7 = r;
+  }
+
+  // 39. 월식의 뜰 — 마지막 보스 '월식의 흰 사슴'
   {
     const r = makeRoom('frost4', '월식의 뜰', 40, 22).border();
     r.fill(0, 17, 0, 19, '.');
     r.fill(6, 16, 10, 16, '=').fill(29, 16, 33, 16, '=');
     r.ent('h', 29, 18);
     r.mark('a', 2, 19);
-    r.links.left = { to: 'frost3', at: 'b' };
+    r.links.left = { to: 'frost7', at: 'b' };
     rooms.frost4 = r;
   }
 
@@ -657,12 +804,20 @@
     fen4: { x: -11, y: 7, w: 5, h: 2 },
     ember1: { x: 21, y: -4, w: 5, h: 2 },
     ember2: { x: 26, y: -4, w: 6, h: 2 },
-    ember3: { x: 32, y: -7, w: 3, h: 5 },
-    ember4: { x: 35, y: -7, w: 4, h: 2 },
-    frost1: { x: 39, y: -7, w: 5, h: 2 },
-    frost2: { x: 44, y: -7, w: 6, h: 2 },
-    frost3: { x: 50, y: -10, w: 3, h: 5 },
-    frost4: { x: 53, y: -10, w: 4, h: 2 },
+    ember5: { x: 32, y: -4, w: 7, h: 2 },
+    ember8: { x: 34, y: -2, w: 4, h: 2 },
+    ember3: { x: 39, y: -7, w: 3, h: 5 },
+    ember6: { x: 42, y: -7, w: 4, h: 2 },
+    ember7: { x: 46, y: -12, w: 3, h: 7 },
+    ember4: { x: 49, y: -12, w: 4, h: 2 },
+    frost1: { x: 53, y: -12, w: 5, h: 2 },
+    frost2: { x: 58, y: -12, w: 6, h: 2 },
+    frost5: { x: 64, y: -12, w: 7, h: 2 },
+    frost8: { x: 66, y: -10, w: 4, h: 2 },
+    frost3: { x: 71, y: -15, w: 3, h: 5 },
+    frost6: { x: 74, y: -15, w: 4, h: 2 },
+    frost7: { x: 78, y: -15, w: 11, h: 2 },
+    frost4: { x: 89, y: -15, w: 4, h: 2 },
   };
 
   // 문양(장착 강화) — 슬롯 3칸
