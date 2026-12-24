@@ -406,21 +406,39 @@
       const t = grid[y][x];
       if (t === '=' && at(x - 1, y) !== '=') { let e = x; while (at(e + 1, y) === '=') e++; platform(c, r, x * T, (e + 1) * T, y * T, th); }
       else if (t === '^') {
-        const bx = x * T, by = (y + 1) * T;
-        for (const [n, hh, dk] of [[3, 13, 0.55], [4, 21, 0]]) for (let i = 0; i < n; i++) {
-          const sx = bx + (i + 0.5) / n * T + (r() - 0.5) * 3, h = hh * (0.75 + r() * 0.3), l = (r() - 0.5) * 6, w0 = 2.6 + r();
-          const g = c.createLinearGradient(0, by, 0, by - h); g.addColorStop(0, mix(th.dk, '#0a0508', 0.5)); g.addColorStop(0.6, mix('#7a5450', th.dk, dk + 0.2)); g.addColorStop(1, mix('#f6e6d6', th.dk, dk));
-          c.fillStyle = g; c.beginPath(); c.moveTo(sx - w0, by + 1); c.quadraticCurveTo(sx - w0 * 0.3 + l * 0.2, by - h * 0.5, sx + l, by - h); c.quadraticCurveTo(sx + w0 * 0.5 + l * 0.2, by - h * 0.45, sx + w0, by + 1); c.fill();
-        }
+        briar(c, r, x, y, th, y < room.h - 1 && !solid(x, y + 1) ? (solid(x - 1, y) ? 1 : solid(x + 1, y) ? -1 : 0) : 0);
       }
     }
     return { theme: th, themeKey: ROOM_THEME[room.id] || 'forest', canvas: cv, lights, ox: -px * T, oy: -py * T, RS, textured: !!terrainImg };
   }
-  // 부서지는 벽·무너지는 발판도 같은 질감으로
-  function rockTile(c, x, y, w, h, th, light) {
-    c.save(); c.beginPath(); c.roundRect(x, y, w, h, 5); c.clip();
-    c.fillStyle = mix(th.tile, '#ffffff', light); c.fillRect(x, y, w, h); paintTexture(c, x, y, w, h, 0.5, 0.85, 'multiply');
-    c.restore(); c.strokeStyle = hexA(mix(th.hi, '#ffffff', 0.2), 0.7); c.lineWidth = 1.3; c.beginPath(); c.roundRect(x + 0.6, y + 0.6, w - 1.2, h - 1.2, 5); c.stroke();
+  // 가시덤불: 붙어 있는 면(바닥·왼벽·오른벽)에서 바깥으로 돋음. dir 0 위로, 1 오른쪽으로, -1 왼쪽으로
+  function briar(c, r, x, y, th, dir) {
+    c.save();
+    if (dir > 0) { c.translate(x * T, y * T); c.rotate(Math.PI / 2); } else if (dir < 0) { c.translate((x + 1) * T, (y + 1) * T); c.rotate(-Math.PI / 2); } else c.translate(x * T, (y + 1) * T);
+    const s0 = dir > 0 ? y * T : dir < 0 ? -(y + 1) * T : x * T;   // 옆 칸과 덩굴이 이어지도록 물결은 방 좌표로
+    const thorn = (u, h, w, l, back) => {
+      const p = () => { c.beginPath(); c.moveTo(u - w, 1); c.quadraticCurveTo(u - w * 0.5 + l * 0.1, -h * 0.5, u + l, -h); c.quadraticCurveTo(u + w * 0.7 + l * 0.3, -h * 0.42, u + w, 1); c.closePath(); };
+      p(); c.lineJoin = 'round'; c.strokeStyle = '#0c0711'; c.lineWidth = back ? 2 : 2.8; c.stroke();
+      const g = c.createLinearGradient(0, 0, 0, -h); g.addColorStop(0, back ? '#3a1c2c' : '#7a3044'); g.addColorStop(0.5, back ? '#5c3440' : '#c07a62'); g.addColorStop(1, back ? '#a07c70' : '#ffe9c8'); c.fillStyle = g; c.fill();
+      if (!back) { c.strokeStyle = 'rgba(255,244,220,0.6)'; c.lineWidth = 0.9; c.beginPath(); c.moveTo(u - w * 0.45, -2); c.quadraticCurveTo(u - w * 0.2 + l * 0.1, -h * 0.5, u + l * 0.9, -h * 0.9); c.stroke(); }
+    };
+    for (const u of [6, 18]) thorn(u + (r() - 0.5) * 4, 15 + r() * 5, 3, (r() - 0.5) * 8, true);
+    const vine = () => { c.beginPath(); for (let u = -1; u <= T + 1; u += 5) c.lineTo(u, -3.4 + Math.sin((s0 + u) * 0.21) * 1.9); };
+    c.lineCap = 'butt'; for (const [col, w] of [['#0c0711', 8], [mix('#8c3648', th.dk, 0.2), 5.2], ['rgba(255,196,176,0.4)', 1]]) { vine(); c.strokeStyle = col; c.lineWidth = w; c.stroke(); }
+    for (const [u, h] of [[4, 14], [12, 21], [20, 16]]) thorn(u + (r() - 0.5) * 2.4, h + (r() - 0.5) * 5, 3.3, (r() - 0.5) * 7, false);
+    c.restore();
+  }
+  // 부서지는 벽: 틈을 메운 바윗덩이. 벽과 같은 질감에 모서리만 이 빠지게
+  function boulder(c, x, y, s, th, seed, hp) {
+    const k = n => { const v = Math.sin(seed * 12.99 + n * 78.23) * 43758.5; return v - Math.floor(v); }, q = 4;
+    const pts = [[q + k(1) * 4, -0.5], [s - q - k(2) * 4, -0.5], [s + 0.5, q + k(3) * 3], [s + 0.5 - k(4) * 2, s * 0.55], [s + 0.5, s - q], [s - q - k(5) * 5, s + 0.5], [q + k(6) * 5, s + 0.5], [-0.5, s - q - k(7) * 3], [k(8) * 2, s * 0.45], [-0.5, q + k(9) * 2]];
+    const path = () => { c.beginPath(); pts.forEach(([a, b], i) => i ? c.lineTo(x + a, y + b) : c.moveTo(x + a, y + b)); c.closePath(); };
+    c.save(); c.lineJoin = 'round'; path(); c.strokeStyle = '#0c0711'; c.lineWidth = 3.2; c.stroke(); path(); c.clip();
+    c.fillStyle = mix(th.tile, '#ffffff', 0.3); c.fillRect(x - 1, y - 1, s + 2, s + 2); paintTexture(c, x, y, s, s, 0.5, 0.7, 'multiply');
+    const g = c.createLinearGradient(x, y, x + s * 0.7, y + s); g.addColorStop(0, hexA(mix(th.hi, '#ffffff', 0.25), 0.4)); g.addColorStop(0.5, hexA(th.hi, 0.06)); g.addColorStop(1, 'rgba(4,3,12,0.55)'); c.fillStyle = g; c.fillRect(x - 1, y - 1, s + 2, s + 2);
+    const m = 9 + k(10) * 6, crack = () => { c.beginPath(); c.moveTo(x + m - 5, y - 1); c.lineTo(x + m, y + 8); c.lineTo(x + m - 3, y + 14); c.lineTo(x + m + 2, y + s + 1); c.moveTo(x + m, y + 8); c.lineTo(x + s - 4, y + 5 + k(11) * 5); if (hp) { c.moveTo(x + m - 3, y + 14); c.lineTo(x + 1, y + 18); c.moveTo(x + m, y + 17); c.lineTo(x + s, y + 19); } };
+    c.translate(0.9, 0.9); crack(); c.strokeStyle = hexA(mix(th.hi, '#ffffff', 0.4), 0.45); c.lineWidth = 1; c.stroke(); c.translate(-0.9, -0.9); crack(); c.strokeStyle = 'rgba(8,4,14,0.9)'; c.lineWidth = 1.7 + hp * 0.9; c.stroke();
+    c.restore();
   }
 
   // ───────────── 조명 ─────────────
@@ -469,5 +487,5 @@
     ctx.drawImage(vignette, 0, 0);
   }
 
-  window.ART = { THEMES, ROOM_THEME, themeOf, buildRoom, drawBackground, lighting, post, hexA, mix, keyart: () => keyartImg, painted, rockTile, terrainReady: () => !!terrainImg };
+  window.ART = { THEMES, ROOM_THEME, themeOf, buildRoom, drawBackground, lighting, post, hexA, mix, keyart: () => keyartImg, painted, boulder, terrainReady: () => !!terrainImg };
 })();

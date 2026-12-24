@@ -1132,6 +1132,33 @@ function check(name, ok, info = '') {
   });
   check('구덩이 위 원거리 적 없음, 보이는 불만 뜨거움', !fair.over.length && fair.fire === 4 && fair.fading === 5 && fair.wave === 4 && fair.rising === 5, JSON.stringify(fair));
 
+  // 58. 벽에 부딪힌 보스는 온몸이 보이는 자리까지 튕겨 나오고, 돌진하는 동안 벽 옆이 안전지대가 되지 않음
+  const wall = await page.evaluate(() => {
+    const g = window.__game, out = {};
+    for (const [k, room, run, x] of [['boss', 'throne', 'charge', 3], ['crab', 'ember4', 'dash', 4], ['hart', 'frost4', 'charge', 3]]) {
+      H.setup(room, 30, 19, { bossDead: k !== 'boss', crabDead: k === 'hart', met: { [k]: true }, maxHp: 5 }); g.loadRoom(room, { x: 30, y: 19 }); g.cancelTransition(); g.frames(200);
+      const b = g[k]; b.x = 300; b.state = run; b.vx = -500; b.face = -1; b.again = false; b.t = 0;
+      g.P.x = 24; g.P.y = 20 * 24 - g.P.h; g.P.vx = 0; g.P.inv = 0; g.P.hp = 5; let hit = false, n = 0;
+      while (b.vx && n++ < 200) { g.frames(1); if (g.P.hp < 5) hit = true; }
+      for (let i = 0; i < 24; i++) { g.frames(1); if (g.P.hp < 5) hit = true; }
+      out[k] = { c: Math.round(b.x + b.w / 2), hit };
+    }
+    return out;
+  });
+  check('벽에 부딪힌 보스: 화면 안으로 튕겨 나오고, 벽 옆은 안전지대가 아님', Object.values(wall).every(w => w.c >= 80 && w.hit), JSON.stringify(wall));
+
+  // 59. 터치 단추: 좁은 세로 화면에서도 서로 겹치지 않음
+  const phone = await browser.newPage({ viewport: { width: 360, height: 700 }, hasTouch: true, isMobile: true });
+  await phone.route(/^https?:/, r => r.abort()); await phone.goto(page.url()); await phone.waitForFunction(() => window.__game);
+  const pads = await phone.evaluate(() => {
+    const g = window.__game; g.manual = true; g.newGame(); g.S.dash = true; g.mode = 'play'; document.body.dataset.mode = 'play';
+    const r = [...document.querySelectorAll('#touch button')].map(b => [b.dataset.a, b.getBoundingClientRect()]), bad = [];
+    r.forEach(([a, p], i) => r.slice(i + 1).forEach(([b, q]) => { if (p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom) bad.push(a + '/' + b); }));
+    return { n: r.length, shown: r.every(([, p]) => p.width > 40), bad };
+  });
+  await phone.close();
+  check('터치 단추 여덟 개가 좁은 화면에서도 겹치지 않음', pads.n === 8 && pads.shown && !pads.bad.length, JSON.stringify(pads));
+
   // 스크린샷 몇 장
   await page.evaluate(() => { H.setup('chasm', 20, 19, { dash: true }); window.__game.loadRoom('chasm', { x: 27, y: 19 }); H.run(10); window.__game.manual = false; window.__game.mode = 'play'; });
   await page.waitForTimeout(400);

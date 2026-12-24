@@ -289,7 +289,7 @@
   }
   function showBanner(text, sub, dur = 2.6, y = 0) { banner = { text, sub, t: dur, max: dur, y }; }
   // 스테이지 카드: 새 스테이지에 처음 들어설 때와, 보스를 이겨 통과했을 때
-  function showStage(n) { showBanner(STAGES[n].name, WD.rooms[STAGES[n].first].name, 3.4); banner.card = STAGES[n].col; banner.top = `${n}스테이지`; }
+  function showStage(n) { showBanner(STAGES[n].name, WD.rooms[STAGES[n].first].name, 3.4); banner.card = STAGES[n].col; banner.top = `${n}스테이지`; if (n === 2) banner.y = 100; /* 첫 방의 결정 더미와 겹치지 않게 위로 */ }
   function stageClear(n) { showBanner(`${n}스테이지 통과`, `${STAGES[n + 1].after}  →`, 4, P.y - cam.y < 190 ? 330 : 104); snd('ability'); saveGame(); }
   function openDoor() {
     if (!room.door || tileAt(...room.door.tiles[0]) !== 'd') return;
@@ -1657,6 +1657,15 @@
     const tiles = room.gate || [[0, 17], [0, 18], [0, 19]];
     for (const [x, y] of tiles) grid[y][x] = closed ? 'G' : '.';
   }
+  // 그림이 판정보다 큰 보스는 벽에 붙으면 몸이 화면 밖으로 잘림 → 멈춰 있을 때 온몸이 보이는 자리까지 튕겨 나옴
+  const WALL_PAD = { boss: 74, warden: 66, crab: 84, hart: 70 };
+  function offWall(dt) {
+    for (const [k, b] of [['boss', boss], ['warden', warden], ['crab', crab], ['hart', hart]]) {
+      if (!b || b.vx || !/^(stun|recover|uncurl|land|idle|dead|tele_)/.test(b.state)) continue;
+      const lo = T + WALL_PAD[k], c = cx(b), to = Math.max(lo, Math.min(room.w * T - lo, c));
+      if (to !== c) moveX(b, (to - c) * Math.min(1, dt * 10));
+    }
+  }
   const killBoss = () => defeat(boss, 'boss');
   function updateBoss(dt) {
     const b = boss;
@@ -1987,6 +1996,7 @@
     updateKeeper(dt);
     updateCrab(dt);
     updateHart(dt);
+    offWall(dt);
     updateBubbles(dt);
     updateWind(dt);
     updateHazards(dt);
@@ -2079,24 +2089,25 @@
       if (t === '~') {
         const c = crumbles[x + ',' + y], j = c && c.t > 0 ? (Math.random() - 0.5) * 3 : 0;
         const col = window.ART.mix(th.edge, '#6a5f8c', 0.4), qx = px + j;
-        mass(poly([[qx + 1.5, py + 1], [qx + T - 1.5, py + 1], [qx + T - 2, py + 7, qx + T - 6, py + 9], [qx + 15, py + 8.4], [qx + 11, py + 12], [qx + 7, py + 8.8], [qx + 2, py + 8.6, qx + 1.5, py + 1]]), col, qx + 1, py, T - 2, 12, { lw: 1.5, s: 1.9 });
-        strokes(hexA(th.edge, 0.95), 1.6, () => { ctx.moveTo(qx + 3, py + 1); ctx.lineTo(qx + T - 3, py + 1); });
-        strokes('rgba(12,8,24,0.75)', 1.1, () => { ctx.moveTo(qx + 8, py + 1.6); ctx.lineTo(qx + 11, py + 4.6); ctx.lineTo(qx + 9, py + 8); ctx.moveTo(qx + 17, py + 1.6); ctx.lineTo(qx + 15, py + 6); });
+        // 맞물린 돌판: 옆 칸과 붙여 그려 한 장의 금 간 발판으로 읽히게 하고, 끝 칸만 둥글게 깎음
+        const on = (q) => grid[y][q] === '~', L = on(x - 1) ? 0 : 2, R = on(x + 1) ? 0 : 2, h = (x * 7 + y * 3) % 5, d = 10 + h % 3;
+        mass(poly([[qx + L, py + 1], [qx + T - R, py + 1], [qx + T - R * 1.6, py + 7, qx + T - R * 2, py + 10], [qx + 17 + h % 3, py + d + 1.5], [qx + 9 + h % 4, py + 10.6], [qx + 5, py + d + 1], [qx + L * 1.6, py + 10]]), col, qx, py, T, 13, { lw: 1.7, s: 1.6 });
+        strokes(hexA(th.edge, 0.95), 1.8, () => { ctx.moveTo(qx + L + 1, py + 1); ctx.lineTo(qx + T - R - 1, py + 1); });
+        const m = qx + 7 + h * 2; strokes('rgba(12,8,24,0.7)', 1.1, () => { ctx.moveTo(m, py + 2); ctx.lineTo(m + 2.4, py + 5); ctx.lineTo(m + 0.6, py + 9); });
       } else if (t === 'X') {
         const hp = xHp[x + ',' + y] || 0;
-        window.ART.rockTile(ctx, px, py, T, T, th, 0.22);
-        ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 1.5 + hp;
-        ctx.beginPath(); ctx.moveTo(px + 5, py + 3); ctx.lineTo(px + 12, py + 11); ctx.lineTo(px + 8, py + 21); ctx.moveTo(px + 12, py + 11); ctx.lineTo(px + 20, py + 8); ctx.stroke();
-        
+        window.ART.boulder(ctx, px, py, T, th, x * 3 + y, hp);
       } else if (t === 'G') {
-        // 보스방을 닫는 가시덩굴: 위아래 칸이 이어지도록 세로 물결은 좌표로 정함
+        // 보스방을 닫는 가시덩굴: 이어진 칸을 따라 자람(문은 세로, 바닥 구멍은 가로). 물결은 방 좌표로 정해 옆 칸과 이어짐
+        const flat = (grid[y][x - 1] === 'G' || grid[y][x + 1] === 'G') && grid[y - 1]?.[x] !== 'G' && grid[y + 1]?.[x] !== 'G', q0 = flat ? px : py;
         ctx.fillStyle = 'rgba(30,6,12,0.85)'; ctx.fillRect(px, py, T, T);
-        const vx = (k, q) => px + 7 + k * 10 + Math.sin(q * 0.1 + k * 2.6) * 4;
-        ctx.save(); ctx.beginPath(); ctx.rect(px - 12, py, T + 24, T); ctx.clip();
+        const vx = (k, q) => 7 + k * 10 + Math.sin(q * 0.1 + k * 2.6) * 4;
+        ctx.save(); if (flat) { ctx.translate(0, py + T); ctx.rotate(-Math.PI / 2); } else ctx.translate(px, 0);
+        ctx.beginPath(); ctx.rect(-12, q0, T + 24, T); ctx.clip();
         for (const k of [0, 1]) {
-          const thorns = [[py + 4 + k * 6, k ? 1 : -1], [py + 15 + k * 3, k ? -1 : 1]];
+          const thorns = [[q0 + 4 + k * 6, k ? 1 : -1], [q0 + 15 + k * 3, k ? -1 : 1]];
           for (const [q, d] of thorns) at(vx(k, q), q, d > 0 ? -0.45 : Math.PI + 0.45, () => mass(poly([[0, -3.6], [6, -2.6, 12, 0], [6, 1.6, 0, 3.4]]), '#ffd9b0', 0, -3.6, 12, 7.2, { lw: 1.3, s: 1.1 }));
-          const vine = () => { for (let q = py - 4; q <= py + T + 4; q += 4) q === py - 4 ? ctx.moveTo(vx(k, q), q) : ctx.lineTo(vx(k, q), q); };
+          const vine = () => { for (let q = q0 - 4; q <= q0 + T + 4; q += 4) q === q0 - 4 ? ctx.moveTo(vx(k, q), q) : ctx.lineTo(vx(k, q), q); };
           strokes(INK, 9, vine); strokes(k ? '#a8424c' : '#8c3648', 6.2, vine); ctx.save(); ctx.translate(1.7, 0); strokes('rgba(44,8,40,0.34)', 2.4, vine); ctx.translate(-3.5, 0); strokes('rgba(255,206,180,0.55)', 1.1, vine); ctx.restore();
         }
         ctx.restore();
@@ -3657,7 +3668,7 @@
       const wx = t.x * T + w / 2, wy = t.y * T + 10, d = Math.hypot(Math.max(0, Math.abs(cx(P) - wx) - w / 2), (cy(P) - wy) * 0.8);
       const over = (o, pad) => Math.abs(cx(o) - wx) < w / 2 + 20 + pad && Math.abs(cy(o) - 4 - wy) < 22 + o.h / 2;
       const show = over(P, 14) ? 0.1 : enemies.some(e => over(e, 6)) ? 0.4 : 1;   // 싸움이나 이동을 가리지 않게 옅어짐
-      t.a = lerp(t.a || 0, d < 230 && !P.dead && mode === 'play' ? show : 0, rdt * (show < 1 ? 14 : 6)); if (t.a < 0.02) continue;
+      t.a = lerp(t.a || 0, d < 230 && !P.dead && mode === 'play' && !(banner && banner.top && banner.t > 0.5) ? show : 0, rdt * (show < 1 ? 14 : 6)); if (t.a < 0.02) continue;
       let x = Math.max(24, Math.min(VW - w - 24, t.x * T - cam.x)); const y = Math.max(96, Math.min(VH - 60, wy - cam.y)) + (1 - t.a) * 6;
       ctx.save(); ctx.globalAlpha = t.a;
       ctx.save(); ctx.translate(x + w / 2, y - 1); ctx.scale(w / 2 + 46, 25); const g = ctx.createRadialGradient(0, 0, 0.1, 0, 0, 1); g.addColorStop(0, 'rgba(3,9,11,0.72)'); g.addColorStop(0.6, 'rgba(3,9,11,0.5)'); g.addColorStop(1, 'rgba(3,9,11,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.fill(); ctx.restore();
@@ -3969,7 +3980,7 @@
     if (banner) {
       const a = Math.max(0, Math.min(1, (banner.max - banner.t) * 2.5, banner.t * 1.5));
       ctx.globalAlpha = a; ctx.textAlign = 'center';
-      if (!banner.y) banner.y = P.y - cam.y < 190 ? 330 : 104;   // 위쪽으로 들어오면 주인공을 가리지 않게 아래에
+      if (!banner.y) banner.y = banner.top ? (Math.abs(P.y - cam.y - 220) < 120 ? 104 : 240) : P.y - cam.y < 190 ? 330 : 104;   // 위쪽으로 들어오면 주인공을 가리지 않게 아래에
       const by = banner.y + (banner.card ? 14 : 0), bandH = banner.card ? 150 : banner.sub ? 110 : 84;
       // 가로로 납작한 타원형 어둠 (가운데 진하고 가장자리로 사라짐)
       const cyb = by - 14 + bandH / 2 - 20, gb = ctx.createRadialGradient(0, 0, 4, 0, 0, 1);
