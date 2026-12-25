@@ -289,8 +289,8 @@
     c.save(); c.translate(-s * 0.8, -s); path(); c.rect(-1e4, y - 80, 4e4, 200); c.fillStyle = 'rgba(30,10,52,0.34)'; c.fill('evenodd'); c.restore();
     c.save(); c.translate(s * 0.34, s * 0.42); path(); c.rect(-1e4, y - 80, 4e4, 200); c.fillStyle = 'rgba(255,246,220,0.34)'; c.fill('evenodd'); c.restore();
     if (o.inner) o.inner(); c.restore();
-    path(); c.strokeStyle = lineOf(base); c.lineWidth = (o.lw || 2) * 0.72; c.lineJoin = 'round'; c.stroke();
-    c.save(); c.globalCompositeOperation = 'destination-over'; c.translate(0.5, 0.8); path(); c.strokeStyle = INK; c.lineWidth = (o.lw || 2) * 1.05; c.stroke(); if (o.rim !== false && RIM) { c.translate(-0.9, -1.5); path(); c.strokeStyle = RIM; c.lineWidth = (o.lw || 2) * 0.7; c.stroke(); } c.restore();   // 그늘진 쪽(오른쪽 아래)은 굵게, 빛 받는 쪽 바깥에는 옅은 테두리 빛
+    path(); c.strokeStyle = lineOf(base); c.lineWidth = (o.lw || 2) * 0.86; c.lineJoin = 'round'; c.stroke();
+    c.save(); c.globalCompositeOperation = 'destination-over'; c.translate(0.5, 0.9); path(); c.strokeStyle = mix(INK, '#05060c', 0.5); c.lineWidth = (o.lw || 2) * 1.55; c.stroke(); if (o.rim !== false && RIM) { c.translate(-0.9, -2.1); path(); c.strokeStyle = RIM; c.lineWidth = (o.lw || 2) * 0.9; c.stroke(); } c.restore();   // 그늘진 쪽(오른쪽 아래)은 굵게, 빛 받는 쪽 바깥에는 옅은 테두리 빛
   }
   // 물건 하나를 따로 그려 붓자국·지역 빛을 입힌 뒤 땅 그림에 붙임 (캐릭터와 같은 손질)
   let stampCv = null;
@@ -560,7 +560,7 @@ for (const [q, w2, d] of sc) c.bezierCurveTo(q + w2 * 0.94, yy + 2.6 + d * extra
     // 3) 발판·가시
     for (let y = 0; y < room.h; y++) for (let x = 0; x < room.w; x++) {
       const t = grid[y][x];
-      if (t === '=' && at(x - 1, y) !== '=') { let e = x; while (at(e + 1, y) === '=') e++; const X = x * T, E = (e + 1) * T; stamp(c, X - 16, y * T - 10, E - X + 32, 74, RS, th, g => { trim(g, r, X, E, y * T, th, lights); platform(g, r, X, E, y * T, th); }, { span: 20, dy: -14 }); }
+      if (t === '=' && at(x - 1, y) !== '=') { let e = x; while (at(e + 1, y) === '=') e++; const X = x * T, E = (e + 1) * T; stamp(c, X - 16, y * T - 10, E - X + 32, 74, RS, th, g => { trim(g, r, X, E, y * T, th, lights); platform(g, r, X, E, y * T, th); }, { wash: 0.5, dab: 0.7, span: 20, dy: -14 }); }
       else if (t === '^') {
         stamp(c, x * T - 8, y * T - 8, T + 16, T + 16, RS, th, g => briar(g, r, x, y, th, y < room.h - 1 && !solid(x, y + 1) ? (solid(x - 1, y) ? 1 : solid(x + 1, y) ? -1 : 0) : 0), { wash: 0.5 });
       }

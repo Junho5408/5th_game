@@ -2775,11 +2775,11 @@
   // ───────────── 캐릭터: 한 가지 그리기 규칙 ─────────────
   // 빛은 왼쪽 위에서. 모든 형태 = 바탕색 + 오른쪽 아래 그림자 면 + 왼쪽 위 빛 + 짙은 외곽선.
   // 외곽선은 새까만 색이 아니라 지금 방의 어두운 색(art.ink)이고, 면마다 그 면의 색이 섞인다. 그늘진 쪽(오른쪽 아래)이 굵고 빛 받는 쪽이 가늘다
-  let INK = '#17110f', RIM = '#c8e6da', onSprite = false;   // onSprite: 따로 그린 한 장 위라서 겉 테두리만 굵게 덧댈 수 있음
+  let INK = '#17110f', RIM = '#c8e6da', onSprite = false, heroInk = false;   // onSprite: 따로 그린 한 장 위라서 겉 테두리만 굵게 덧댈 수 있음
   const lineOf = base => window.ART.lineCol(base, INK);
   function outline(path, base, lw) {
     ctx.lineJoin = 'round'; if (!onSprite || lw < 1.25) { path(); ctx.strokeStyle = lineOf(base); ctx.lineWidth = lw * 0.86; ctx.stroke(); return; }
-    ctx.save(); ctx.globalCompositeOperation = 'destination-over'; ctx.translate(0.4 * lightFlip, 0.55); path(); ctx.strokeStyle = INK; ctx.lineWidth = lw * 1.05; ctx.stroke();
+    ctx.save(); ctx.globalCompositeOperation = 'destination-over'; ctx.translate(0.4 * lightFlip, 0.55); path(); ctx.strokeStyle = heroInk ? '#0c0a12' : INK; ctx.lineWidth = lw * (heroInk ? 1.35 : 1.05); ctx.stroke();
     ctx.translate(-0.85 * lightFlip, -1.25); path(); ctx.strokeStyle = RIM; ctx.lineWidth = lw * 0.72; ctx.stroke(); ctx.restore();   // 왼쪽 위 바깥으로만 비치는 테두리 빛
     path(); ctx.strokeStyle = lineOf(base); ctx.lineWidth = lw * 0.62; ctx.stroke();
   }
@@ -2999,7 +2999,7 @@
     hand(p.dashT > 0 ? -2 : 5, -9.8, Q.h, '#a2cf6e');
     if (swordBack) hand(4.6, -9.8, Q.b, '#a2cf6e');
   }
-  const HERO_LIT = { wash: 0.5, dab: 0.8, rim: 'rgba(255,240,205,0.8)' };   // 주인공은 덜 물들여 늘 가장 또렷하게
+  const HERO_LIT = { hero: true, wash: 0.22, dab: 0.6, rim: 'rgba(255,240,205,0.8)' };   // 주인공은 덜 물들여 늘 가장 또렷하게
   let heroNow = null;
   // 쓰러지면 갓만 남아 낙엽처럼 흔들리며 내려앉음
   function drawFallenCap(p) {
@@ -3483,8 +3483,9 @@
     if (s.c.width !== half * 2) s.c.width = s.c.height = half * 2;
     s.g.setTransform(1, 0, 0, 1, 0, 0); s.g.clearRect(0, 0, half * 2, half * 2);
     s.g.save(); s.g.setTransform(m.a, 0, 0, m.d, m.e - ox, m.f - oy);   // 픽셀에 딱 맞춰 옮겨 흐려지지 않게
-    ctx = s.g; onSprite = true; const rimWas = RIM; if (o && o.rim) RIM = o.rim; try { if (squish) { ctx.translate(wx, wy + size * 0.5); ctx.scale(1 + squish, 1 - squish); ctx.translate(-wx, -wy - size * 0.5); } paint(); } finally { ctx = main; onSprite = false; RIM = rimWas; lightFlip = 1; s.g.restore(); }
+    ctx = s.g; onSprite = true; heroInk = !!(o && o.hero); const rimWas = RIM; if (o && o.rim) RIM = o.rim; try { if (squish) { ctx.translate(wx, wy + size * 0.5); ctx.scale(1 + squish, 1 - squish); ctx.translate(-wx, -wy - size * 0.5); } paint(); } finally { ctx = main; onSprite = heroInk = false; RIM = rimWas; lightFlip = 1; s.g.restore(); }
     s.g.save(); window.ART.unify(s.c, s.g, art ? art.theme : window.ART.THEMES.forest, m.a, size, o); s.g.restore();
+    if (o && o.hero) { const q = main.globalAlpha; main.globalAlpha = q * 0.4; main.drawImage(window.ART.glowSprite('#070a14'), wx - 58, wy - 50, 116, 100); main.globalAlpha = q; }   // 주인공 뒤 배경만 살짝 눌러 어디서나 도드라지게
     if (rim) { const q = main.globalAlpha, g = window.ART.glowSprite(rim), R2 = 27 + blur * 1.4; main.globalAlpha = q * 0.42; main.drawImage(g, wx - R2, wy - R2, R2 * 2, R2 * 2); main.globalAlpha = q; }
     main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.drawImage(s.c, ox, oy); main.restore();
   }
@@ -5661,6 +5662,7 @@
     cancelTransition() { transition = null; freeze = 0; slowT = 0; banner = null; popup = null; },
     frames(n) { for (let i = 0; i < n; i++) { handleMenus(); step(STEP); step(STEP); for (const k in pressed) pressed[k] = false; } },
     get embers() { return embers; }, get braz() { return braz; }, get phase() { return phase; }, ringTarget, SKILLS, migrate, newSave, BIG, get tide() { return tide; }, get twist() { return twist; }, get cheer() { return cheer; }, get echo() { return echo; }, echoSpot, slotCap, get popup() { return popup; }, get haze() { return haze; }, get surges() { return surges; }, get tip() { return tip; }, get sky() { return sky; },
+    get art() { return art; }, busyRects, get wisps() { return wisps; },
     press, release, rebind, lab, setAim, mouseUser, get aim() { return { on: aimOn, at: aimAt, by: atkBy }; }, set aim(v) { aimAt = v.at; atkBy = v.by; }, actOf, KEYSETS, get binds() { return binds; }, set binds(v) { binds = cloneKeys(v); },
   };
 })();

@@ -195,7 +195,7 @@
     // 하늘 빛이 번지는 자리도 방마다 다름
     c.globalCompositeOperation = 'lighter'; c.globalAlpha = hr[3] * (key === 'sky' ? 0.5 : 1); const gx = W * v.sun, gr = 420; c.drawImage(glowSprite(th.glow), gx - gr, H * 0.16 - gr, gr * 2, gr * 2); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     if (v.stars) stars(c, th, W * (0.25 + r() * 0.5), H * 0.27, r);
-    if (art) { c.fillStyle = hexA(th.sky[1], (th.paintDim ?? 0.22) * 0.75); c.fillRect(0, 0, W, H); g = c.createLinearGradient(0, H * 0.3, 0, H); g.addColorStop(0, hexA(th.sky[1], 0)); g.addColorStop(1, hexA(th.sky[1], 0.5)); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+    if (art) { c.fillStyle = hexA(mix(th.sky[1], '#04060c', 0.3), (th.paintDim ?? 0.22) * 0.75 + 0.17); c.fillRect(0, 0, W, H); g = c.createLinearGradient(0, H * 0.3, 0, H); g.addColorStop(0, hexA(th.sky[1], 0)); g.addColorStop(1, hexA(th.sky[1], 0.5)); c.fillStyle = g; c.fillRect(0, 0, W, H); }
     return cv;
   }
   function stars(c, th, x, y, r) {   // 방마다 다른 별자리: 버섯 · 물고기 · 등롱 · 나뭇잎
@@ -222,7 +222,7 @@
     c.fillStyle = K.b; c.beginPath(); c.moveTo(-10, H + 10); c.lineTo(-10, base); for (let x = 0; x <= W + 40; x += 40) c.quadraticCurveTo(x - 20, base - 7 + Math.sin(x * 0.031 + k) * 9, x, base + Math.sin(x * 0.017 + k) * 6); c.lineTo(W + 10, H + 10); c.fill(); }
     paintLayer(under, MID_RS, th, { rim: 0.34, z: 1.7, tex: 0.5, col: K.b }); main.drawImage(under, 0, 0, W, H); under.width = 0;
     // 아래로 갈수록 안개에 잠김
-    c.save(); c.globalCompositeOperation = 'source-atop'; const g = c.createLinearGradient(0, H - 330, 0, H); g.addColorStop(0, hexA(th.sky[0], 0)); g.addColorStop(0.75, hexA(mix(th.sky[0], th.grade, 0.4), 0.34)); g.addColorStop(1, hexA(mix(th.sky[1], th.grade, 0.25), 0.62)); c.fillStyle = g; c.fillRect(0, 0, W, H); c.restore();
+    c.save(); c.globalCompositeOperation = 'source-atop'; const g = c.createLinearGradient(0, H - 330, 0, H); g.addColorStop(0, hexA(th.sky[0], 0)); g.addColorStop(0.75, hexA(mix(th.sky[0], th.grade, 0.4), 0.34)); g.addColorStop(1, hexA(mix(th.sky[1], th.grade, 0.14), 0.66)); c.fillStyle = g; c.fillRect(0, 0, W, H); c.restore();
     return { cv, W, H };
   }
   // 뒷벽과 발판 받침 (방 좌표)
@@ -274,6 +274,7 @@
     return (frontCache[key] = out);
   }
 
+  function floorsOf(room, grid) { const out = [], top = (x, y) => y > 0 && grid[y][x] === '#' && grid[y - 1][x] !== '#'; for (let y = 1; y < room.h; y++) for (let x = 0; x < room.w; x++) if (top(x, y)) { let e = x; while (e + 1 < room.w && top(e + 1, y)) e++; out.push([x * T, y * T - 20, (e - x + 1) * T, 26]); x = e; } return out; }
   const RECENT = [];   // 방금 지나온 방들의 풍경은 들고 있다가 되돌아갈 때 다시 씀
   function scene(room, grid, th, key) {
     const old = RECENT.find(s => s.id === room.id && s.th === th && s.painted === !!paintOf(key, th) && s.w === room.w); if (old) { RECENT.splice(RECENT.indexOf(old), 1); RECENT.push(old); return old; }
@@ -282,10 +283,16 @@
     const px = Math.max(2, Math.ceil((40 - room.w) / 2) + 2), py = 2;
     const s = { id: room.id, w: room.w, th, key, v, painted: !!paintOf(key, th), refresh() { this.painted = true; this.far = backdrop(room, key, th, rng('scene-' + room.id), v); }, far: backdrop(room, key, th, r, v), mid: midLayer(room, key, th, r, v), back: backLayer(room, grid, th, r, px, py), px, py, RW: room.w * T, RH: room.h * T, fronts: [] };
     // 앞 실루엣 자리: 바닥 쪽과 천장 쪽 (시차 좌표)
-    const F0 = frontSprites(key, th), W = VW + Math.max(0, s.RW - VW) * FRONT_F; let last = -1;
-    for (let x = 60 + r() * 160; x < W; x += 260 + r() * 330) { let k = Math.floor(r() * F0.length); if (k === last) k = (k + 1) % F0.length; last = k; s.fronts.push({ x, s: F0[k], f: r() < 0.5 ? -1 : 1, z: 0.95 + r() * 0.45, dy: r() * 14, a: 0 }); }
     // 겹치면 안 되는 붙박이들
     s.block = []; for (let y = 0; y < room.h; y++) for (let x = 0; x < room.w; x++) if ('=~^vXqbdG'.includes(grid[y][x])) { let e = x; while (grid[y][e + 1] === grid[y][x]) e++; s.block.push([x * T, y * T - 4, (e - x + 1) * T, T]); x = e; }
+    // 밟는 땅의 윗선도 가리지 않음 (어두운 덩어리가 걸치면 구덩이처럼 보임)
+    s.block.push(...floorsOf(room, grid));
+    // 방에 적힌 물건이면 이름을 몰라도 모두 비켜 감 (칸 좌표 x·y 또는 x0~x1)
+    for (const k in room) if (Array.isArray(room[k]) && k !== 'grid') for (const o of room[k]) { if (!o || typeof o !== 'object') continue; const x0 = o.x0 ?? o.x, y0 = o.y0 ?? o.y; if (!(x0 >= 0 && x0 <= room.w && y0 >= 0 && y0 <= room.h)) continue; s.block.push([x0 * T - 14, y0 * T - 26, ((o.x1 ?? x0) - x0 + 1) * T + 28, ((o.y1 ?? y0) - y0 + 1) * T + 40]); }
+    // 카메라가 지나는 동안 가장 오래 빈자리에 머무는 곳을 골라 세움 (발판이 많은 방에서는 흙 쪽으로 더 내려앉음)
+    const F0 = frontSprites(key, th), W = VW + Math.max(0, s.RW - VW) * FRONT_F, cams = []; for (let i = 0; i < 9; i++) for (const y of new Set([0, Math.max(0, s.RH - VH)])) cams.push({ x: Math.max(0, s.RW - VW) * i / 8, y });
+    const cand = []; for (let x = 20; x < W; x += 74) for (const dy of [4, 34, 62, 'low']) { const f = { x: x + r() * 50, s: F0[Math.floor(r() * F0.length)], f: r() < 0.5 ? -1 : 1, z: 0.95 + r() * 0.45, dy }; if (dy === 'low') f.dy = Math.max(4, f.s.h * f.z - 30); let on = 0, n = 0; for (const cam of cams) { const q = frontAlpha(s, f, cam, []); if (q) { n++; on += q.a; } } if (n && on / n > 0.2) cand.push([on / n * (f.s.h * f.z - f.dy), f]); }
+    cand.sort((a, b) => b[0] - a[0]); for (const [, f] of cand) if (s.fronts.length < W / 330 && s.fronts.every(o => Math.abs(o.x - f.x) > (o.s.up === f.s.up ? 330 : 170))) s.fronts.push(f);
     RECENT.push(s); if (RECENT.length > 3) { const o = RECENT.shift(); o.far.width = o.mid.cv.width = o.back.width = 0; }
     return s;
   }
@@ -309,9 +316,9 @@
     if (!s.painted && paintOf(s.key, s.th)) s.refresh(); const { th, key } = s, over = Math.max(0, s.RW - VW), overY = Math.max(0, s.RH - VH), ux = over ? cl(cam.x / over, 0, 1) : 0.5, uy = overY ? cl(cam.y / overY, 0, 1) : 0.5;
     ctx.drawImage(s.far, -(s.far.width - VW) * ux, -(s.far.height - VH) * uy);
     if (th.rays) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const b = tinted('beam', beam(), th.glow); for (let i = 0; i < 3; i++) { const x = ((i * 430 + 90 + s.v.sun * 400 - cam.x * (0.13 + i * 0.05)) % (VW + 520) + VW + 520) % (VW + 520) - 330; ctx.globalAlpha = (th.rayA || 0.26) * (0.6 + 0.4 * Math.sin(time * 0.4 + i * 1.7)); ctx.drawImage(b, x, -10, 520, 520 + i * 20); } ctx.restore(); }
-    const fogC = mix(th.edge, th.sky[0], 0.45), fa = s.v.hour[4]; drawFog(ctx, fogC, cam.x * 0.24 + time * 5, VH - 330 - 60 * (1 - uy), VW, 250, 0.34 * fa);
+    const fogC = mix(th.edge, th.sky[0], 0.45), fa = s.v.hour[4]; drawFog(ctx, fogC, cam.x * 0.24 + time * 5, VH - 330 - 60 * (1 - uy), VW, 250, 0.2 * fa);
     ctx.drawImage(s.mid.cv, -(s.mid.W - VW) * ux, -(s.mid.H - VH) * uy, s.mid.W, s.mid.H);
-    drawFog(ctx, fogC, cam.x * 0.6 - time * 9 + 300, VH - 210, VW, 220, 0.42 * fa);
+    drawFog(ctx, fogC, cam.x * 0.6 - time * 9 + 300, VH - 210, VW, 220, 0.24 * fa);
     drawAir(ctx, th, key, cam, time);
   }
   // 땅보다 뒤, 방과 함께 움직이는 층 (ctx는 이미 방 좌표)
@@ -325,11 +332,11 @@
   function frontAlpha(s, f, cam, busy) {
     const w = f.s.w * f.z, h = f.s.h * f.z, x = f.x - cam.x * FRONT_F - w / 2, y = f.s.up ? -f.dy : VH - h + f.dy; if (x > VW || x + w < 0) return null;
     let d = 90; const X = x + cam.x, Y = y + cam.y; for (const L of [s.block, busy]) for (const b of L) { const dx = Math.max(0, b[0] - X - w, X - b[0] - b[2]), dy = Math.max(0, b[1] - Y - h, Y - b[1] - b[3]); if (dx < 90 && dy < 90) d = Math.min(d, Math.max(dx, dy)); }
-    return { x, y, w, h, a: cl((d - 14) / 70, 0, 1) * 0.94 };
+    return { x, y, w, h, a: cl((d - 8) / 44, 0, 1) * 0.94 };
   }
   function drawFront(ctx, art, cam, time, busy) {
     const s = art.scene; if (!s) return; const fogC = mix(s.th.edge, s.th.sky[0], 0.3), low = s.RH - cam.y;   // 바닥에 깔리는 안개는 땅에만
-    if (low < VH + 60) drawFog(ctx, fogC, cam.x * 1.15 + time * 14, low - 74, VW, 96, 0.3 * s.v.hour[4]);
+    if (low < VH + 60) drawFog(ctx, fogC, cam.x * 1.15 + time * 14, low - 74, VW, 96, 0.13 * s.v.hour[4]);
     for (const f of s.fronts) { const q = frontAlpha(s, f, cam, busy); if (!q || q.a < 0.02) continue; ctx.save(); ctx.globalAlpha = q.a; ctx.translate(q.x + q.w / 2 + Math.sin(time * 0.7 + f.x) * 2, q.y); ctx.scale(f.f, 1); ctx.drawImage(f.s.cv, -q.w / 2, 0, q.w, q.h); ctx.restore(); }
   }
 
@@ -373,5 +380,5 @@
     }
     panels.set(id, cv); return cv;
   }
-  Object.assign(A, { brushFill, panelArt, scene, enter, drawFar, drawBack, drawGround, drawFront, frontAlpha, unify, daub, rimOf, lineCol, inkOf, glowSprite, tinted, dabs, paintLayer, LAND, KIT, palette, HOURS, scenery: () => cur });
+  Object.assign(A, { brushFill, panelArt, scene, enter, drawFar, drawBack, drawGround, drawFront, frontAlpha, floorsOf, unify, daub, rimOf, lineCol, inkOf, glowSprite, tinted, dabs, paintLayer, LAND, KIT, palette, HOURS, scenery: () => cur });
 })();
