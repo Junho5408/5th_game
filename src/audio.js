@@ -110,6 +110,9 @@
       wood(m, R) { const sr = 32000, x = new F32(0.22 * sr | 0); modes(x, sr, 0, mtof(m || 79) * (0.985 + R() * 0.03), [[1, 1, 0.07], [2.57, 0.4, 0.035], [4.2, 0.2, 0.02]], 1, R, 0.01); wind(x, sr, 0, 0.008, () => 2200, 1, 0.6, u => 1 - u, R); return [sr, x]; },
       anvil(m, R) { const sr = 44100, x = new F32(1.3 * sr | 0); modes(x, sr, 0, 497 * (0.99 + R() * 0.02), [[1, 0.5, 0.7], [1.007, 0.3, 0.6], [2.31, 0.6, 0.8], [3.94, 0.55, 0.55], [5.72, 0.4, 0.4], [8.1, 0.3, 0.22], [11.2, 0.2, 0.12]], 1, R, 0.006); wind(x, sr, 0, 0.01, () => 4200, 0.8, 1.1, u => 1 - u, R); return [sr, x]; },
       jingle(m, R) { const sr = 44100, x = new F32(0.5 * sr | 0); for (let k = 0; k < 9; k++) modes(x, sr, R() * 0.05, 4700 + R() * 6500, [[1, 0.5, 0.12 + R() * 0.2]], 0.4 + R() * 0.6, R); return [sr, x]; },
+      pot(m, R) { const sr = 32000, x = new F32(0.55 * sr | 0), f = mtof(m || 55); thump(x, sr, 0, f * 1.12, f, 0.3, 0.9, 0.3); modes(x, sr, 0, f, [[2.76, 0.4, 0.09], [4.3, 0.34, 0.07], [6.9, 0.26, 0.045], [10.4, 0.16, 0.03]], 1, R, 0.02); wind(x, sr, 0, 0.025, () => 1900, 0.9, 0.6, u => (1 - u) ** 2, R); return [sr, x]; },   // 항아리를 손바닥으로 두드림
+      puff(m, R) { const sr = 32000, x = new F32(1.05 * sr | 0), out = m !== 62, f = 0.94 + R() * 0.12; if (out) { wind(x, sr, 0, 0.62, u => (1250 - 700 * u) * f, 1, 1, u => Math.min(1, u * 9) * (1 - u) ** 1.7, R); wind(x, sr, 0, 0.4, () => 3400, 0.8, 0.3, u => Math.min(1, u * 12) * (1 - u) ** 2, R); modes(x, sr, 0, 210 * f, [[1, 0.5, 0.06], [2.3, 0.4, 0.04], [4.1, 0.25, 0.03]], 1, R, 0.02); } else { wind(x, sr, 0, 0.75, u => (420 + 900 * u) * f, 1.6, 0.8, u => Math.sin(u * Math.PI) ** 1.5, R); for (let k = 0; k < 9; k++) modes(x, sr, 0.1 + k * 0.05 + R() * 0.02, 310 + k * 14, [[1, 0.1, 0.03], [2.7, 0.08, 0.02]], 1, R, 0.06); } return [sr, x]; },   // 풀무: 내쉼(60)과 들이쉼(62)
+      sigh(m, R) { const sr = 32000, x = new F32(3.4 * sr | 0), f = mtof(m || 62); for (const [r, a] of [[1, 1], [2, 0.55], [3.01, 0.3]]) wind(x, sr, R() * 0.1, 3.1, u => f * r * (1 + 0.012 * Math.sin(u * 9 + r)), 45, a, u => Math.sin(Math.PI * Math.pow(u, 0.7)) ** 1.4, R); wind(x, sr, 0, 3, () => 1100, 1.2, 0.045, u => Math.sin(Math.PI * u) ** 2, R); return [sr, x]; },   // 음높이만 겨우 남은 숨
       swell(m, R) { const sr = 44100, x = new F32(2.2 * sr | 0); wind(x, sr, 0, 2.1, u => 1800 + 5200 * u, 0.6, 1, u => u < 0.82 ? (u / 0.82) ** 3 : ((1 - u) / 0.18) ** 1.5, R); wind(x, sr, 0, 2.1, u => 500 + 900 * u, 0.7, 0.4, u => u < 0.82 ? (u / 0.82) ** 3 : ((1 - u) / 0.18) ** 1.5, R); return [sr, x]; },
       crash(m, R) { const sr = 44100, x = new F32(2.4 * sr | 0); for (let k = 0; k < 40; k++) { const f = 380 * Math.pow(25, R()); modes(x, sr, R() * 0.004, f, [[1, 0.16, 0.5 + 1.8 * R() * Math.pow(900 / f, 0.25)]], 1, R); } wind(x, sr, 0, 2.2, u => 7500 - 3500 * u, 0.5, 0.7, u => Math.min(1, u * 60) * Math.exp(-5 * u) * (1 - u), R); return [sr, x]; },
     };
@@ -214,6 +217,7 @@
       hall: { er: [16, 0.09], t: [2.6, 2.6, 1.5], g: [0.8, 1, 0.55], pre: 0.03 }, tunnel: { er: [22, 0.05], t: [1.8, 1.7, 0.7], g: [1, 1, 0.3], pre: 0.008, slap: [[0.085, 0.4], [0.17, 0.3], [0.255, 0.2], [0.34, 0.13]] },
       glass: { er: [14, 0.07], t: [1.8, 2.6, 2.3], g: [0.35, 0.9, 1], pre: 0.02 }, open: { er: [4, 0.05], t: [0.7, 1.0, 0.7], g: [0.5, 1, 0.6], pre: 0.02, slap: [[0.34, 0.3], [0.6, 0.13]] },
       marsh: { er: [8, 0.07], t: [1.5, 1.6, 0.6], g: [0.8, 1, 0.3], pre: 0.02 }, kiln: { er: [16, 0.05], t: [1.9, 1.4, 0.5], g: [1, 0.9, 0.25], pre: 0.012 },
+      echo: { er: [9, 0.09], t: [2.0, 2.3, 1.0], g: [0.7, 0.8, 0.35], pre: 0.03, slap: [[0.405, 0.75], [0.81, 0.45], [1.215, 0.26], [1.62, 0.14]] }, moon: { er: [7, 0.09], t: [1.4, 2.9, 2.5], g: [0.3, 1, 0.9], pre: 0.045 },
       frost: { er: [8, 0.08], t: [1.6, 2.7, 2.6], g: [0.3, 0.9, 1], pre: 0.03 }, arena: { er: [14, 0.07], t: [1.6, 1.6, 0.8], g: [0.7, 1, 0.5], pre: 0.015 },
     };
     function space(name, sr) {
@@ -270,6 +274,7 @@
       wet(x, sr, R) { wind(x, sr, 0, 0.08, glide(700, 1500), 1.5, 0.4, bell01(0.3), R); thump(x, sr, 0.02 + R() * 0.02, 380, 760, 0.05, 0.3, 0.8); thump(x, sr, 0, 150, 80, 0.05, 0.5); },
       ash(x, sr, R) { wind(x, sr, 0, 0.09, glide(1500, 700), 0.8, 0.5, fall(3), R); bits(x, sr, 0, 0.07, 9, 900, 3400, 0.3, R, 0.01); thump(x, sr, 0, 140, 75, 0.05, 0.55); },
       snow(x, sr, R) { wind(x, sr, 0, 0.055, glide(1700, 2500), 1.6, 0.6, bell01(0.5), R); wind(x, sr, 0.045, 0.06, glide(2600, 1500), 1.6, 0.5, bell01(0.3), R); bits(x, sr, 0, 0.1, 12, 2000, 5200, 0.2, R, 0.006); thump(x, sr, 0, 150, 90, 0.05, 0.35); },
+      clay(x, sr, R) { modes(x, sr, 0, 880 * (0.88 + R() * 0.24), [[1, 0.5, 0.035], [2.3, 0.35, 0.025], [4.2, 0.2, 0.015]], 0.8, R, 0.05); bits(x, sr, 0.005, 0.06, 6, 1500, 4600, 0.24, R, 0.012); thump(x, sr, 0, 160, 90, 0.045, 0.5); wind(x, sr, 0.004, 0.06, () => 2300, 0.9, 0.22, fall(4), R); },
       crystal(x, sr, R) { modes(x, sr, 0, 1500 * (0.92 + R() * 0.16), [[1, 0.35, 0.1], [2.32, 0.2, 0.08], [4.1, 0.1, 0.05]], 0.8, R, 0.03); modes(x, sr, 0, 640, [[1, 0.6, 0.03], [2.1, 0.4, 0.02]], 0.8, R, 0.08); thump(x, sr, 0, 150, 90, 0.04, 0.45); wind(x, sr, 0, 0.05, () => 3600, 1, 0.2, fall(4), R); },
     };
     const S = (sec, st, sr = 44100) => { const n = sec * sr | 0; return { sr, ch: st ? [new F32(n), new F32(n)] : [new F32(n)] }; };
@@ -324,6 +329,35 @@
       feather: [0.4, 0, (x, sr, R) => { for (let k = 0; k < 4; k++) wind(x, sr, k * 0.05 + R() * 0.012, 0.07, glide(1500, 3400), 1, 0.7 - k * 0.1, bell01(0.35), R); }, 3, 0.15],
       swoop: [0.85, 0, (x, sr, R) => { const c = 0.9 + R() * 0.2; wind(x, sr, 0, 0.75, glide(330 * c, 2300 * c, 420 * c), 1.5, 1.1, bell01(0.45), R); wind(x, sr, 0.1, 0.55, glide(2400, 5200, 2200), 1.4, 0.25, bell01(0.45), R); thump(x, sr, 0.2, 120, 75, 0.3, 0.35); }, 3, 0.2],
     };
+    // 새 지역의 장치와 적
+    Object.assign(FX, {
+      // 울림버섯: 속 빈 갓을 치면 둥 하고 배가 울리고, 같은 소리가 두 번 되돌아옴
+      hum: [2.6, 1, (x, sr, R, y, X) => { const m = [50, 55, 57][R() * 3 | 0], f = mtof(m), w = 5 + R(); for (const [k, [t, a]] of [[0, 1], [0.3, 0.4], [0.62, 0.18]].entries()) { for (const [i, c] of [x, y].entries()) { const g = k ? ((k + i) % 2 ? 1.3 : 0.6) : 1; modes(c, sr, t, f, [[1, 0.9, 1.5], [1.006, 0.7, 1.3], [2, 0.4, 0.8], [3.02, 0.3, 0.5], [4.7, 0.22, 0.2]], a * g, R, 0.01); thump(c, sr, t, 190, 82, 0.14, 0.9 * a * g); wind(c, sr, t, 0.16, glide(1500, 420), 0.9, 0.6 * a * g, fall(3), R); } } for (const c of [x, y]) for (let i = 0; i < c.length; i++) c[i] *= 0.82 + 0.18 * Math.cos(TAU * w * i / sr); sing(X, 0.04, 'choir', [{ t: 0, d: 0.9, m: m + 12, v: 0.7 }], 1.6, 0.3, 21); }, 4, 0.6],
+      // 잠귀쟁이: 콧소리를 삼키며 화들짝 / 몸을 말고 데굴데굴
+      startle: [0.6, 0, (x, sr, R) => { const f = 0.9 + R() * 0.2; wind(x, sr, 0, 0.1, glide(700, 1500), 2.4, 0.8, bell01(0.7), R); voice(x, sr, 0.09, 0.24, { f: glide(270 * f, 780 * f), F: [[glide(620, 1000), 5, 1], [glide(1700, 2500), 6, 0.55]], jit: 0.03, br: 0.16, env: bell01(0.35), soft: 0.6 }, 1.5, R); voice(x, sr, 0.36, 0.1, { f: () => 820 * f, F: [[1050, 6, 1], [2500, 7, 0.4]], jit: 0.02, br: 0.2, env: bell01(0.2), soft: 0.6 }, 0.8, R); thump(x, sr, 0.09, 230, 140, 0.05, 0.4); }, 4, 0.18],
+      tumble: [1, 0, (x, sr, R) => { for (let k = 0; k < 9; k++) { const t = 0.8 * Math.pow(k / 9, 0.82) + R() * 0.012, a = 1 - k * 0.07; thump(x, sr, t, 250 + R() * 60, 95, 0.07, 0.9 * a); wind(x, sr, t, 0.07, glide(1900, 700), 0.9, 0.7 * a, fall(3), R); bits(x, sr, t, 0.05, 3, 900, 3000, 0.22 * a, R, 0.01); } }, 3, 0.1],
+      // 풀무: 나무 손잡이가 딱, 가죽이 삐걱, 바람이 훅
+      bellows: [1.3, 1, (x, sr, R, y) => { for (const c of [x, y]) { modes(c, sr, 0, 420 * (0.95 + R() * 0.1), [[1, 0.7, 0.05], [1.9, 0.5, 0.035], [3.3, 0.35, 0.025]], 1.1, R, 0.04); thump(c, sr, 0, 210, 90, 0.09, 0.9); for (let k = 0; k < 8; k++) modes(c, sr, 0.03 + k * 0.022 + R() * 0.006, 260 + k * 26, [[1, 0.2, 0.03], [2.6, 0.18, 0.02]], 1, R, 0.05); wind(c, sr, 0.05, 1.1, glide(420, 1700, 520), 0.8, 1.3, u => Math.min(1, u * 9) * (1 - u) ** 1.4, R); wind(c, sr, 0.05, 0.7, glide(2600, 4600, 2400), 1, 0.35, u => Math.min(1, u * 10) * (1 - u) ** 2, R); } }, 3, 0.25],
+      // 두레박: 밧줄이 끼익, 물통이 덜컥
+      bucket: [0.9, 0, (x, sr, R) => { modes(x, sr, 0, 300 * (0.93 + R() * 0.14), [[1, 0.8, 0.07], [1.7, 0.6, 0.05], [2.9, 0.4, 0.03]], 1, R, 0.05); thump(x, sr, 0, 190, 85, 0.08, 0.8); const f = 330 + R() * 90; for (let k = 0; k < 16; k++) modes(x, sr, 0.08 + 0.42 * Math.pow(k / 16, 0.85) + R() * 0.006, f * (1 + 0.16 * Math.sin(k / 16 * 3)), [[1, 0.28, 0.04], [2.7, 0.24, 0.03], [5.1, 0.14, 0.015]], Math.sin((k + 1) / 17 * Math.PI), R, 0.02); modes(x, sr, 0.5, 980, [[1, 0.1, 0.14], [2.2, 0.07, 0.1]], 1, R, 0.03); }, 3, 0.25],
+      // 항아리: 덜그럭거림 · 굴러감 · 깨짐
+      jar: [0.8, 0, (x, sr, R) => { let t = 0; const f = 520 + R() * 80; for (let k = 0; k < 7; k++) { const a = 0.6 + 0.4 * k / 7; modes(x, sr, t, f * (k % 2 ? 1.16 : 1), [[1, 0.8, 0.07], [2.3, 0.4, 0.04], [4.1, 0.25, 0.025]], a, R, 0.04); thump(x, sr, t, 230, 130, 0.05, 0.6 * a); t += 0.115 - k * 0.009 + R() * 0.01; } }, 3, 0.2],
+      jarroll: [1.3, 0, (x, sr, R) => { let t = 0, k = 0; const f = 430 + R() * 60; wind(x, sr, 0, 1.2, glide(240, 620), 0.8, 0.8, bell01(0.55), R); while (t < 1.05) { const a = Math.sin(Math.min(1, t / 1.15 + 0.12) * Math.PI); modes(x, sr, t, f * (1 + (k % 3) * 0.13), [[1, 0.6, 0.05], [2.3, 0.35, 0.03], [4.2, 0.2, 0.02]], a, R, 0.05); thump(x, sr, t, 180, 95, 0.05, 0.6 * a); t += Math.max(0.045, 0.13 - k * 0.009); k++; } }, 3, 0.2],
+      potbreak: [0.95, 0, (x, sr, R) => { const f = 0.9 + R() * 0.2; thump(x, sr, 0, 420 * f, 150, 0.09, 1.1, 0.3); wind(x, sr, 0, 0.07, () => 2600, 0.7, 1.4, fall(4), R); for (let k = 0; k < 9; k++) modes(x, sr, R() * R() * 0.16, (560 + R() * 1500) * f, [[1, 0.6, 0.07], [2.31, 0.4, 0.05], [4.4, 0.24, 0.03]], 0.9 - k * 0.06, R, 0.04); bits(x, sr, 0.03, 0.6, 26, 1100, 5200, 0.5, R, 0.022); sat(x, 1.3); }, 5, 0.2],
+      // 걸쇠: 톱니가 또르륵, 쇠막대가 철컥
+      latch: [1, 0, (x, sr, R) => { for (let k = 0; k < 4; k++) modes(x, sr, k * 0.055, 1300 + k * 90, [[1, 0.5, 0.04], [2.4, 0.4, 0.03]], 1.4, R, 0.03); modes(x, sr, 0.25, 392, [[1, 0.6, 0.32], [1.51, 0.5, 0.26], [2.74, 0.5, 0.24], [4.6, 0.35, 0.15], [7.3, 0.2, 0.08]], 1, R, 0.02); thump(x, sr, 0.25, 230, 90, 0.12, 1.1); wind(x, sr, 0.25, 0.05, () => 3200, 0.8, 1, fall(4), R); }, 2, 0.35],
+      // 뒤집기: 해 → 달은 반짝임이 빨려 들다 딱 굳고, 달 → 해는 녹아 풀려 오름 (자주 쓰므로 짧고 작게)
+      freeze: [1.5, 1, (x, sr, R, y, X) => { for (const c of [x, y]) { wind(c, sr, 0, 0.17, glide(1200, 5200), 1.3, 0.7, u => u * u, R); for (let k = 0; k < 7; k++) modes(c, sr, 0.15 + R() * 0.05, 1250 * Math.pow(3, R()), [[1, 0.3, 0.12], [2.32, 0.2, 0.08], [4.1, 0.1, 0.05]], 0.8, R, 0.02); thump(c, sr, 0.16, 260, 120, 0.09, 0.8); modes(c, sr, 0.16, 700, [[1, 0.35, 0.05], [1.8, 0.25, 0.03]], 1, R, 0.05); } put(X, 0.17, 'glass', 85, 0.13, 0.35); put(X, 0.17, 'glass', 78, 0.16, -0.35); }, 3, 0.45],
+      thaw: [1.4, 1, (x, sr, R, y, X) => { for (const c of [x, y]) { wind(c, sr, 0, 0.6, glide(600, 2600), 0.9, 0.6, bell01(0.25), R); for (let k = 0; k < 6; k++) { const f = 500 + R() * 900; thump(c, sr, 0.03 + R() * 0.35, f, f * 1.6, 0.05, 0.22, 0.8); } } [[0, 73], [0.07, 78], [0.14, 81], [0.21, 85]].forEach(([t, m], i) => put(X, t + R() * 0.012, 'harp', m, 0.26, (i - 1.5) * 0.3)); put(X, 0.21, 'celesta', 90, 0.1, 0.2); }, 3, 0.4],
+      // 풍로: 뜨거운 숨을 훕 들이쉬고 / 불바람을 길게 내뿜음
+      inhale: [1, 0, (x, sr, R) => { wind(x, sr, 0, 0.86, glide(380, 1900), 1.4, 1.2, u => Math.pow(u, 1.6) * Math.min(1, (1 - u) * 16), R); voice(x, sr, 0, 0.84, { f: glide(74, 150), F: [[glide(330, 760), 4, 1], [glide(900, 1700), 5, 0.6]], jit: 0.08, br: 0.55, env: u => u * u * Math.min(1, (1 - u) * 14), soft: 0.7 }, 1.2, R); for (let k = 0; k < 10; k++) modes(x, sr, 0.2 + k * 0.06 + R() * 0.02, 640 + R() * 500, [[1, 0.2, 0.05], [2.4, 0.14, 0.03]], k / 10, R, 0.04); }, 2, 0.15],
+      fireblow: [1.3, 1, (x, sr, R, y) => { for (const c of [x, y]) { const p = Array.from({ length: 30 }, () => 0.7 + R() * 0.45), e = u => Math.min(1, u * 14) * Math.min(1, (1 - u) * 3.4) * (p[u * 28 | 0] + (p[(u * 28 | 0) + 1] - p[u * 28 | 0]) * (u * 28 % 1)); thump(c, sr, 0, 150, 55, 0.35, 1.2); wind(c, sr, 0, 1.15, glide(900, 2100, 700), 0.6, 1.5, e, R, 'lp'); wind(c, sr, 0, 1.05, glide(1500, 3600, 1700), 0.8, 0.7, e, R); bits(c, sr, 0.05, 1, 24, 1300, 5000, 0.4, R, 0.009); sat(c, 1.4); } }, 2, 0.2],
+      // 석등나방: 종이 날개가 파르르, 등갓이 짤랑 / 돌로 굳음
+      mothcall: [0.75, 0, (x, sr, R, _, X) => { for (let k = 0; k < 9; k++) wind(x, sr, k * 0.042 + R() * 0.006, 0.04, glide(1500, 3000), 1.1, 0.8 * Math.sin((k + 1) / 10 * Math.PI), bell01(0.35), R); const f = 1480 + R() * 260; for (const [t, r] of [[0.1, 1], [0.24, 1.335]]) modes(x, sr, t, f * r, [[1, 0.4, 0.28], [2.32, 0.2, 0.16], [4.2, 0.1, 0.07]], 0.8, R, 0.01); }, 4, 0.3],
+      petrify: [0.7, 0, (x, sr, R) => { for (let k = 0; k < 14; k++) { const u = k / 14; modes(x, sr, 0.2 * (1 - (1 - u) ** 2) + R() * 0.006, 1900 - 1300 * u, [[1, 0.4, 0.02], [1.8, 0.3, 0.014]], 0.4 + u * 0.6, R, 0.05); } wind(x, sr, 0, 0.24, glide(2600, 800), 1, 0.7, bell01(0.8), R); modes(x, sr, 0.22, 330 * (0.93 + R() * 0.14), [[1, 0.8, 0.09], [1.8, 0.6, 0.06], [3.1, 0.4, 0.035]], 1, R, 0.05); thump(x, sr, 0.22, 200, 80, 0.12, 0.9); }, 4, 0.2],
+      // 별 고리: 손에 걸리는 순간 유리 고리가 울림
+      hook: [1.1, 1, (x, sr, R, y, X) => { const m = [81, 83, 86][R() * 3 | 0]; put(X, 0.02 + R() * 0.006, 'glass', m, 0.26, -0.25); put(X, 0.05, 'celesta', m + 7, 0.16, 0.3); for (const c of [x, y]) { wind(c, sr, 0, 0.3, glide(800, 3200, 1400), 1.2, 0.7, bell01(0.35), R); modes(c, sr, 0.015, 620, [[1, 0.3, 0.04], [2.2, 0.2, 0.03]], 1, R, 0.04); } }, 5, 0.35],
+    });
     // 보스마다 다른 울음
     const ROAR = {
       _(x, sr, R) { voice(x, sr, 0, 1.4, { f: glide(78, 122, 52), F: [[glide(380, 820, 330), 3.5, 1], [glide(900, 1700, 800), 4, 0.7], [2700, 4, 0.25]], jit: 0.09, sub: 0.8, br: 0.25, env: bell01(0.22), soft: 0.8 }, 1.6, R); wind(x, sr, 0, 1.3, glide(420, 1100, 260), 0.7, 0.7, bell01(0.25), R); thump(x, sr, 0, 95, 42, 0.7, 0.8); sat(x, 1.8); },
@@ -344,6 +378,8 @@
       talk5(x, sr, R) { const f = 128 + R() * 44; voice(x, sr, 0, 0.16, { f: glide(f, f * 0.8), F: [[glide(380, 760), 7, 1], [glide(1500, 1050), 8, 0.7]], jit: 0.04, sub: 0.3, trem: 34, env: bell01(0.2), soft: 0.8 }, 1.7, R); thump(x, sr, 0.02, 260, 420, 0.05, 0.25, 0.8); },                                                                          // 늪 사공: 그르륵 떠는 목
       talk6(x, sr, R) { const f = 235 * Math.pow(2, [0, 2, 4, 7][R() * 4 | 0] / 12), up = R() < 0.5 ? 1.07 : 0.93; voice(x, sr, 0, 0.26, { f: u => f * Math.pow(up, u) * (1 + 0.008 * Math.sin(u * 9)), F: [[280, 5, 1.3], [1050, 9, 0.22], [2300, 9, 0.12]], jit: 0.012, br: 0.05, env: bell01(0.4), soft: 0.3 }, 1.7, R); },                                                   // 입을 다물고 흥얼거리는 따뜻한 콧소리
     };
+    // 왼손 장갑: 손가락을 툭 맞부딪고, 두꺼운 가죽 안에서 짧게 웅얼거림 (높낮이가 거의 없음)
+    TALK.talk7 = (x, sr, R) => { const f = 128 + R() * 16, v = VOW[R() * 6 | 0]; voice(x, sr, 0.012, 0.13, { f: glide(f * 1.04, f * 0.88), F: [[v[0] * 0.7 + 90, 5, 1.2], [v[1] * 0.55 + 260, 6, 0.4]], jit: 0.05, sub: 0.25, br: 0.14, env: bell01(0.14), soft: 0.28 }, 1.9, R); thump(x, sr, 0, 240, 130, 0.045, 0.55); wind(x, sr, 0, 0.05, glide(1500, 700), 1.1, 0.5, fall(3), R); };
     for (const k in TALK) FX[k] = [k === 'talk4' ? 0.6 : 0.3, 0, (x, sr, R, _, X) => TALK[k](x, sr, R, X), 7, k === 'talk3' ? 0.25 : k === 'talk4' ? 0.35 : 0.12];
     // ── 환경음: 바탕(이음매 없이 도는 10초) + 가끔 나는 소리 ──
     const AIR = {
@@ -363,19 +399,29 @@
       pick: [1.6, (x, sr, R, X) => { put(X, 0, 'anvil', 0, 0.3); put(X, 0.012, 'rim', 0, 0.2); }],
       gurgle: [0.9, (x, sr, R) => { for (let k = 0; k < 6; k++) { const f = 240 + R() * 420; thump(x, sr, R() * 0.6, f, f * 1.7, 0.08, 0.4 * R() + 0.1, 0.9); } }],
     };
+    Object.assign(AIR, {
+      answer: [2.4, (x, sr, R, X) => { const m = [62, 65, 67, 69][R() * 4 | 0]; [[0, 0.3], [0.5, 0.17], [1, 0.09]].forEach(([t, a]) => put(X, t, 'tongue', m, a)); }],                       // 멀리서 울림버섯이 저희끼리 주고받음
+      heart: [2.2, (x, sr, R) => { for (const [t, a] of [[0, 1], [0.3, 0.7]]) { thump(x, sr, t, 105, 52, 0.3, a); wind(x, sr, t, 0.2, () => 260, 1, 0.4 * a, fall(3), R); } }],
+      potclink: [1.2, (x, sr, R) => { for (let k = 0; k < 2 + R() * 3; k++) modes(x, sr, k * (0.12 + R() * 0.12), 720 + R() * 700, [[1, 0.5, 0.12], [2.3, 0.3, 0.08], [4.2, 0.15, 0.04]], 0.6, R, 0.03); }],
+      puff: [1.3, (x, sr, R, X) => { put(X, 0, 'puff', 62, 0.3); put(X, 0.62, 'puff', 60, 0.35); }],
+      starfall: [2.2, (x, sr, R, X) => { const f = 5200 + R() * 1500; wind(x, sr, 0, 0.9, glide(f, f * 0.4), 9, 0.7, bell01(0.2), R); for (let k = 0; k < 5; k++) put(X, 0.1 + k * 0.11, 'glass', [102, 97, 93, 90, 85][k], 0.1 - k * 0.012); }],
+      whisper: [1.8, (x, sr, R) => { for (let k = 0; k < 5; k++) { const v = VOW[R() * 6 | 0]; voice(x, sr, k * 0.24 + R() * 0.05, 0.22, { f: () => 170, F: [[v[0], 8, 1], [v[1], 9, 0.7], [3000, 7, 0.3]], br: 0.95, env: bell01(0.4), soft: 0.9 }, 1.2, R); } }],
+    });
     for (const k in AIR) FX['a.' + k] = [AIR[k][0], 0, (x, sr, R, _, X) => AIR[k][1](x, sr, R, X), 5, 0.5];
     // 바탕: [바람 층들(높이, Q, 크기, 일렁임)], 물결, 불, 낮은 울림
     const BED = {
       forest: { w: [[320, 0.5, 0.8, 0.5], [2600, 0.7, 0.24, 0.8]] }, grove: { w: [[420, 0.5, 0.6, 0.4], [3000, 0.8, 0.2, 0.7]], water: 0.5 }, dusk: { w: [[260, 0.5, 1, 0.7], [900, 1.6, 0.3, 0.9]] }, fungus: { w: [[190, 0.8, 0.9, 0.3], [700, 1.2, 0.15, 0.5]], hum: [98, 0.2], water: 0.12 },
       stone: { w: [[230, 0.9, 1, 0.6], [560, 4, 0.35, 0.8]] }, royal: { w: [[170, 0.8, 0.9, 0.3], [1200, 1, 0.12, 0.5]], hum: [82.4, 0.32] }, sky: { w: [[520, 0.5, 0.9, 0.8], [1700, 1.4, 0.35, 0.9]] }, mine: { w: [[150, 1, 1, 0.3], [480, 2.5, 0.2, 0.6]], hum: [65.4, 0.3] },
       crystal: { w: [[300, 0.8, 0.5, 0.4], [3400, 2, 0.16, 0.7]], hum: [329.6, 0.06] }, fen: { w: [[280, 0.7, 0.6, 0.4], [3900, 5, 0.12, 0.3]], water: 0.9, bugs: 0.3 }, ember: { w: [[130, 0.7, 1.1, 0.6], [420, 0.7, 0.4, 0.8]], fire: 1 }, frost: { w: [[620, 1, 0.6, 0.8], [2300, 3, 0.3, 0.9], [5200, 1, 0.1, 0.6]] },
+      echo: { w: [[210, 1.2, 0.9, 0.5], [620, 5, 0.3, 0.8]], hum: [98, 0.26], water: 0.1 }, kiln: { w: [[240, 0.6, 0.9, 0.7], [1100, 1.2, 0.22, 0.8]], fire: 0.35 }, kilnIn: { w: [[140, 0.7, 1.1, 0.5], [520, 0.8, 0.4, 0.8]], fire: 1, hum: [73.4, 0.14] },
+      rime: { w: [[480, 1.4, 0.7, 0.8], [1900, 4, 0.34, 0.9]], hum: [123.5, 0.08], water: 0.08 }, moon: { w: [[380, 0.7, 0.5, 0.6], [2700, 3, 0.16, 0.9]], hum: [185, 0.12] }, nest: { w: [[360, 0.6, 0.7, 0.7], [3100, 0.9, 0.2, 0.9]], hum: [220, 0.05] }, memory: { w: [[200, 0.8, 0.7, 0.4], [1500, 2, 0.14, 0.7]], hum: [110, 0.24] },
     };
     function bed(name) {
       const C = BED[name], sr = 24000, T = 10, n = T * sr, xf = 1.2 * sr | 0, R = rng(hash('bed' + name)), ch = [0, 1].map(() => {
         const x = new F32(n + xf);
         for (const [f, q, g, w] of C.w) { const a = R() * 6, b = R() * 6; wind(x, sr, 0, T + 1.2, u => f * (1 + 0.35 * Math.sin(u * 11 + a) * w), q, g, u => 1 - w * 0.45 + w * 0.45 * Math.sin(u * 7 + b) * Math.sin(u * 17 + a), R); }
         if (C.water) for (let k = 0; k < 260 * C.water; k++) { const f = 320 + R() * R() * 1700; thump(x, sr, R() * (T + 1), f, f * (1.2 + R() * 0.5), 0.03 + R() * 0.05, 0.09 * R(), 0.9); }
-        if (C.fire) { for (let k = 0; k < 90; k++) bits(x, sr, R() * T, 0.05, 2, 1200, 5000, 0.4 * R() * R() + 0.03, R, 0.006); }
+        if (C.fire) { for (let k = 0; k < 90 * C.fire; k++) bits(x, sr, R() * T, 0.05, 2, 1200, 5000, 0.4 * R() * R() + 0.03, R, 0.006); }
         if (C.bugs) for (let k = 0; k < 26; k++) { const f = 3700 + R() * 900, t = R() * T; for (let j = 0; j < 5; j++) thump(x, sr, t + j * 0.045, f, f, 0.03, 0.05 * C.bugs, 1); }
         if (C.hum) { const [f, g] = C.hum; for (const [r, a] of [[1, 1], [1.003, 0.7], [1.5, 0.4], [2.002, 0.4], [3.01, 0.14]]) { const p = R() * 6, l = 0.1 + R() * 0.2; for (let i = 0; i < x.length; i++) x[i] += Math.sin(TAU * f * r * i / sr + p) * g * a * 0.3 * (0.6 + 0.4 * Math.sin(TAU * l * i / sr + p)); } }
         const o = new F32(n); for (let i = 0; i < n; i++) o[i] = x[i]; for (let i = 0; i < xf; i++) { const u = i / xf; o[i] = x[i] * Math.sin(u * Math.PI / 2) + x[n + i] * Math.cos(u * Math.PI / 2); } return o;
@@ -403,7 +449,7 @@
   // form 단락을 이어 붙인 순서. S[단락] = {c: 마디마다 화음('C,G'처럼 쉼표면 반씩), m: 가락 '음이름:길이'(길이 생략 = 2u, '-' 쉼표), v: 세기}
   // mi   가락 악기: 가락이 나올 때마다 차례로 바뀜 (한 바퀴 돌고 와도 이어서 바뀌어 덜 반복됨)
   // parts  p 화음 음을 아래부터 센 분산화음 · b 베이스(R 근음 5 다섯째 8 옥타브 a 다음 화음으로 가는 길목) · d 북(X x o 세기) · pad 화음 깔개 · harm 가락 아래 화음
-  //        in 나오는 단락('A2' = 두 번째 A부터) · L 층: battle(싸울 때) rage(보스 2단계) calm(휴식처 곁)
+  //        echo 가락을 그만큼(u) 늦게 되풀이 · in 나오는 단락('A2' = 두 번째 A부터) · L 층: battle(싸울 때) rage(보스 2단계) sun·shade(달그림자로 뒤집는 두 얼굴. melL: 가락이 속한 층)
   //
   // 이 게임의 주제: "한 걸음 오르고 다섯 걸음 내려앉는" 가락 (레·미·라 / 도·레·솔 …). 타이틀·휴식처·최종 보스·엔딩에서 다르게 다시 나옴.
   const SCORE = {
@@ -497,7 +543,40 @@
       parts: [{ i: 'harp', p: ['0 . 2 . 4 . 3 .', '0 . 3 . 5 . 4 .', '. 2 . 4 . 3 . 5'], lo: 50, v: 0.36, pan: -0.28 }, { i: 'strings', pad: 3, lo: 59, hi: 76, v: 0.2 }, { i: 'choir', pad: 3, lo: 54, hi: 71, v: 0.2, in: 'B A2' }, { i: 'bass', b: 'R:8', lo: 35, v: 0.36, in: 'A B' }, { i: 'glass', p: ['. . . . . 7 . .', '. . 8 . . . . .', '. . . . . . . 6'], lo: 62, v: 0.18, pan: 0.5 }, { i: 'cello', harm: 1, v: 0.26, pan: 0.25, in: 'A2 B' },
         { L: 'battle', i: 'taiko', d: 'X.......x.....x.', v: 0.34 }, { L: 'battle', i: 'jingle', d: '....o...x...o.o.', v: 0.09, pan: 0.35 }, { L: 'battle', i: 'spic', p: '0 1 0 2 0 1 2 1', lo: 54, v: 0.24, pan: 0.3 }] },
 
+    // ── 갈래 지역 ──
+    // 메아리 뿌리굴: 한 마디를 부르면 다음 마디에서 같은 가락이 반대쪽에서 되돌아옴. 가락의 절반은 비워 두고 메아리로 채움
+    echo: { bpm: 74, meter: 8, key: 'G dorian', sp: 'echo', form: 'I A B A C R', mi: ['ocarina', 'cello', 'duduk', 'pipe'], mv: 0.6,
+      S: { I: { c: 'Gm|Gm|C/G|C/G' }, A: { c: 'Gm|Gm|C/G|C/G|Bb|Bb|F|F', m: 'G4:3 Bb4:1 D5:4|-:8|E5:3 D5:1 C5:4|-:8|F5:3 D5:1 Bb4:4|-:8|A4:3 C5:1 F5:4|-:8' },
+        B: { c: 'Dm|Dm|Gm|Gm|Bb|Bb|C|C', m: 'A4 D5 F5:4|-:8|D5:3 Bb4:1 G4:4|-:8|D5 F5 Bb5:4|-:8|G5:3 E5:1 C5:4|-:8' }, C: { c: 'Gm|Gm|F|F|Eb|Eb|Dm|Dm', m: 'G5:1 -:1 D5:1 -:1 Bb4:1 -:3|-:8|F5:1 -:1 C5:1 -:1 A4:1 -:3|-:8|G5:1 -:1 Bb4:1 -:1 G4:1 -:3|-:8|F5:1 -:1 D5:1 -:1 A4:1 -:3|-:8', mi: 'kalimba', v: 0.8 }, R: { c: 'Gm|Gm|C/G|C/G', v: 0.6 } },
+      parts: [{ echo: 8, v: 0.36, pan: 0.6 }, { i: 'tongue', p: ['0 . . 2 . . . .', '0 . . 3 . . . .'], lo: 50, v: 0.62, pan: -0.5 }, { i: 'tongue', p: ['. . . . 0 . . 2', '. . . . 0 . . 3'], lo: 50, v: 0.36, pan: 0.5 }, { i: 'bass', b: ['R:8', 'R:6 5:2'], lo: 31, v: 0.42, in: 'A B C' }, { i: 'choir', pad: 2, lo: 53, hi: 67, v: 0.22 }, { i: 'strings', pad: 3, lo: 50, hi: 67, v: 0.28, in: 'B A2' }, { i: 'wood', m: 72, d: '....x...........', v: 0.24, pan: -0.45 }, { i: 'wood', m: 72, d: '..........o.....', v: 0.22, pan: 0.45 },
+        { L: 'battle', i: 'tom', m: 43, d: 'X.....x...x.....', v: 0.36 }, { L: 'battle', i: 'tom', m: 50, d: '...x.....x...x.x', v: 0.2, pan: 0.4 }, { L: 'battle', i: 'rim', d: '..x...o...x...oo', v: 0.13, pan: -0.3 }, { L: 'battle', i: 'pizz', p: '0 . 0 1 . 0 2 1', lo: 50, v: 0.3, pan: 0.3 }] },
+    // 옹기골: 풀무가 들이쉬고 내쉬는 여섯 박자. 항아리를 손으로 두드리며 부르는 일노래
+    kiln: { bpm: 88, meter: 6, key: 'E dorian', sp: 'kiln', form: 'I A A B C A B', mi: ['duduk', 'lute', 'violin', 'ocarina', 'cello'], mv: 0.6,
+      S: { I: { c: 'Em|A/E|Em|A/E' }, A: { c: 'Em|A|Em|D|Em|G|A|Em', m: 'E5 G5:1 F#5:3|E5 C#5:1 A4:3|B4 E5:1 G5 F#5:1|D5:5 -:1|E5 G5:1 B5:3|A5 G5:1 D5:3|E5 C#5:1 A4 C#5:1|E5:5 -:1' },
+        B: { c: 'G|D/F#|A/E|Em|G|D|A|Bm', m: 'B5:3 G5:3|A5 F#5:1 D5:3|C#5 E5:1 A5:3|G5:5 -:1|B5:3 D6:3|A5 F#5:1 D5 E5:1|C#5 E5:1 A5:3|F#5:5 -:1' }, C: { c: 'Em|Em|A|A|Em|Em|G|A', m: 'E4:1 G4:1 B4:1 E5:3|-:6|E4:1 A4:1 C#5:1 E5:3|-:6|G4:1 B4:1 E5:1 G5:3|-:6|D5 B4:1 G4:3|A4 C#5:1 E5:3', mi: 'marimba', v: 0.8 } },
+      parts: [{ i: 'puff', m: 60, d: 'X...........', v: 0.32, pan: -0.35 }, { i: 'puff', m: 62, d: '......x.....', v: 0.27, pan: -0.25 }, { i: 'pot', m: 50, d: ['x.....o.....', 'x.....o...o.'], v: 0.5, pan: 0.15 }, { i: 'pot', m: 57, d: ['....x...o.x.', '....x...x.oo'], v: 0.32, pan: 0.35 }, { i: 'lute', p: ['0 . 2 3 . 2', '0 . 3 2 . 1', '0 . 2 4 3 2'], lo: 52, v: 0.44, pan: -0.28 }, { i: 'bass', b: ['R:3 5:3', 'R:4 8:2'], lo: 33, v: 0.42, in: 'A B' }, { i: 'reed', pad: 2, lo: 55, hi: 68, v: 0.2, in: 'I B C', pan: 0.2 }, { i: 'strings', pad: 3, lo: 52, hi: 69, v: 0.28, in: 'A2 B' }, { i: 'shaker', d: '..o...o.o...', v: 0.08, pan: 0.35, in: 'A2 B' },
+        { L: 'battle', i: 'taiko', d: 'X.....x..x..', v: 0.36 }, { L: 'battle', i: 'rim', d: '..x.xo..x.xo', v: 0.13, pan: 0.25 }, { L: 'battle', i: 'spic', p: '0 0 1 0 2 1', lo: 52, v: 0.24, pan: 0.3 }] },
+    // 겹달 골짜기: 한 곡에 두 얼굴. 빛(sun)에서는 가락과 하프가 흐르고, 그림자(shade)로 뒤집으면 그 자리에서 가락이 멎고 유리와 숨만 남음
+    moon: { bpm: 84, meter: 6, key: 'F# aeolian', sp: 'moon', form: 'I A B A C B R', mi: ['pipe', 'violin', 'celesta', 'ocarina'], mv: 0.58, melL: 'sun',
+      S: { I: { c: 'F#m|D|F#m|E' }, A: { c: 'F#m|D|A|E|F#m|D|Bm|C#m', m: 'C#5 F#5:1 A5:3|F#5 E5:1 D5:3|C#5 E5:1 A5:3|G#5:5 -:1|A5 B5:1 C#6:3|A5 F#5:1 D5:3|D5 F#5:1 B5:3|G#5:5 -:1' },
+        B: { c: 'D|E|C#m|F#m|D|E|A|C#m', m: 'F#5:3 A5:3|G#5:3 B5:3|E5 G#5:1 C#6:3|A5:5 -:1|F#5:3 D6:3|B5:3 G#5:3|A5 C#6:1 E6:3|C#6:5 -:1' }, C: { c: 'F#m|F#m|D|D|F#m|F#m|E|E', v: 0.78 }, R: { c: 'F#m|D|F#m|E', v: 0.65 } },
+      parts: [{ i: 'choir', pad: 2, lo: 57, hi: 71, v: 0.15 }, { L: 'sun', i: 'harp', p: ['0 2 3 4 3 2', '0 2 4 5 4 3', '1 2 3 5 4 3'], lo: 54, v: 0.44, pan: -0.3 }, { L: 'sun', i: 'bass', b: ['R:6', 'R:4 5:2'], lo: 33, v: 0.42, in: 'A B' }, { L: 'sun', i: 'strings', pad: 3, lo: 57, hi: 73, v: 0.3, in: 'B A2 C' }, { L: 'sun', i: 'celesta', p: ['. . . . 6 .', '. . 7 . . .', '. . . . . .'], lo: 66, v: 0.17, pan: 0.45 }, { L: 'sun', i: 'frame', d: 'x.....o.....', v: 0.16, in: 'B' },
+        { L: 'shade', i: 'glass', p: ['2 . . 4 . .', '. . . 3 . .', '1 . . 3 . .', '. . . 5 . .'], lo: 66, v: 0.85, pan: 0.3 }, { L: 'shade', i: 'glass', p: ['. 6 . . . .', '. . . . . .', '. . . . 5 .', '. . . . . .'], lo: 66, v: 0.5, pan: -0.5 }, { L: 'shade', i: 'sigh', p: ['0', '.', '1', '.'], lo: 62, v: 0.42, pan: -0.15 }, { L: 'shade', i: 'tongue', b: 'R:6', lo: 42, v: 0.3 },
+        { L: 'battle', i: 'tom', m: 42, d: 'X.....x..x..', v: 0.34 }, { L: 'battle', i: 'jingle', d: '....o...x.o.', v: 0.09, pan: 0.35 }, { L: 'battle', i: 'pizz', p: '0 . 1 0 2 1', lo: 54, v: 0.3, pan: 0.3 }] },
+    // 기억의 회랑: 주제 가락 사이로, 여섯 보스의 첫머리가 오르골처럼 느리게 지나감 (B 수호자·올빼미·등롱지기, C 군주·화로지기·사슴)
+    memory: { bpm: 62, meter: 8, key: 'A aeolian', sp: 'hall', form: 'I A B C A', mi: ['pipe', 'cello', 'violin'], mv: 0.58,
+      S: { I: { c: 'Am|G|F|Em7' }, A: { c: 'Am|G|F|Em7|Am|G|F|Em', m: 'A5:3 B5:1 E5:4|G5:3 A5:1 D5:4|E5 G5 A5 C6|B5:7 -:1|A5:3 B5:1 E5:4|G5:3 A5:1 D6:4|C6:3 A5:1 F5:4|E5:7 -:1' },
+        B: { c: 'Em|F|Am|Em7|Am|F|G|Em', m: 'B4:3 C5:1 B4:4|A4:4 F4:4|E5:3 A5:1 B5 C6|B5:3 G5:1 E5:4|E5:3 F5:1 E5:4|C5:4 A4:4|D5:4 G5:4|E5:7 -:1', mi: 'glass', v: 0.85 }, C: { c: 'Am|Em|Em|F|Am|G|F|Em7', m: 'A5:3 E5:1 A5:1 B5:1 C6|B5:3 G5:1 E5:4|E5:1 E5:1 G5 F5:1 E5:1 D5|F5:4 C5:4|A5:3 B5:1 E5:4|G5:3 A5:1 D5:4|F5:3 A5:1 C6:4|B5:7 -:1', mi: 'celesta', v: 0.85 } },
+      parts: [{ i: 'harp', p: ['0 . 2 . 3 . 2 .', '0 . 2 . 4 . 3 .'], lo: 45, v: 0.4, pan: -0.28 }, { i: 'choir', pad: 3, lo: 55, hi: 71, v: 0.17 }, { i: 'strings', pad: 3, lo: 52, hi: 69, v: 0.21, in: 'A C' }, { i: 'bass', b: 'R:8', lo: 33, v: 0.36, in: 'A B C' }, { i: 'bell', m: 45, d: 'x...............................................................', v: 0.2, pan: 0.35 }, { i: 'glass', p: ['. . . . . 7 . .', '. . . . . . . .', '. . 6 . . . . .', '. . . . . . . .'], lo: 60, v: 0.18, pan: 0.5, in: 'I A' }] },
+
     // ── 보스 ──
+    // 잇달아 겨루기: 여섯 보스의 가락을 가단조 한 곡으로 엮음 (수호자 → 올빼미 → 등롱지기 → 군주 → 화로지기 → 사슴). 만난 보스의 단락부터 시작해 이어서 돎
+    rush: { bpm: 140, meter: 8, key: 'A harmonic', sp: 'arena', fight: 1, swell: 1, form: 'W O K M F H', mi: ['horn', 'violin', 'reed', 'strings', 'horn', 'violin'], mv: 0.62,
+      S: { W: { c: 'Em|F|Em|Dm|Em|F|Dm|Em', m: 'B4:3 C5:1 B4:4|A4:4 F4:4|G4:3 B4:1 E5:4|D5:7 -:1|E5:3 D5:1 B4:4|C5:4 A4:4|F4:3 A4:1 D5:4|B4:7 -:1', mi: 'horn' }, O: { c: 'Am|Am|D|D|F|G|Am|Em', m: 'E5:3 A5:1 B5:3 C6:1|B5:3 A5:1 E5:4|F#5:3 A5:1 D6:4|C6:3 B5:1 A5:3 -:1|C6:3 A5:3 F5|B5:3 G5:3 D5|E5:3 A5:1 C6:4|B5:7 -:1', mi: 'violin' },
+        K: { c: 'Am|Am|Dm|E|Am|F|Dm,E|Am', m: 'E5:3 F5:1 E5:4|C5:4 A4:4|D5:3 E5:1 F5:4|E5:4 B4:4|E5:3 A5:3 B5|C6:5 A5:3|F5:3 D5:1 G#5:3 B4:1|A4:7 -:1', mi: 'reed' }, M: { c: 'Am|Em|F|C|Dm|C|E|Am', m: 'A5:3 E5:1 A5:1 B5:1 C6|B5:3 G5:1 E5:4|A5:3 F5:1 A5:1 C6:1 D6|E6:7 -:1|F6:3 E6:1 D6 A5|E6:3 D6:1 C6 G5|D6:3 B5:1 G#5 B5|A5:7 -:1', mi: 'strings' },
+        F: { c: 'Em|F|Em|Dm|F|Em|Dm|Em', m: 'E5:1 E5:1 G5 F5:1 E5:1 D5|F5:4 C5:4|E5:1 E5:1 G5 A5 B5|A5:3 F5:1 D5:3 -:1|C6:3 B5:1 A5 F5|B5:3 G5:1 E5:4|F5 D5 A4 D5|E5:7 -:1', mi: 'horn' }, H: { c: 'Am|G|F|E|Am|G|F,E|Am', m: 'A5:3 B5:1 E5:4|G5:3 A5:1 D5:4|E5 G5 A5 C6|B5:7 -:1|A5:3 B5:1 E5:4|G5:3 A5:1 D6:4|C6:3 A5:1 G#5 B5|A5:7 -:1', mi: 'violin' } },
+      parts: [{ i: 'taiko', d: ['X.....x.X...x...', 'X.....x.X.x.x.xx'], v: 0.5 }, { i: 'frame', d: '....X.......X.o.', v: 0.3, pan: 0.15 }, { i: 'spic', p: ['0 1 2 1 3 2 1 2', '0 0 1 0 2 0 1 0'], lo: 52, v: 0.42, pan: -0.25 }, { i: 'bass', b: ['R:3 R:3 5:2', 'R:3 R:3 a:2'], lo: 33, v: 0.52 }, { i: 'strings', pad: 3, lo: 55, hi: 72, v: 0.34, in: 'O K F H' }, { i: 'anvil', d: ['....x.......x...', '....x.......x..o'], v: 0.1, pan: 0.35, in: 'W F' }, { i: 'bell', m: 45, d: 'X...............................', v: 0.26, pan: 0.3, in: 'O H' }, { i: 'wood', m: 72, d: '..o...o...x...o.', v: 0.15, pan: -0.35, in: 'K' }, { i: 'horn', harm: 1, v: 0.3, pan: 0.2, in: 'O M H' }, { i: 'harp', p: '0 1 2 3 4 5 6 7', lo: 57, v: 0.24, pan: 0.35, in: 'O H' },
+        { L: 'rage', i: 'taiko', d: '..x...x...x.x.xx', v: 0.42, pan: -0.2 }, { L: 'rage', i: 'choir', pad: 3, lo: 60, hi: 77, v: 0.4 }, { L: 'rage', i: 'stab', p: '1+2+3 . . 1+2+3 . . . .', lo: 52, v: 0.38, pan: 0.2 }, { L: 'rage', i: 'spic', p: '4 3 4 5 4 3 4 5', lo: 62, v: 0.3, pan: 0.35 }] },
     // 균사 군주: 묵직한 관악과 큰북. 넓게 뛰는 주제
     boss: { bpm: 134, meter: 8, key: 'D harmonic', sp: 'arena', fight: 1, swell: 1, form: 'I A B A C B A', mi: ['horn', 'strings', 'horn', 'violin'], mv: 0.62,
       S: { I: { c: 'Dm|Dm|Bb|A' }, A: { c: 'Dm|Am|Bb|F|Gm|F|A|Dm', m: 'D5:3 A4:1 D5:1 E5:1 F5|E5:3 C5:1 A4:4|D5:3 Bb4:1 D5:1 F5:1 G5|A5:7 -:1|Bb5:3 A5:1 G5 D5|A5:3 G5:1 F5 C5|G5:3 E5:1 C#5 E5|D5:7 -:1' },
@@ -586,7 +665,7 @@
     const padAt = bars.map(() => []), flows = {};   // 이어 부는 악기: 성부별 음을 모았다가 악구로 자름
     const flow = (st, voice, n) => ((flows[st] = flows[st] || [])[voice] = flows[st][voice] || []).push(n);
     for (const { inst, ns, sc } of mel) {
-      const p = D.melPart = D.melPart || { pan: 0.06, role: 'mel' }, st = strip(p, inst, D.mv * (MELV[inst] || 1)), orn = pass || sc.occ > 1 ? 0.3 : 0.14;
+      const p = D.melPart = D.melPart || { pan: 0.06, role: 'mel', L: D.melL }, st = strip(p, inst, D.mv * (MELV[inst] || 1)), orn = pass || sc.occ > 1 ? 0.3 : 0.14;
       ns.forEach((n, i) => {
         note(st, 'mel', n.u, n.d, n.m, n.v);
         const deg = scale.indexOf(mod12(n.m)), up = n.m + (deg >= 0 ? mod12(scale[(deg + 1) % scale.length] - scale[deg]) : 2), grace = n.d >= 3 && R() < orn && ['pipe', 'violin', 'duduk', 'lute', 'ocarina', 'cello'].includes(inst) && up - n.m <= 2;
@@ -595,6 +674,10 @@
       });
     }
     for (const p of D.parts) {
+      if (p.echo) {   // 메아리: 방금 그 악기가 그 가락을 반대쪽에서 작게 되풀이
+        for (const { inst, ns, sc } of mel) { const st = strip(p, inst, p.v * (MELV[inst] || 1), p.pan * (sc.occ % 2 ? 1 : -1)); for (const n of ns) { const u = n.u + p.echo; if (u >= bars.length * U) continue; note(st, 'harm', u, n.d, n.m, n.v); if (BLOWN[inst]) flow(st, 0, { u, d: n.tie ? n.d : n.d * 0.96, m: n.m, v: n.v * 0.8 }); else strike(st, inst, u, n.m, n.v * 0.85); } }
+        continue;
+      }
       const st = strip(p, p.i, p.v), blown = BLOWN[p.i]; let prev = null;
       if (p.harm) { for (const { ns, sc } of mel) if (active(p, bars[sc.from])) { const [lo, hi] = RANGE[p.i]; for (const n of ns) { const b = bars[Math.min(bars.length - 1, Math.floor(n.u / U))], c = b.ch[b.ch.length > 1 && n.u % U >= U / 2 ? 1 : 0]; let m = null; for (let k = 3; k <= 10; k++) if (c.pcs.includes(mod12(n.m - k))) { m = n.m - k; break; } if (m == null || n.d < 1.5) continue; while (m > hi) m -= 12; while (m < lo) m += 12; if (mod12(m - n.m) % 11 < 2 && m !== n.m && mod12(m - n.m) !== 0) continue; note(st, 'harm', n.u, n.d, m, n.v); flow(st, 0, { u: n.u, d: n.d * 0.97, m, v: n.v * 0.85 }); } } continue; }
       bars.forEach((b, bi) => {
@@ -634,7 +717,7 @@
         }
       });
     }
-    if (D.swell) { const p = D.swPart = D.swPart || { pan: 0, role: 'fx' }; for (const s of secList) if (s.s === 'B' || (s.s === 'A' && s.occ > 1)) { const t = start[s.from]; song.hits.push({ t: Math.max(0, t - 1.72), st: strip(p, 'swell', 0.2), inst: 'swell', m: 0, k: 0, rate: 1, v: 0.8 }); if (D.fight) song.hits.push({ t, st: strip(p, 'crash', 0.24), inst: 'crash', m: 0, k: s.occ % 3, rate: 1, v: 0.9 }); } }
+    if (D.swell) { const p = D.swPart = D.swPart || { pan: 0, role: 'fx' }; for (const s of secList) if ('BKMFH'.includes(s.s) || (s.s === 'A' && s.occ > 1)) { const t = start[s.from]; song.hits.push({ t: Math.max(0, t - 1.72), st: strip(p, 'swell', 0.2), inst: 'swell', m: 0, k: 0, rate: 1, v: 0.8 }); if (D.fight) song.hits.push({ t, st: strip(p, 'crash', 0.24), inst: 'crash', m: 0, k: s.occ % 3, rate: 1, v: 0.9 }); } }
     song.hits.sort((a, b) => a.t - b.t);
     // 악구로 자르기: 쉼표에서 끊고, 깔개는 네 마디마다 활을 바꿈
     for (const st in flows) {
@@ -654,13 +737,13 @@
   }
 
   // ═════════════ 믹스 표 (tests/mix.js 측정으로 맞춘 값) ═════════════
-  const TRACK_LV = { title: 1.066, rest: 1.614, ending: 1.034, forest: 1.227, fungus: 1.762, dusk: 1.539, stone: 1.34, grove: 1.581, sky: 1.476, fen: 1.342, royal: 0.898, mine: 1.285, crystal: 1.643, ember: 1.287, frost: 1.732, boss: 1.305, warden: 1.427, owl: 1.473, keeper: 1.495, crab: 1.295, hart: 1.359 };
-  const SFX_LV = { step: 0.194, tick: 0.285, healCharge: 0.282, shard: 0.356, map: 0.264, select: 0.536, deny: 0.544, spit: 0.582, crumble: 0.514, jump: 0.749, walljump: 0.771, djump: 0.728, land: 0.735, pogo: 0.889, swing: 0.741, dash: 0.794, pop: 0.9, clink: 0.802, rock: 0.639, heal: 0.621, flame: 0.906, ice: 0.58, star: 0.483, feather: 0.597, swoop: 0.693, chirp: 0.404, gust: 0.341, hit: 1.302, crunch: 1.356, ready: 0.691, splash: 0.801, croak: 1.287, gather: 0.901, release: 1.352, toll: 1.39, hurt: 1.631, boom: 1.504, breakwall: 1.555, gate: 1.23, roar: 1.414, die: 1.409, item: 0.995, ability: 1.144, rest: 0.816, wake: 0.804, quest: 0.979, memory: 0.768, travel: 0.756, achieve: 0.997, secret: 0.855, talk1: 0.492, talk2: 0.51, talk3: 0.388, talk4: 0.442, talk5: 0.517, talk6: 0.478 };
-  const AMB_LV = { forest: 0.121, grove: 0.123, dusk: 0.139, fungus: 0.129, stone: 0.164, royal: 0.138, sky: 0.135, mine: 0.133, crystal: 0.132, fen: 0.129, ember: 0.145, frost: 0.147 };
+  const TRACK_LV = { title: 1.066, rest: 1.614, ending: 1.034, forest: 1.227, fungus: 1.762, dusk: 1.539, stone: 1.34, grove: 1.581, sky: 1.476, fen: 1.342, royal: 0.898, mine: 1.285, crystal: 1.643, ember: 1.287, frost: 1.732, boss: 1.305, warden: 1.427, owl: 1.473, keeper: 1.495, crab: 1.295, hart: 1.359, echo: 1.453, kiln: 1.474, moon: 1.443, memory: 1.511, rush: 1.532 };
+  const SFX_LV = { step: 0.194, tick: 0.285, healCharge: 0.282, shard: 0.356, map: 0.264, select: 0.536, deny: 0.544, spit: 0.582, crumble: 0.514, jump: 0.749, walljump: 0.771, djump: 0.728, land: 0.735, pogo: 0.889, swing: 0.741, dash: 0.794, pop: 0.9, clink: 0.802, rock: 0.639, heal: 0.621, flame: 0.906, ice: 0.58, star: 0.483, feather: 0.597, swoop: 0.693, chirp: 0.404, gust: 0.341, hit: 1.302, crunch: 1.356, ready: 0.691, splash: 0.801, croak: 1.287, gather: 0.901, release: 1.352, toll: 1.39, hurt: 1.631, boom: 1.504, breakwall: 1.555, gate: 1.23, roar: 1.414, die: 1.409, item: 0.995, ability: 1.144, rest: 0.816, wake: 0.804, quest: 0.979, memory: 0.768, travel: 0.756, achieve: 0.997, secret: 0.855, talk1: 0.492, talk2: 0.51, talk3: 0.388, talk4: 0.442, talk5: 0.517, talk6: 0.478, hum: 0.815, talk7: 0.499, startle: 0.667, tumble: 0.786, bellows: 1.01, bucket: 0.661, jar: 0.538, jarroll: 0.719, potbreak: 0.952, latch: 1.103, freeze: 0.688, thaw: 0.742, inhale: 0.709, fireblow: 1.054, mothcall: 0.512, petrify: 0.751, hook: 0.792 };
+  const AMB_LV = { forest: 0.121, grove: 0.123, dusk: 0.139, fungus: 0.129, stone: 0.164, royal: 0.138, sky: 0.135, mine: 0.133, crystal: 0.132, fen: 0.129, ember: 0.145, frost: 0.147, echo: 0.144, kiln: 0.139, kilnIn: 0.123, rime: 0.161, moon: 0.133, nest: 0.134, memory: 0.14 };
   // 음악 덕킹: [몇 dB 낮출지, 유지 시간(초)]
-  const PUMP = { hurt: [5, 0.35], boom: [4, 0.4], breakwall: [4, 0.5], roar: [6, 0.9], gate: [3, 0.3], toll: [4, 0.6], item: [8, 1.1], ability: [9, 1.6], rest: [5, 0.8], quest: [8, 1.4], memory: [9, 2.6], achieve: [7, 1.2], secret: [8, 1.6], travel: [6, 1.2] };
+  const PUMP = { hurt: [5, 0.35], boom: [4, 0.4], breakwall: [4, 0.5], roar: [6, 0.9], gate: [3, 0.3], toll: [4, 0.6], item: [8, 1.1], ability: [9, 1.6], rest: [5, 0.8], quest: [8, 1.4], memory: [9, 2.6], achieve: [7, 1.2], secret: [8, 1.6], travel: [6, 1.2], hum: [2, 0.4], potbreak: [2, 0.2], fireblow: [3, 0.6], latch: [3, 0.3] };
   // 악기마다 잔향으로 보내는 양
-  const WET = { harp: 0.4, lute: 0.3, bass: 0.08, pizz: 0.3, kalimba: 0.4, marimba: 0.35, celesta: 0.55, glass: 0.7, tongue: 0.45, bell: 0.7, spic: 0.28, stab: 0.4, frame: 0.18, rim: 0.3, taiko: 0.22, tom: 0.22, shaker: 0.15, wood: 0.45, anvil: 0.6, jingle: 0.4, swell: 0.3, crash: 0.3, strings: 0.45, violin: 0.42, cello: 0.34, horn: 0.5, duduk: 0.45, reed: 0.4, choir: 0.6, pipe: 0.48, ocarina: 0.5 };
+  const WET = { harp: 0.4, lute: 0.3, bass: 0.08, pizz: 0.3, kalimba: 0.4, marimba: 0.35, celesta: 0.55, glass: 0.7, tongue: 0.45, bell: 0.7, spic: 0.28, stab: 0.4, frame: 0.18, rim: 0.3, taiko: 0.22, tom: 0.22, shaker: 0.15, wood: 0.45, anvil: 0.6, jingle: 0.4, pot: 0.3, puff: 0.25, sigh: 0.6, swell: 0.3, crash: 0.3, strings: 0.45, violin: 0.42, cello: 0.34, horn: 0.5, duduk: 0.45, reed: 0.4, choir: 0.6, pipe: 0.48, ocarina: 0.5 };
   // 세게 칠수록 밝아지는 정도의 기준 높이 (없으면 거르지 않음)
   const TONE = { harp: 4050, lute: 4590, bass: 1480, pizz: 2970, kalimba: 5670, marimba: 3510, celesta: 7020, glass: 6750, tongue: 3240, spic: 3780, stab: 2560 };
 
@@ -670,17 +753,20 @@
     sanctum: 'royal', throne: 'royal', mine1: 'mine', mine2: 'mine', mine3: 'crystal', mine4: 'mine', vault: 'forest',
   };
   const STAGE_TRACK = { 1: 'forest', 2: 'ember', 3: 'frost' }, STAGE_FIGHT = { 1: 'boss', 2: 'crab', 3: 'hart' }, BOSS_OF = { B: 'boss', M: 'warden', N: 'owl', P: 'keeper', c: 'crab', h: 'hart' };
-  const FLOOR_OF = { forest: 'grass', grove: 'grass', dusk: 'leaf', fungus: 'soft', stone: 'stone', royal: 'soft', sky: 'grass', mine: 'stone', crystal: 'crystal', fen: 'wet', ember: 'ash', frost: 'snow' };
+  const FLOOR_OF = { forest: 'grass', grove: 'grass', dusk: 'leaf', fungus: 'soft', stone: 'stone', royal: 'soft', sky: 'grass', mine: 'stone', crystal: 'crystal', fen: 'wet', ember: 'ash', frost: 'snow', echo: 'soft', kiln: 'clay', kilnIn: 'ash', rime: 'crystal', moon: 'crystal', nest: 'leaf', memory: 'stone' };
+  const THEME_TRACK = { kilnIn: 'kiln', rime: 'frost', nest: 'crystal' };   // 곡 이름과 다른 테마
   // 환경음에 가끔 섞이는 소리: [이름, 평균 간격(초), 크기]
   const AMB = {
     forest: [['bird1', 7, 0.5], ['bird2', 11, 0.6], ['rustle', 9, 0.5], ['creak', 26, 0.35]], grove: [['bird2', 8, 0.6], ['drip', 3, 0.4], ['chime', 15, 0.4], ['rustle', 12, 0.5]], dusk: [['cricket', 6, 0.35], ['hoot', 18, 0.6], ['rustle', 10, 0.6]],
     fungus: [['drip', 2.2, 0.6], ['gurgle', 9, 0.6], ['flit', 14, 0.35], ['creak', 22, 0.4]], stone: [['drip', 3.5, 0.6], ['rumble', 20, 0.9], ['creak', 17, 0.35]], royal: [['creak', 14, 0.45], ['drip', 8, 0.4], ['rumble', 24, 0.9], ['chime', 21, 0.35]],
     sky: [['bird1', 12, 0.4], ['rustle', 6, 0.7], ['chime', 14, 0.35]], mine: [['drip', 3, 0.6], ['pick', 19, 0.4], ['rumble', 22, 1], ['creak', 15, 0.4]], crystal: [['drip', 2.4, 0.5], ['chime', 7, 0.45], ['icecrack', 22, 0.4]],
     fen: [['frog', 3.2, 0.55], ['cricket', 4.5, 0.35], ['drip', 5, 0.4], ['flit', 10, 0.35], ['gurgle', 7, 0.5]], ember: [['crackle', 1.6, 0.5], ['rumble', 14, 1]], frost: [['chime', 9, 0.4], ['icecrack', 11, 0.5]],
+    echo: [['answer', 8, 0.55], ['drip', 3.4, 0.5], ['heart', 16, 0.8], ['gurgle', 15, 0.4]], kiln: [['potclink', 8, 0.45], ['puff', 13, 0.45], ['crackle', 5, 0.35], ['cricket', 12, 0.25]], kilnIn: [['crackle', 1.8, 0.5], ['puff', 10, 0.5], ['rumble', 16, 0.9], ['potclink', 18, 0.35]],
+    rime: [['icecrack', 7, 0.5], ['drip', 6, 0.4], ['creak', 20, 0.35], ['chime', 16, 0.3]], moon: [['starfall', 8, 0.5], ['chime', 10, 0.35], ['whisper', 24, 0.3]], nest: [['rustle', 8, 0.5], ['starfall', 14, 0.4], ['hoot', 24, 0.4]], memory: [['whisper', 11, 0.4], ['chime', 13, 0.35], ['heart', 20, 0.6]],
   };
   const roomOf = id => (window.WORLD && window.WORLD.rooms[id]) || null;
   const stageOf = id => { const r = roomOf(id); return (r && r.stage) || (/^ember/.test(id) ? 2 : /^frost/.test(id) ? 3 : 1); };
-  const knownTrack = id => { const r = roomOf(id) || {}; for (const x of [r.music, r.track, r.theme, ROOM_TRACK[id], String(id).replace(/\d+$/, '')]) if (x && SCORE[x] && !SCORE[x].fight) return x; return null; };
+  const knownTrack = id => { const r = roomOf(id) || {}; for (const x of [r.music, r.track, r.theme, THEME_TRACK[r.theme], ROOM_TRACK[id], String(id).replace(/\d+$/, '')]) if (x && SCORE[x] && !SCORE[x].fight) return x; return null; };
   // 처음 보는 방: 이어진 방의 곡 → 스테이지의 대표 곡 순서로 자연스럽게
   function trackOf(id) {
     const own = knownTrack(id); if (own) return own;
@@ -782,22 +868,22 @@
 
   // ───────────── 음악 재생기 (게임과 측정이 같은 코드를 씀) ─────────────
   const AIRY = { shaker: 2.2, rim: 1.7, jingle: 2, anvil: 1.3, wood: 1.3 };   // 높은 두드림은 조금 크게 (북에 묻히지 않게)
-  const LAYER_ON = 0.02, LAYER = { base: 1, battle: 2.4, rage: 0.6 };
+  const LAYER_ON = 0.02, LAYER = { base: 1, battle: 2.4, rage: 0.6, sun: 1, shade: 1.25 };
   class Player {
     constructor(E, id, o = {}) {
-      this.E = E; this.id = id; this.pass = o.pass || 0; this.song = compile(id, this.pass); this.get = o.get; this.rate = 1; this.lv = { base: 1, battle: 0, rage: 0 }; this.near = 0; this.solo = o.solo; this.s0 = o.from || 0; this.t0 = null; this.born = o.born || 0; this.pend = []; this.live = new Set(); this.nodes = 0;
+      this.E = E; this.id = id; this.pass = o.pass || 0; this.song = compile(id, this.pass); this.get = o.get; this.rate = 1; this.lv = { base: 1, battle: 0, rage: 0, sun: o.shade ? 0 : 1, shade: o.shade ? 1 : 0 }; this.calm = 1; this.near = 0; this.solo = o.solo; this.s0 = o.from || 0; this.t0 = null; this.born = o.born || 0; this.pend = []; this.live = new Set(); this.nodes = 0;
       const { ctx, g } = E; this.lp = ctx.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.Q.value = 0.3; this.lp.frequency.value = 19000;
       this.out = [ctx.createGain(), ctx.createGain()]; const air = ctx.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 2600; air.gain.value = 4; this.lp.connect(air).connect(this.out[0]); this.out.forEach((x, i) => { x.gain.value = o.fade ? 0.0001 : TRACK_LV[id] ?? 1; x.connect(g.musicIn[i]); }); this.strips = new Map(); this.seek(this.s0);
     }
     seek(s) { this.hi = this.song.hits.findIndex(h => h.t >= s - 0.01); if (this.hi < 0) this.hi = this.song.hits.length; this.li = 0; while (this.li < this.song.lines.length && this.song.lines[this.li].t < s - 0.05) this.li++; }
-    level(z) { const r = this.near; return z.v * LAYER[z.L] * this.lv[z.L] * (z.role === 'drum' ? (1 - 0.8 * r) * (z.L === 'battle' ? 1 : this.song.fight ? 1.65 : 1.6) * (AIRY[z.inst] || 1) : z.role === 'bass' ? 1 - 0.45 * r : z.role === 'mel' ? 1 - 0.3 * r : 1); }
+    level(z) { const r = this.near; return z.v * LAYER[z.L] * this.lv[z.L] * (this.calm < 1 && z.role !== 'pad' ? this.calm : 1) * (z.role === 'drum' ? (1 - 0.8 * r) * (z.L === 'battle' ? 1 : this.song.fight ? 1.65 : 1.6) * (AIRY[z.inst] || 1) : z.role === 'bass' ? 1 - 0.45 * r : z.role === 'mel' ? 1 - 0.3 * r : 1); }
     strip(i) {
       const z = this.song.strips[i]; let st = this.strips.get(z.k); if (st) return st;
       const { ctx } = this.E, g = ctx.createGain(), p = ctx.createStereoPanner(), w = ctx.createGain(); g.gain.value = this.level(z); p.pan.value = z.pan; w.gain.value = WET[z.inst] ?? 0.4; g.connect(p); p.connect(this.lp); p.connect(w); w.connect(this.out[1]);
       st = { g, z }; this.strips.set(z.k, st); return st;
     }
     relevel(t, tau) { for (const { g, z } of this.strips.values()) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(this.level(z), t, tau); } }
-    on(L) { return this.lv[L] > LAYER_ON; }
+    on(L) { return this.lv[L] > LAYER_ON || L === 'sun' || L === 'shade'; }   // 빛과 그림자는 늘 함께 흐르게 두고 크기만 바꿈 (뒤집는 순간 바로 들리게)
     when(s) { return this.t0 + (s - this.s0) / this.rate; }
     pos(t) { return this.t0 == null ? this.s0 : this.s0 + (t - this.t0) * this.rate; }
     setRate(r, t) { this.s0 = this.pos(t); this.t0 = t; this.rate = r; for (const s of this.live) s.playbackRate.setValueAtTime(r, t); }
@@ -842,19 +928,24 @@
   }
 
   // ───────────── 게임에서의 재생 ─────────────
-  let cur = null, wanted = null, under = null, sitT = 0, ducked = false; const memo = {}, mood = { battle: 0, rest: 0, sit: false, hot: -9 };
+  let cur = null, wanted = null, under = null, sitT = 0, ducked = false, side = 0, rushOn = false; const memo = {}, mood = { battle: 0, rest: 0, sit: false, hot: -9 };
   const liveGet = (key, p, args, peek) => peek ? store.get(key) || null : need(key, p, args);
-  const E = () => ({ ctx: AC, g: G });
+  const E = () => ({ ctx: AC, g: G }), RUSH_SEC = { warden: 'W', owl: 'O', keeper: 'K', boss: 'M', crab: 'F', hart: 'H' };
   function startTrack(id, keep) {
     if (!keep) under = null;
     if (id && !SCORE[id]) id = STAGE_FIGHT[stageOf(here || '')] || 'boss';
+    let from = null; if (id === 'title' || id === 'ending') rushOn = false;
+    if (rushOn) {   // 잇달아 겨루는 동안: 싸움 사이에는 북을 줄여 이어 가고, 새 보스를 만나면 그 보스의 단락부터
+      if (!id || !SCORE[id].fight) { if (AC && cur && cur.id === 'rush') { cur.calm = 0.35; cur.relevel(AC.currentTime, 0.4); } return; }
+      const s = compile('rush', 0), q = s.secs.find(x => x.s === RUSH_SEC[id]); from = q ? s.start[q.from] : 0; id = 'rush';
+    }
     if (!AC) { wanted = id; return; }
-    if (cur && cur.id === id) return;
+    if (cur && cur.id === id && from == null) return;
     const t = AC.currentTime;
     if (cur) { if (!SCORE[cur.id].fight && cur.t0 != null) { const s = cur.pos(t), sec = cur.song.secs.filter(x => cur.song.start[x.from] <= s).pop(); memo[cur.id] = { pass: cur.pass, from: sec ? cur.song.start[sec.from] : 0, t }; } cur.stop(t, id && SCORE[id].fight ? 0.22 : 0.5); }
     cur = null; if (!id) return;
     const m = memo[id], back = m && id !== 'title' && id !== 'ending' && id !== 'rest' && t - m.t < 240 ? m : {};
-    cur = new Player(E(), id, { fade: true, get: liveGet, pass: back.pass, from: back.from, born: t }); cur.drop = k => { const b = store.get(k); if (b) { store.delete(k); bytes -= b.length * b.numberOfChannels * 4; } }; cur.near = mood.rest;
+    cur = new Player(E(), id, { fade: true, get: liveGet, pass: back.pass, from: from ?? back.from, born: t, shade: side }); cur.drop = k => { const b = store.get(k); if (b) { store.delete(k); bytes -= b.length * b.numberOfChannels * 4; } }; cur.near = mood.rest;
     cur.asked = 0; cur.space = SCORE[id].sp; tickMusic();
   }
   function tickMusic() {
@@ -946,6 +1037,7 @@
     if (AC && G[kind]) for (const g of G[kind]) g.gain.setTargetAtTime(v, AC.currentTime, 0.05);
   }
 
+  (window.MORE_EN ||= []).push({ '회랑 겨루기': 'Gallery gauntlet' });   // 소리 시험 목록에만 나오는 곡 이름
   window.AUDIO = {
     init, sfx, setVolume, vol, TRACKS: SCORE, mood: setMood, trackOf, compile, lab: L,
     music(id) { startTrack(id || null); },
@@ -959,12 +1051,16 @@
       const s = c.pos(t); for (const l of c.song.lines) if (c.song.strips[l.st].L === 'rage' && l.t <= s && l.t + l.dur > s + 1) c.pend.push({ l, song: c.song, at: c.when(l.t) });
       c.ask(s, s + 7, 0);
     },
+    // 달그림자로 뒤집음: 두 얼굴을 가진 곡(moon)은 그 자리에서 편곡이 바뀜
+    phase(on) { side = on ? 1 : 0; if (!cur || !AC) return; cur.lv.sun = 1 - side; cur.lv.shade = side; cur.relevel(AC.currentTime, side ? 0.05 : 0.22); },
+    // 기억의 회랑: 켜 두면 보스 곡 대신 여섯 가락을 엮은 곡이 이어짐
+    rush(on) { rushOn = !!on; if (on) preloadFight('rush'); },
     get raging() { return !!(cur && cur.rage); },
     room(id, ambKey) {
       here = id; const r = roomOf(id) || {}, tr = trackOf(id); theme = own(AMB, r.theme) ? r.theme : own(AMB, tr) ? tr : own(AMB, ambKey) ? ambKey : 'forest';
-      const b = (r.ents || []).find(e => own(BOSS_OF, e.type)); roomBoss = b ? BOSS_OF[b.type] : '_';
+      const b = (r.ents || []).find(e => own(BOSS_OF, e.type)); roomBoss = b ? BOSS_OF[b.type] : '_'; if (!b) rushOn = false; AUDIO.phase(0);
       startTrack(tr); setAmbience(theme);
-      if (AC) { wantFx(['step', 'land'], 1); if (b) { wantFx(['roar'], 6); preloadFight(roomBoss); } if (r.ambush) preloadFight('warden'); if (r.chase) preloadFight(r.chase.dir === 'up' ? 'crab' : 'hart'); }
+      if (AC) { wantFx(['step', 'land'], 1); if (b) { wantFx(['roar'], 6); preloadFight(rushOn ? 'rush' : roomBoss); } if (r.ambush) preloadFight('warden'); if (r.chase) preloadFight(r.chase.dir === 'up' ? 'crab' : 'hart'); }
     },
     hush(on) { if (AC) (on ? AC.suspend() : AC.resume()).catch(() => {}); },   // 창이 가려진 동안 조용히
     duck(on) { ducked = on; if (!AC) return; for (const { gain: g } of G.musicIn) { g.cancelScheduledValues(AC.currentTime); g.setTargetAtTime(on ? 0.25 : 1, AC.currentTime, 0.3); } },
@@ -976,7 +1072,7 @@
       const tid = kind === 'music' ? id : kind === 'mix' ? opt.track : null, sp = tid ? SCORE[tid].sp : kind === 'amb' && SCORE[id] ? SCORE[id].sp : 'wood'; if (!opt.dry) setSpace(E2, sp, get(`S:${sp}:${SR}`));
       let pl = null, peak = 0;
       if (tid) {
-        pl = new Player(E2, tid, { get, pass: opt.pass, solo: opt.solo, from: opt.from }); pl.t0 = 0; if (opt.battle) pl.lv.battle = 1; if (opt.rage) { pl.lv.rage = 1; pl.rate = Math.pow(2, 1 / 12); } if (opt.rest) { pl.near = opt.rest; pl.lp.frequency.value = 19000 * Math.pow(0.16, opt.rest); }
+        pl = new Player(E2, tid, { get, pass: opt.pass, solo: opt.solo, from: opt.from, shade: opt.shade }); pl.t0 = 0; if (opt.battle) pl.lv.battle = 1; if (opt.rage) { pl.lv.rage = 1; pl.rate = Math.pow(2, 1 / 12); } if (opt.rest) { pl.near = opt.rest; pl.lp.frequency.value = 19000 * Math.pow(0.16, opt.rest); }
         pl.run(0, 1.2); for (let t = 1; t < sec; t++) ctx.suspend(t).then(() => { pl.run(t, t + 1.2); peak = Math.max(peak, pl.live.size); ctx.resume(); });
       }
       if (kind === 'sfx') fire(E2, id, 0, 0, opt.k, get);
@@ -985,7 +1081,7 @@
       const syn0 = syn, t0 = performance.now(), buf = await ctx.startRendering(); AUDIO.stat = { ms: performance.now() - t0 - (syn - syn0), synth: syn, sec, nodes: pl ? pl.nodes : 0, lines: peak };
       return [buf.getChannelData(0), buf.getChannelData(1)];
     },
-    get stats() { return { bytes, held: store.size, queue: queue.length, busy: busy && busy.key, worker: !!worker, battle: cur ? cur.lv.battle : 0, near: cur ? cur.near : 0, started: !!(cur && cur.t0 != null), nodes: cur ? cur.nodes : 0, live: cur ? cur.live.size : 0, space: G && G.rev && G.rev.name, amb: amb && !amb.off ? amb.id : null, theme, roomBoss }; },
+    get stats() { return { side, rush: rushOn, sec: cur && cur.t0 != null ? (cur.song.secs.filter(x => cur.song.start[x.from] <= cur.pos(AC.currentTime) + 0.2).pop() || {}).s : null, bytes, held: store.size, queue: queue.length, busy: busy && busy.key, worker: !!worker, battle: cur ? cur.lv.battle : 0, near: cur ? cur.near : 0, started: !!(cur && cur.t0 != null), nodes: cur ? cur.nodes : 0, live: cur ? cur.live.size : 0, space: G && G.rev && G.rev.name, amb: amb && !amb.off ? amb.id : null, theme, roomBoss }; },
     get current() { return cur ? cur.id : AC ? null : wanted; },
     get ready() { return !!AC; },
     SFX_NAMES: Object.keys(INFO.fx).filter(n => n[1] !== '.'), AMB_KEYS: Object.keys(AMB), LV: { TRACK_LV, SFX_LV, AMB_LV },

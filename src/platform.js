@@ -290,7 +290,7 @@
     c.save(); c.translate(x, y); c.scale(r / 17, r / 17); c.strokeStyle = on ? '#ffe6a6' : 'rgba(236,228,204,0.4)'; c.lineWidth = 1.5; c.lineCap = c.lineJoin = 'round'; c.beginPath(); (ICON[icon] || ICON.star)(c); c.stroke(); c.restore();
   }
   function drawNews(dt) {
-    if (!news.length || screen || !['play', 'pause', 'ending'].includes(G.mode)) return; const n = news[0], c = G.ctx, D = 4.2; if (!newsT) G.snd('star');
+    if (!news.length || screen || !['play', 'pause', 'ending'].includes(G.mode)) return; const n = news[0], c = G.ctx, D = 4.2; if (!newsT) G.snd('achieve');
     newsT += dt; const k = Math.min(1, newsT / 0.35, (D - newsT) / 0.35); if (newsT >= D) { news.shift(); newsT = 0; return; }
     const e = 1 - (1 - Math.max(0, k)) ** 3; c.save(); c.globalAlpha = e;
     c.font = `20px ${G.DISPLAY}`; const nw = c.measureText(n.name).width; c.font = `13px ${G.FONT}`; const w = Math.min(420, Math.max(240, nw + 92, c.measureText(n.desc).width + 92)), x = G.VW - w - 16 + (1 - e) * 40, y = COARSE ? 74 : 16;

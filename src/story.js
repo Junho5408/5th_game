@@ -128,7 +128,7 @@
       idle: { 1: [['땅속에서는 눈을 감는 쪽이 더 잘 보여.'], ['나는 밤에 일하고 낮에 자는데, 계속 밤이니 쉬는 날이 없어.'], ['위로 가려면 내려가고, 가까이 가려면 멀리 돌게. 여태 틀린 적이 없어.']], 2: [['그림자가 춤을 추니 어지럽군. 눈은 원래 안 보이지만.']], 3: [['별은 밤에 난 구멍이야. 반대편은 아주 환할걸.'], ['추운 데서는 뒤로 걷게. 발자국이 먼저 도착하니 덜 심심해.']], 4: [['저녁 먹고 잤더니 또 아침이라니. 하루가 이렇게 바쁜 것이었나.']] },
     },
     glove: {
-      name: '왼짝', kind: '걸어 다니는 왼손 장갑', voice: 'talk3', hi: '뭐.', hit: '…때렸냐?', want: '함께 있던 오른짝을 찾는다. 걱정하는 티는 내지 않는다.',
+      name: '왼짝', kind: '걸어 다니는 왼손 장갑', voice: 'talk7', hi: '뭐.', hit: '…때렸냐?', want: '함께 있던 오른짝을 찾는다. 걱정하는 티는 내지 않는다.',
       after: '오른짝은 광부가 끼고 갔다. 한 손은 시릴 테니, 마중을 가기로 했다.',
       talk: [
         { id: 'meet', say: ['뭐.', '장갑 처음 봐? 왼손이야. 왼짝이라고 불러.', '광부 손에 끼워져 있었어. 떠나던 날 아침에 한 짝만 찾더라. 나는 침대 밑에 있었고.'] },
@@ -313,7 +313,7 @@
       if (D.end) D.end();
     }
     function accept(id) { st().q[id] = 1; G.snd('item'); G.popup(tr(QUESTS[id].name), tr(UI.took)); }
-    function finish(id) { const s = st(); if (s.q[id] === 2) return; s.q[id] = 2; G.S.shards += QUESTS[id].gem; G.snd('ability'); G.popup(tr(QUESTS[id].name), `${tr(UI.done)}  ·  ${tr(UI.gem)} +${QUESTS[id].gem}`); G.save(); }
+    function finish(id) { const s = st(); if (s.q[id] === 2) return; s.q[id] = 2; G.S.shards += QUESTS[id].gem; G.snd('quest'); G.popup(tr(QUESTS[id].name), `${tr(UI.done)}  ·  ${tr(UI.gem)} +${QUESTS[id].gem}`); G.save(); }
     // 창을 닫을 때: 넘기느라 누르고 있던 공격·점프가 그대로 이어지지 않게
     function cut() { for (const a of ['attack', 'jump', 'dash', 'up', 'heal', 'skill', 'shade']) { G.held[a] = false; G.pressed[a] = false; } Object.assign(P, { atkBuf: 0, jumpBuf: 0, dashBuf: 0, skillBuf: 0, shadeBuf: 0 }); }
     function back() { cut(); G.mode = 'play'; hush = 0.25; }
@@ -323,7 +323,7 @@
     function openScene(o) { scene = Object.assign({ t: 0, i: 0, side: 0, flipT: 9, ret: 'play' }, o); G.mode = 'scene'; P.vx = 0; cut(); }
     function openMem(m, ret = 'play') {
       const s = st(), first = !s.mem[m.id]; if (ret === 'play') { s.mem[m.id] ||= 1; G.save(); }
-      G.snd('toll', 0, 0.4); G.snd('gather'); openScene({ kind: 'mem', m, first, ret });
+      G.snd('memory'); openScene({ kind: 'mem', m, first, ret });
     }
     function flipMem() {
       if (!G.S.shade) { G.snd('deny'); return; }

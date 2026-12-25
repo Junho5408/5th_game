@@ -41,7 +41,7 @@
   // ───────────── 2스테이지: 옹기골 ─────────────
   // 어귀: 마을 담을 풀무 바람으로 넘음. 왼쪽은 항아리 곳간, 오른쪽은 골목
   {
-    const r = room('kiln1', '옹기골 어귀', 56, 22, 'kiln', 2, 'ember');
+    const r = room('kiln1', '옹기골 어귀', 56, 22, 'kiln', 2, 'kiln');
     r.fill(0, 17, 0, 19, '.').fill(55, 17, 55, 19, '.').mark('a', 2, 19).mark('b', 53, 19); roof(r, 8, 11, 'u');
     r.fill(3, 9, 6, 9, '=').fill(8, 13, 11, 13, '=').fill(3, 16, 5, 16, '=');
     r.fill(31, 9, 33, 19, '#').fill(34, 9, 37, 10, '#').fill(38, 16, 41, 16, '=').fill(41, 12, 44, 12, '=').fill(46, 9, 50, 9, '=');
@@ -53,7 +53,7 @@
   }
   // 풀무 골목: 옆바람을 등지고 용암을 건너고, 솟는 바람에 불씨를 실어 높은 화로를 켬
   {
-    const r = room('kiln2', '풀무 골목', 72, 22, 'kiln', 2, 'ember');
+    const r = room('kiln2', '풀무 골목', 72, 22, 'kiln', 2, 'kiln');
     r.fill(0, 17, 0, 19, '.').fill(71, 17, 71, 19, '.').mark('a', 2, 19).mark('b', 69, 19); roof(r, 36, 39, 'u');
     r.fill(14, 20, 29, 20, 'v').fill(21, 17, 23, 17, '~').fill(40, 16, 43, 16, '=').fill(35, 12, 38, 12, '=').fill(40, 8, 43, 8, '=');
     r.fill(54, 2, 55, 19, 'q').gates.push({ x0: 54, y0: 2, x1: 55, y1: 19, g: 1 });
@@ -68,7 +68,7 @@
   }
   // 두레박 우물: 오르내리는 두레박을 갈아타며 굴뚝 심장까지
   {
-    const r = room('kiln3', '두레박 우물', 32, 44, 'kiln', 2, 'ember');
+    const r = room('kiln3', '두레박 우물', 32, 44, 'kiln', 2, 'kiln');
     r.fill(0, 40, 8, 43, '#').fill(0, 37, 0, 39, '.').mark('a', 2, 39); r.fill(9, 41, 10, 42, '#').fill(11, 41, 30, 42, 'w'); roof(r, 4, 6, 'u');   // 9~10칸은 물에서 올라오는 디딤돌
     r.fill(25, 22, 31, 23, '#').fill(31, 19, 31, 21, '.').mark('b', 29, 21); r.fill(1, 14, 4, 15, '#').fill(1, 26, 3, 26, '=').fill(26, 33, 30, 33, '=');
     r.lifts.push({ x: 10, y: 39, w: 4, to: [10, 26], v: 88, ph: 0 }, { x: 15, y: 24, w: 4, to: [20, 24], v: 70, ph: 0.4 }, { x: 20, y: 20, w: 4, to: [20, 11], v: 80, ph: 0 }, { x: 15, y: 9, w: 4, to: [8, 9], v: 62, ph: 0.5 });
@@ -79,7 +79,7 @@
   }
   // 천 개의 항아리: 시렁마다 항아리. 그 가운데 몇은 항아리가 아님
   {
-    const r = room('kiln4', '천 개의 항아리', 56, 22, 'kiln', 2, 'ember');
+    const r = room('kiln4', '천 개의 항아리', 56, 22, 'kiln', 2, 'kiln');
     r.fill(55, 17, 55, 19, '.').mark('b', 53, 19).fill(9, 0, 11, 1, 'q').fill(7, 5, 13, 5, '=').mark('u', 10, 4);
     r.gates.push({ x0: 9, y0: 0, x1: 11, y1: 1, g: 'lid' }); r.levers.push({ x: 13, y: 4, g: 'lid', also: 'ember2:gate:lid' });
     r.fill(1, 14, 7, 16, '#').fill(7, 17, 7, 19, 'X');
@@ -91,7 +91,7 @@
   }
   // 가마굴: 비탈을 따라 이어진 가마. 불길이 아래 칸부터 차례로 치솟음. 들머리의 용암은 갓을 펴야 건넘
   {
-    const r = room('kiln5', '비탈 가마', 72, 40, 'kilnIn', 2, 'ember');
+    const r = room('kiln5', '비탈 가마', 72, 40, 'kilnIn', 2, 'kiln');
     r.fill(0, 35, 0, 37, '.').mark('a', 2, 37); roof(r, 64, 66, 'u');
     r.fill(14, 38, 33, 38, 'v').fill(14, 24, 33, 25, '#').fill(34, 34, 44, 37, '#').fill(45, 30, 55, 37, '#').fill(56, 26, 70, 37, '#');
     r.wind.push({ x0: 18, x1: 20, y0: 27, y1: 37, fy: -280, glide: true }, { x0: 27, x1: 29, y0: 27, y1: 37, fy: -280, glide: true }, { x0: 66, x1: 69, y0: 5, y1: 25, fy: -420, bel: 1 }, { x0: 36, x1: 39, y0: 4, y1: 21, fy: -280, glide: true });
@@ -105,7 +105,7 @@
   }
   // 굴뚝 꼭대기: 열기를 타고 끊긴 굴뚝을 올라 하늘을 봄
   {
-    const r = room('kiln6', '굴뚝 꼭대기', 32, 44, 'kiln', 2, 'dusk');
+    const r = room('kiln6', '굴뚝 꼭대기', 32, 44, 'kiln', 2, 'kiln');
     r.fill(1, 0, 30, 1, '.').fill(14, 42, 17, 42, '=').fill(14, 43, 17, 43, '.').mark('a', 12, 41);
     r.fill(7, 25, 14, 26, '#').fill(1, 32, 2, 32, '=').fill(17, 22, 23, 22, '~').fill(14, 10, 22, 11, '#').fill(6, 14, 10, 14, '=').fill(26, 33, 30, 34, '#').fill(1, 8, 6, 9, '#');
     r.wind.push({ x0: 3, x1: 5, y0: 20, y1: 41, fy: -280, glide: true, on: 3, off: 1.4 }, { x0: 25, x1: 28, y0: 5, y1: 30, fy: -280, glide: true, on: 2.8, off: 1.6 });
@@ -142,7 +142,7 @@
   // ───────────── 3스테이지: 겹달 골짜기 ─────────────
   // 어귀: 흐르는 별이 그림자에서는 굳는다는 것을 배움
   {
-    const r = room('moon1', '겹달 골짜기', 60, 22, 'moon', 3, 'crystal');
+    const r = room('moon1', '겹달 골짜기', 60, 22, 'moon', 3, 'moon');
     r.still = true; r.fill(59, 17, 59, 19, '.').mark('b', 57, 19); roof(r, 8, 11, 'u'); r.fill(3, 9, 6, 9, '=').fill(8, 13, 11, 13, '=').fill(3, 16, 5, 16, '=');
     r.fill(23, 20, 37, 20, '.').fill(23, 21, 37, 21, '^');
     r.stars = [{ x: 38, y: 17, vx: -100, vy: 0, every: 1.5, ph: 0, len: 15 }];
@@ -154,7 +154,7 @@
   }
   // 여울: 그림자에서는 물이 얼어 길이 되고, 폭포는 벽이 됨. 빛에서는 물살이 뒤로 밀고, 폭포는 지나갈 수 있음
   {
-    const r = room('moon2', '별이 굳는 여울', 76, 26, 'moon', 3, 'crystal');
+    const r = room('moon2', '별이 굳는 여울', 76, 26, 'moon', 3, 'moon');
     r.still = true; r.fill(0, 17, 0, 19, '.').fill(75, 17, 75, 19, '.').mark('a', 2, 19).mark('b', 73, 19); roof(r, 63, 66, 'u'); r.fill(59, 9, 62, 9, '=').fill(65, 13, 68, 13, '=').fill(60, 16, 63, 16, '=');
     r.fill(1, 20, 74, 23, '#').fill(12, 20, 54, 23, 'w'); r.fill(0, 20, 0, 25, '#').fill(75, 20, 75, 25, '#');
     r.ice = [{ x0: 12, x1: 54, y: 20 }]; r.falls = [{ x0: 24, x1: 25, y0: 2, y1: 19 }, { x0: 40, x1: 41, y0: 2, y1: 19 }];
@@ -166,7 +166,7 @@
   }
   // 두 겹 못: 얼어붙은 폭포를 벽 삼아 오르고, 빛에서만 도는 두레박을 갈아탐
   {
-    const r = room('moon3', '물레 도는 못', 40, 44, 'moon', 3, 'crystal');
+    const r = room('moon3', '물레 도는 못', 40, 44, 'moon', 3, 'moon');
     r.still = true; r.fill(0, 37, 0, 39, '.').mark('a', 2, 39).fill(39, 8, 39, 10, '.').mark('b', 37, 10);
     r.fill(0, 40, 11, 43, '#').fill(12, 41, 12, 42, '#').fill(13, 41, 38, 42, 'w'); r.ice = [{ x0: 13, x1: 38, y: 41 }];
     r.fill(18, 24, 19, 37, '#'); r.falls = [{ x0: 13, x1: 14, y0: 20, y1: 40 }, { x0: 32, x1: 33, y0: 2, y1: 40 }]; r.fill(11, 18, 16, 19, '#');
@@ -178,7 +178,7 @@
   }
   // 빛살 회랑: 살을 에는 빛살이 그림자에서는 다리가 됨
   {
-    const r = room('moon4', '빛살 회랑', 68, 22, 'moon', 3, 'crystal');
+    const r = room('moon4', '빛살 회랑', 68, 22, 'moon', 3, 'moon');
     r.still = true; r.fill(0, 17, 0, 19, '.').mark('a', 2, 19); roof(r, 58, 61, 'u'); r.fill(63, 9, 66, 9, '=').fill(58, 13, 61, 13, '=').fill(63, 16, 66, 16, '=');
     r.fill(37, 20, 50, 20, '.').fill(37, 21, 50, 21, '^').fill(12, 20, 28, 20, '.').fill(12, 21, 28, 21, '^').fill(32, 2, 33, 14, '#');
     r.flips = [{ x0: 37, x1: 50, y0: 20, y1: 20, s: 1, burn: true }, { x0: 25, x1: 28, y0: 18, y1: 18, s: 1, burn: true }, { x0: 19, x1: 22, y0: 17, y1: 17, s: 0 }, { x0: 12, x1: 16, y0: 18, y1: 18, s: 1, burn: true }, { x0: 42, x1: 46, y0: 16, y1: 16, s: 0 }, { x0: 36, x1: 40, y0: 12, y1: 12, s: 1, burn: true }, { x0: 42, x1: 46, y0: 8, y1: 8, s: 0 }, { x0: 24, x1: 30, y0: 8, y1: 8, s: 1, burn: true }];
@@ -188,7 +188,7 @@
   }
   // 샘: 물이 떨어지는 화로는 폭포가 언 동안에만 켜져 있음
   {
-    const r = room('moon5', '별이 잠든 샘', 60, 22, 'moon', 3, 'crystal');
+    const r = room('moon5', '별이 잠든 샘', 60, 22, 'moon', 3, 'moon');
     r.still = true; r.fill(0, 17, 0, 19, '.').fill(59, 17, 59, 19, '.').mark('a', 2, 19).mark('b', 57, 19).mark('c', 46, 19);
     r.falls = [{ x0: 17, x1: 18, y0: 2, y1: 17 }, { x0: 33, x1: 34, y0: 2, y1: 13 }]; r.braz = [{ x: 17, y: 19, g: 1, wet: true, hold: 99 }, { x: 33, y: 15, g: 1, wet: true, hold: 99 }]; r.fill(31, 16, 36, 16, '=');
     r.fill(40, 2, 41, 11, '#').fill(40, 12, 41, 19, 'q').gates.push({ x0: 40, y0: 12, x1: 41, y1: 19, g: 1 }); r.fill(22, 20, 28, 20, '.').fill(22, 21, 28, 21, '^');
@@ -199,7 +199,7 @@
   }
   // 별길 시험: 별 덩굴·활공·달그림자를 쉬지 않고 이어 쓰는 길
   {
-    const r = room('moon6', '별길 시험', 116, 24, 'moon', 3, 'crystal');
+    const r = room('moon6', '별길 시험', 116, 24, 'moon', 3, 'moon');
     r.still = true; r.trial = { from: 8, to: 107 }; r.fill(0, 17, 0, 19, '.').mark('a', 2, 19).fill(115, 17, 115, 19, '.').mark('b', 113, 19);
     r.fill(1, 20, 114, 23, '#').fill(9, 20, 33, 21, '.').fill(9, 22, 33, 22, '^').fill(38, 20, 66, 21, '.').fill(38, 22, 66, 22, '^').fill(71, 20, 103, 21, '.').fill(71, 22, 103, 22, '^');
     r.hooks = [{ x: 15, y: 13 }, { x: 24, y: 11, mv: { dx: 2, dy: 0, per: 3, ph: 0 } }, { x: 78, y: 12 }, { x: 96, y: 11 }];
@@ -212,7 +212,7 @@
   }
   // 기억의 회랑: 이긴 보스의 기억이 매달린 복도
   {
-    const r = room('memory', '기억의 회랑', 52, 22, 'memory', 3, 'crystal');
+    const r = room('memory', '기억의 회랑', 52, 22, 'memory', 3, 'memory');
     r.fill(0, 17, 0, 19, '.').mark('a', 2, 19).fill(24, 19, 32, 19, '#').fill(26, 18, 30, 18, '#');
     r.fill(6, 13, 9, 13, '=').fill(46, 13, 49, 13, '='); r.hall = { x: 28, y: 17, peg: 40 };
     r.ent('R', 9, 19); r.links = { left: { to: 'frost4', at: 'r' } };
@@ -319,7 +319,7 @@
         if (on && overlap(P, { x: f.x0 * T, y: f.y0 * T, w: (f.x1 - f.x0 + 1) * T, h: (f.y1 - f.y0 + 1) * T })) { const L = f.x0 * T - P.w, Q = (f.x1 + 1) * T, near = cx(P) < (L + P.w + Q) / 2 ? [L, Q] : [Q, L]; for (const x of near) if (E.boxFree(x, P.y, P.w, P.h)) { P.x = x; break; } }
       }
       if (B.room !== R || !R.still) return;
-      if (on) { snd('ice', cx(P)); B.graze = null; } else B.graze = B.ride && B.ride.star != null ? { id: B.ride.star, t: 0.9 } : null;   // 딛고 있던 별이 다시 흘러도 바로 다치지 않게
+      if (on) { B.graze = null; } else B.graze = B.ride && B.ride.star != null ? { id: B.ride.star, t: 0.9 } : null;   // 딛고 있던 별이 다시 흘러도 바로 다치지 않게
     }
     const slickAt = p => { if (!p.onGround) return false; const x = Math.floor(cx(p) / T), y = Math.floor((p.y + p.h + 1) / T); return E.tileAt(x, y) === 'I' || (E.room.slick || []).some(([a, b]) => x >= a && x <= b && E.tileAt(x, y) === '#'); };
     const grip = (p, dir) => slickAt(p) ? (dir ? 0.11 : 0.05) : 1;
@@ -340,7 +340,7 @@
           if (best.dx) E.moveX(P, best.dx);
           const y = best.y - P.h;
           if (E.boxFree(P.x, y, P.w, P.h)) {
-            const same = was && was.key === best.key; P.y = y; if (!same) { snd('land', cx(P), Math.min(1, P.vy / 700)); if (P.vy > 200) { P.sx = 1.2; P.sy = 0.84; } burst(cx(P), foot, 5, '#cbb', 70, 0.3, 2, 0); }
+            const same = was && was.key === best.key; P.y = y; if (!same) { snd('land', cx(P), Math.min(1, P.vy / 700)); if (best.key.to) snd('bucket', cx(P), 0.4 + Math.min(0.6, P.vy / 700)); if (P.vy > 200) { P.sx = 1.2; P.sy = 0.84; } burst(cx(P), foot, 5, '#cbb', 70, 0.3, 2, 0); }
             P.vy = 0; P.onGround = true; P.wall = 0; P.gliding = false; P.glideArm = false; P.coyote = E.TUNE.coyote; P.airDash = true; P.airJumps = 1; P.hovers = 2; P.lastRing = null; B.ride = best;
           }
         }
@@ -370,13 +370,13 @@
       if (!ice) for (const b of E.braz) if (b.wet && b.lit > 0 && b.lit !== Infinity) { b.lit = 0; snd('splash', b.x * T, 0.6); burst(b.x * T + 12, b.y * T, 14, '#dfeaf4', 90, 0.8, 3, -60); }
       if (trial) runTrial(dt); if (rush) runRush(dt);
     }
-    function pump(b) { B.bel[b.g] = b.dur; B.belPop[b.g] = 1; snd('gust', b.x * T); snd('pop', b.x * T, 0.6); E.shake(2); for (let i = 0; i < 10; i++) E.parts.push({ x: b.x * T + 12 + (b.dir || 1) * 14, y: b.y * T + 8 + Math.random() * 12, vx: (b.dir || 1) * (120 + Math.random() * 160), vy: (Math.random() - 0.5) * 60, life: 0.4, max: 0.4, color: '#f4e6cc', size: 3, g: 0 }); }
+    function pump(b) { B.bel[b.g] = b.dur; B.belPop[b.g] = 1; snd('bellows', b.x * T); E.shake(2); for (let i = 0; i < 10; i++) E.parts.push({ x: b.x * T + 12 + (b.dir || 1) * 14, y: b.y * T + 8 + Math.random() * 12, vx: (b.dir || 1) * (120 + Math.random() * 160), vy: (Math.random() - 0.5) * 60, life: 0.4, max: 0.4, color: '#f4e6cc', size: 3, g: 0 }); }
     function pull(l) {
-      if (l.on) return; const R = E.room, S = E.S; l.on = true; l.pop = 1; S.got[`${R.id}:gate:${l.g}`] = true; if (l.also) S.got[l.also] = true; snd('gate', l.x * T); snd('clink'); E.shake(6);
+      if (l.on) return; const R = E.room, S = E.S; l.on = true; l.pop = 1; S.got[`${R.id}:gate:${l.g}`] = true; if (l.also) S.got[l.also] = true; snd('gate', l.x * T, 0.7); snd('latch', l.x * T); E.shake(6);
       for (const g of R.gates.filter(o => o.g === l.g)) for (let y = g.y0; y <= g.y1; y++) for (let x = g.x0; x <= g.x1; x++) { E.grid[y][x] = '.'; burst(x * T + 12, y * T + 12, 6, '#d9b89a', 170, 0.7, 3); } E.saveGame();
     }
     function smash(p, dir) {
-      if (p.gone) return; p.gone = true; snd('breakwall', p.x, 0.5); snd('crunch', p.x, 0.5); const c = POT[p.k % 4]; for (let i = 0; i < 12; i++) E.parts.push({ x: cx(p), y: cy(p), vx: (dir || 0) * 120 + (Math.random() - 0.5) * 260, vy: -80 - Math.random() * 240, life: 0.7, max: 0.7, color: i % 3 ? c[0] : c[1], size: 3 + Math.random() * 3, g: 900 });
+      if (p.gone) return; p.gone = true; snd('potbreak', p.x); const c = POT[p.k % 4]; for (let i = 0; i < 12; i++) E.parts.push({ x: cx(p), y: cy(p), vx: (dir || 0) * 120 + (Math.random() - 0.5) * 260, vy: -80 - Math.random() * 240, life: 0.7, max: 0.7, color: i % 3 ? c[0] : c[1], size: 3 + Math.random() * 3, g: 900 });
       if (!p.paid) { p.paid = true; const m = E.S.pots ||= {}; m[B.room.id] = (m[B.room.id] || 0) | (1 << p.i); E.dropShards(cx(p), cy(p), 1 + p.k % 3); }
     }
     // 잎칼이 닿은 것. 내려치면 튕겨 오를 수 있는 것이면 true
@@ -397,8 +397,8 @@
         e.vy = Math.min(MAXFALL, e.vy + GRAV * dt); const ground = E.moveY(e, e.vy * dt) === 'down'; if (ground) e.vy = 0;
         if (e.kT > 0 && e.st !== 'roll') E.moveX(e, e.kx * 0.5 * dt);
         const near = Math.abs(dx) < (e.woke ? 260 : 132) && Math.abs(dy) < 64 && !P.dead; e.safe = e.st === 'idle' && !e.woke;
-        if (e.st === 'idle') { if (e.flash > 0 || (near && e.t > (e.woke ? 0.45 : 0.1))) { e.woke = true; e.dir = Math.sign(dx) || 1; go(e, 'tele'); snd('rock', cx(e), 0.7); } }
-        else if (e.st === 'tele') { if (e.t > TL(0.55)) { go(e, 'roll'); e.spin = 0; snd('crumble', cx(e)); } }
+        if (e.st === 'idle') { if (e.flash > 0 || (near && e.t > (e.woke ? 0.45 : 0.1))) { e.woke = true; e.dir = Math.sign(dx) || 1; go(e, 'tele'); snd('jar', cx(e)); } }
+        else if (e.st === 'tele') { if (e.t > TL(0.55)) { go(e, 'roll'); e.spin = 0; snd('jarroll', cx(e)); } }
         else if (e.st === 'roll') {
           const v = Math.min(340, 110 + e.t * 760) * e.dir; e.spin = (e.spin || 0) + v / 13 * dt; const hit = E.moveX(e, v * dt);
           for (const p of B.pots) if (!p.gone && overlap(e, p)) smash(p, e.dir);
@@ -411,11 +411,11 @@
         e.vy = Math.min(MAXFALL, e.vy + GRAV * dt); if (E.moveY(e, e.vy * dt) === 'down') e.vy = 0;
         if (e.kT > 0) E.moveX(e, e.kx * 0.35 * dt);
         const mouth = () => ({ x: e.dir > 0 ? e.x + e.w - 8 : e.x - 40, y: e.y - 12, w: 48, h: e.h + 12 });
-        if (e.st === 'idle') { e.dir = Math.sign(dx) || 1; if (e.t > 0.7 && Math.abs(dx) < 214 && dy > -70 && dy < 40 && !P.dead) { go(e, 'inhale'); snd('gust', cx(e), 0.7); } }
+        if (e.st === 'idle') { e.dir = Math.sign(dx) || 1; if (e.t > 0.7 && Math.abs(dx) < 214 && dy > -70 && dy < 40 && !P.dead) { go(e, 'inhale'); snd('inhale', cx(e)); } }
         else if (e.st === 'inhale') {
           if (Math.random() < 0.7) { const x = cx(e) + e.dir * (50 + Math.random() * 80); E.parts.push({ x, y: cy(e) + (Math.random() - 0.5) * 60, vx: -e.dir * 190, vy: (Math.random() - 0.5) * 20, life: 0.4, max: 0.4, color: '#ffe0b0', size: 2.4, g: 0 }); }
           for (const q of E.embers) if (q.life > 0 && overlap(q, mouth())) { q.life = 0; e.hp -= 5; e.flash = 0.2; snd('boom', cx(e), 0.7); burst(cx(e), cy(e), 26, '#ffb04a', 320, 0.6, 4); E.shake(5); go(e, 'cough'); if (e.hp <= 0) { E.killEnemy(e); return; } }
-          if (e.st === 'inhale' && e.t > TL(0.8)) { go(e, 'blow'); snd('flame', cx(e)); snd('gust', cx(e)); E.shake(3); }
+          if (e.st === 'inhale' && e.t > TL(0.8)) { go(e, 'blow'); snd('fireblow', cx(e)); E.shake(3); }
         } else if (e.st === 'blow') {
           const L = BREATH * Math.min(1, e.t / 0.16), box = { x: e.dir > 0 ? e.x + e.w : e.x - L, y: e.y - 4, w: L, h: 28 };
           if (e.t < 0.95 && !P.dead && P.hazardT <= 0 && overlap(P, box)) E.hurt(1, cx(e));
@@ -427,7 +427,7 @@
         const still = !!E.room.still || !!(E.room.flips && E.room.flips.length); if (!still && P.shadeT > 0 && dist < 230) e.hold = 1.5; e.hold = Math.max(0, (e.hold || 0) - dt);
         const stone = still ? E.phase === 1 : e.hold > 0; e.py = e.y; e.safe = stone;
         if (stone) {
-          if (e.st !== 'stone') { go(e, 'stone'); e.vy = 0; e.from = e.y; e.vx = 0; snd('rock', cx(e), 0.6); burst(cx(e), cy(e), 10, '#cfc4e6', 120, 0.4, 2); }
+          if (e.st !== 'stone') { go(e, 'stone'); e.vy = 0; e.from = e.y; e.vx = 0; snd('petrify', cx(e)); burst(cx(e), cy(e), 10, '#cfc4e6', 120, 0.4, 2); }
           e.vy = Math.min(700, e.vy + 1500 * dt); const v = e.vy, land = E.moveY(e, e.vy * dt) === 'down';
           if (land) { e.vy = 0; if (v > 60) { snd('rock', cx(e)); burst(cx(e), e.y + e.h, 8, '#cfc4e6', 130, 0.4, 3); } if (e.y - e.from > 5 * T) { e.hp -= 2; e.flash = 0.12; e.from = e.y; if (e.hp <= 0) { E.killEnemy(e); return; } } e.from = e.y; }
           const tx = Math.floor(cx(e) / T), ty = Math.floor((e.y + e.h - 2) / T); if ('^v'.includes(E.tileAt(tx, ty)) || e.y > E.room.h * T) E.killEnemy(e);
@@ -437,7 +437,7 @@
         if (e.kT > 0) { E.moveX(e, e.kx * dt); return; }
         if (e.st === 'idle') {
           e.x += (e.hx + Math.sin(e.t * 1.1 + e.hx) * 46 - e.x) * Math.min(1, dt * 1.8); e.y += (e.hy + Math.sin(e.t * 2.3 + e.hx) * 12 - e.y) * Math.min(1, dt * 2); e.dir = Math.sign(dx) || 1;
-          if (dist < 250 && e.t > 1.5 && !P.dead) { go(e, 'tele'); snd('chirp', cx(e), 0.7); }
+          if (dist < 250 && e.t > 1.5 && !P.dead) { go(e, 'tele'); snd('mothcall', cx(e)); }
         } else if (e.st === 'tele') { e.y -= 26 * dt; e.dir = Math.sign(dx) || 1; if (e.t > TL(0.55)) { const d = Math.max(1, dist); e.vx = dx / d * 330; e.vy = dy / d * 330 + 60; go(e, 'dive'); snd('swoop', cx(e), 0.6); } }
         else if (e.st === 'dive') { e.vy -= 420 * dt; const a = E.moveX(e, e.vx * dt), b = E.moveY(e, e.vy * dt, false); if (a || b || e.t > 1.05) go(e, 'back'); }   // 내려왔다가 완만하게 떠오르는 활 모양
         else { const hx = e.hx - e.x, hy = e.hy - e.y, d = Math.hypot(hx, hy); if (d < 8 || e.t > 4) go(e, 'idle'); else { const q = Math.min(d, 150 * dt); e.x += hx / d * q; e.y += hy / d * q; } }
@@ -460,7 +460,7 @@
       const id = RUSH[i], [kind, x, y] = ECHO[id], hp = i ? Math.min(E.S.maxHp, P.hp + 2) : E.S.maxHp, g = i ? P.gauge : 0;
       Object.assign(rush, { i, room: id, kind, end: 0 }); E.echoNext = kind; E.resetPlayer(); E.loadRoom(id, { x, y }); P.hp = rush.hp = hp; P.gauge = g; P.inv = 1; E.showBanner(`${RAGE[kind].name}의 기억`, i ? TXT.rushNext : TXT.rushFirst, 2.4);
     }
-    function startRush() { snd('toll', cx(P)); snd('gather', cx(P)); const g0 = P.gauge; E.startTransition(() => { rush = { t: 0, hits: 0, g0 }; enter(0); }); }
+    function startRush() { snd('toll', cx(P)); snd('gather', cx(P)); const g0 = P.gauge; E.startTransition(() => { rush = { t: 0, hits: 0, g0 }; E.AU.rush(true); enter(0); }); }
     const gradeOf = r => r.t <= 330 && r.hits <= 6 ? 0 : r.t <= 540 && r.hits <= 18 ? 1 : 2;
     function runRush(dt) {
       const r = rush; if (E.transition || P.dead) return;
@@ -476,7 +476,7 @@
       home(); S.shards += first ? 120 : 40; snd('ability'); burst(cx(P), P.y, 50, SCARF[g], 320, 1.3, 4, -20); E.showBanner(TXT.doneT(TXT.grade[g]), `${clock(r.t)} · ${TXT.hits(r.hits)}${first ? ' · 기억 목도리를 얻었다' : ''}`, 5); E.saveGame();
     }
     function home() { AUoff(); E.resetPlayer(); E.loadRoom('memory', { x: 22, y: 19 }); }
-    const AUoff = () => E.AU.duck(false);
+    const AUoff = () => { E.AU.duck(false); E.AU.rush(false); };
     function wake() { if (!rush) return false; const n = rush.i, g = rush.g0; rush = null; home(); P.gauge = g; E.showBanner(TXT.wakeT, TXT.wakeS(n), 3); return true; }
     // 위 키로 쓰는 것
     const spotNow = () => { const H = E.room && E.room.hall; if (!H || P.dead || !P.onGround) return null; return Math.abs(cx(P) - (H.x * T + 12)) < 60 ? 'cap' : Math.abs(cx(P) - (H.peg * T + 12)) < 34 && E.S.rush ? 'peg' : null; };

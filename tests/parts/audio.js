@@ -42,11 +42,11 @@
       const a = L.fx(f, 0).ch[0]; let pk = 0; for (const v of a) { if (v !== v) pk = NaN; pk = Math.max(pk, Math.abs(v)); } if (!(pk > 0.05 && pk < 2.5) || Math.abs(a[0]) > 0.02 || Math.abs(a[a.length - 1]) > 0.02) bad.push(f + ' ' + pk.toFixed(2));
       if (L.info.fx[n][0] > 1) { const b = L.fx(f, 1).ch[0]; let ab = 0, aa = 0, bb = 0; for (let i = 0; i < a.length; i++) { ab += a[i] * b[i]; aa += a[i] ** 2; bb += b[i] ** 2; } if (Math.abs(ab) / Math.sqrt(aa * bb) > 0.995) same.push(f); }
     }
-    const talk = [1, 2, 3, 4, 5, 6].map(k => +[0, 1, 2].map(v => cen(L.fx('talk' + k, v).ch[0])).reduce((a, b) => a + b, 0).toFixed(3));
-    return { bad, same, talk, has: ['talk1', 'talk6', 'quest', 'memory', 'travel', 'achieve', 'secret'].every(n => names.includes(n)) };
+    const talk = [1, 2, 3, 4, 5, 6, 7].map(k => +[0, 1, 2].map(v => cen(L.fx('talk' + k, v).ch[0])).reduce((a, b) => a + b, 0).toFixed(3));
+    return { bad, same, talk, has: ['talk1', 'talk7', 'quest', 'memory', 'travel', 'achieve', 'secret'].every(n => names.includes(n)) };
   });
   check('효과음: 모두 소리가 나고 앞뒤가 잘리지 않음, 되풀이마다 다름', !auFx.bad.length && !auFx.same.length && auFx.has, JSON.stringify(auFx));
-  check('인물 말소리 여섯은 음색이 다름', auFx.talk.slice().sort((a, b) => a - b).every((v, i, a) => !i || v / a[i - 1] > 1.03), JSON.stringify(auFx.talk));
+  check('인물 말소리 일곱은 음색이 다름', auFx.talk.slice().sort((a, b) => a - b).every((v, i, a) => !i || v / a[i - 1] > 1.03), JSON.stringify(auFx.talk));
 
   // 184. 악기의 음정: 기본 주파수가 8센트 안
   const auPitch = await page.evaluate(() => {
@@ -85,3 +85,34 @@
     return out;
   });
   check('렌더: 최대치 -1dBFS 이하, 0.3초 넘는 빈틈·튀는 소리 없음, 부담 적음', Object.values(auWave).every(w => w.peak < -1 && w.gap < 0.3 && w.jump < 0.25 && w.perSec < 60 && w.lines <= 12), JSON.stringify(auWave));
+
+  // 187. 새 지역: 방마다 알맞은 곡·환경음·바닥이 있고, 게임이 부르는 효과음 이름이 모두 실제로 있음
+  const auNew = await page.evaluate(() => {
+    const A = window.AUDIO, R = window.WORLD.rooms, out = { bad: [], tr: {} }; A.init();
+    for (const id in R) { const th = R[id].theme; A.room(id, 'forest'); if (!A.TRACKS[A.trackOf(id)] || (th && A.stats.theme !== th)) out.bad.push(id); }
+    for (const id of ['echo4', 'kiln2', 'kiln5', 'kiln6', 'rime1', 'moon3', 'memory', 'nook']) out.tr[id] = A.trackOf(id);
+    A.room('start', 'forest'); out.names = A.SFX_NAMES; return out;
+  });
+  check('새 지역의 방마다 제 곡과 제 환경음', !auNew.bad.length && Object.values(auNew.tr).join() === 'echo,kiln,kiln,kiln,frost,moon,memory,crystal', JSON.stringify([auNew.bad, auNew.tr]));
+  { const auSrc = require('fs').readdirSync(__dirname + '/../src').filter(f => f !== 'audio.js').map(f => require('fs').readFileSync(__dirname + '/../src/' + f, 'utf8')).join('\n'), auUsed = new Set([...auSrc.matchAll(/\bsnd\('(\w+)'/g), ...auSrc.matchAll(/voice: '(\w+)'/g)].map(m => m[1])), auMiss = [...auUsed].filter(n => !auNew.names.includes(n)); check('코드가 부르는 효과음 이름이 모두 있음', auUsed.size > 50 && !auMiss.length, auMiss.join(' ')); }
+
+  // 188. 겹달 골짜기: 달그림자로 뒤집으면 가락 층이 꺼지고 유리·숨 층이 켜짐 / 메아리 뿌리굴: 가락이 한 마디 뒤에 되돌아옴
+  const auMoon = await page.evaluate(async () => {
+    const A = window.AUDIO, g = window.__game, s = A.compile('moon'), e = A.compile('echo'), out = {};
+    out.mel = s.strips.filter(z => z.role === 'mel' && !['sun'].includes(z.L)).length; out.shade = [...new Set(s.strips.filter(z => z.L === 'shade').map(z => z.inst))].sort().join();
+    const call = e.notes.filter(n => n.role === 'mel'), back = e.notes.filter(n => n.role === 'harm'); out.echo = back.length > 20 && back.every(b => call.some(c => c.m === b.m && Math.abs(c.u + 8 - b.u) < 1e-6)); out.free = back.every(b => !call.some(c => c.u < b.u + b.d && c.u + c.d > b.u));
+    H.setup('moon1', 8, 19); g.S.shade = true; out.at = A.stats.side; H.tap('shade'); g.frames(3); out.on = [g.phase, A.stats.side]; g.frames(30); H.tap('shade'); g.frames(3); out.off = [g.phase, A.stats.side]; H.setup('start', 6, 19); out.left = A.stats.side; return out;
+  });
+  check('겹달 골짜기 곡은 뒤집기와 함께 편곡이 바뀜', auMoon.mel === 0 && auMoon.shade === 'glass,sigh,tongue' && auMoon.at === 0 && auMoon.on.join() === '1,1' && auMoon.off.join() === '0,0' && auMoon.left === 0, JSON.stringify(auMoon));
+  check('메아리 뿌리굴 곡은 가락이 한 마디 뒤 빈자리로 되돌아옴', auMoon.echo && auMoon.free, JSON.stringify(auMoon));
+
+  // 189. 기억의 회랑: 보스마다 그 보스의 단락부터 이어지고, 여섯 보스의 첫머리가 모두 들어 있음. 끝나면 원래 보스 곡으로
+  const auSame = await page.evaluate(() => {
+    const A = window.AUDIO, first = (id, sec, k) => { const s = A.compile(id), q = s.secs.find(x => x.s === sec); return s.notes.filter(n => n.role === 'mel' && n.u >= q.from * s.U).sort((a, b) => a.u - b.u).slice(0, k).map((n, i, a) => i ? n.m - a[i - 1].m : 0).join(); };
+    return Object.fromEntries([['warden', 'W', 5], ['owl', 'O', 7], ['keeper', 'K', 5], ['boss', 'M', 8], ['crab', 'F', 8], ['hart', 'H', 10]].map(([b, sec, k]) => [b, [first(b, 'A', k), first('rush', sec, k)]]));
+  });
+  const auRush = [];
+  for (const [b, sec] of [['owl', 'O'], ['hart', 'H']]) { await page.evaluate(b => { window.AUDIO.rush(true); window.AUDIO.music(b); }, b); await page.waitForFunction(() => window.AUDIO.stats.started, null, { timeout: 15000 }).catch(() => {}); auRush.push(await page.evaluate(() => [window.AUDIO.current, window.AUDIO.stats.sec].join(':'))); await page.evaluate(() => { window.AUDIO.music(null); }); auRush.push(await page.evaluate(() => window.AUDIO.current)); }
+  auRush.push(await page.evaluate(() => { const A = window.AUDIO; A.room('memory', 'crystal'); const a = [A.current, A.stats.rush]; A.music('boss'); a.push(A.current); A.music(null); return a.join(); }));
+  check('회랑 겨루기: 만난 보스의 단락부터, 싸움 사이에도 이어지고, 끝나면 돌아옴', auRush.join(' ') === 'rush:O rush rush:H rush memory,false,boss', auRush.join(' '));
+  check('회랑 겨루기 곡에 여섯 보스의 첫머리', Object.values(auSame).every(([a, b]) => a === b), JSON.stringify(auSame));
