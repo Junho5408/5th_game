@@ -550,7 +550,7 @@ function check(name, ok, info = '') {
         const allow = (o.phase === 1 ? ['swoop', 'tele_feathers', 'tele_toll'].every(k => seen.has(k)) : seen.has('plunge')) || i > 9000;
         if (allow && Math.abs(dx) < 60 && Math.abs(dy) < 80 && p.atkCd <= 0) { H.hold('up', dy < -25); p.face = Math.sign(dx) || 1; g.press('attack'); }
       } else {
-        H.hold('up', false); H.hold('left', false); H.hold('right', false);   // 문양이 나올 때까지 제자리 (열린 구멍으로 떨어지지 않게)
+        H.hold('up', false);
         const it = g.items.find(x => x.type === '5');
         if (it) { const dx = it.x - g.P.x; H.hold('right', dx > 4); H.hold('left', dx < -4); }
         if (g.S.owned.includes('5')) { got5 = true; break; }
@@ -1320,6 +1320,32 @@ function check(name, ok, info = '') {
   check('기술은 지나가면 반드시 얻고, 없으면 길이 열리지 않음', art67.gate.every(v => v === true) && art67.locked.every(Boolean), JSON.stringify(art67));
   check('불씨는 적과 보스를, 활공은 낙하를, 달그림자는 피격을 바꿈', art67.foe.every(Boolean) && art67.boss === 2 && art67.glide[0] > 300 && art67.glide[1] < 120 && art67.shade[0] === 5 && art67.shade[1] === 4 && art67.inWall, JSON.stringify(art67));
   check('예전 저장: 새 방 뒤까지 갔던 사람은 기술을 받고 이어 감', art67.old.every(Boolean), JSON.stringify(art67.old));
+  // 68. 보스의 큰 기술: 그 스테이지의 기술로 넘기면 안 다치고 보스가 지치고, 가만히 있으면 다침. 기술이 없으면 나오지 않음
+  const big = await page.evaluate(() => {
+    const g = window.__game, P = g.P, out = {};
+    const start = (k, id, ph, skills = true) => {
+      H.setup(k === 'crab' ? 'ember4' : 'frost4', 10, 19, { dash: true, claw: true, maxHp: 99, met: { [k]: true }, bossDead: true, crabDead: k === 'hart', ...(skills ? { ember: true, glide: true, vine: true, shade: true } : {}) }); g.S[k + 'Dead'] = false; g.loadRoom(g.room.id, { x: 10, y: 19 }); g.cancelTransition(); let n = 0;
+      while (['sleep', 'wake'].includes(g[k].state) && n++ < 700) { if (g[k].state === 'sleep') H.hold('right'); else H.reset(); H.run(1); } H.reset();
+      const b = g[k]; b.phase = ph; b.rageKind = k; b.state = 'idle'; b.t = 0; b.seq = []; b.turns = 9; b.bigN = id === 'kiln' || id === 'thorn' ? 1 : 0; P.hp = 99; P.inv = 0; P.x = (id === 'eclipse' ? 6 : 14) * 24; b.x = 29 * 24; H.run(1); P.hp = 99; return b;
+    };
+    const play = (k, id, ph, act) => { const b = start(k, id, ph), seen = new Set([b.state]), hp0 = b.hp; let n = 0, y = 0; while (n++ < 900) { act && act(b, n); if (b.rage > 0) break; H.run(1); seen.add(b.state); if (n % 15 === 0) g.render(n / 60); if (/^(stun|recover)$/.test(b.state)) { y = b.t; break; } } H.reset(); return { ok: [...seen].some(v => v.endsWith(id)), hurt: 99 - P.hp, rest: +y.toFixed(1), end: b.state, lost: hp0 - b.hp }; };
+    const steer = x => { const d = x - (P.x + 8) / 24; g.held.right = d > 0.3; g.held.left = d < -0.3; };
+    const act = {
+      kiln: b => { const d = b.x + 38 - P.x; if (b.state === 'kiln') { steer(b.x / 24 - 6); if (Math.abs(d) < 260 && P.skillCd <= 0 && P.onGround) { H.reset(); P.face = Math.sign(d); g.press('skill'); } else g.release('skill'); } },
+      flood: b => { const c = g.cols.find(c => c.t > 0.3); steer(c ? 18.6 : 15);   // 불기둥이 예고되면 옆으로 비켰다가 돌아옴
+        if (P.onGround && g.tide && g.tide.t > g.tide.warn - 0.7) { g.release('jump'); g.press('jump'); } else if (!P.onGround && !P.glideArm) { g.release('jump'); H.run(1); g.press('jump'); } },
+      thorn: b => { const r = g.ringTarget(); if (g.tide && g.tide.t > g.tide.warn - 0.25 && !P.hook && r && (P.onGround || P.vy > 0)) g.press('skill'); else g.release('skill'); if (!P.hook && P.vy > 0 && !P.onGround) steer(P.x / 24 < 20 ? 20 : 19); },
+      eclipse: b => { if (b.state === 'tele_eclipse' && b.t < 0.2) g.press('shade'); else g.release('shade'); },
+    };
+    for (const [k, id] of [['crab', 'kiln'], ['crab', 'flood'], ['hart', 'thorn'], ['hart', 'eclipse']]) out[id] = [play(k, id, 1, act[id]), play(k, id, 2, act[id]), play(k, id, 1)];
+    // 가마를 닫은 동안 칼은 튕김
+    { const b = start('crab', 'kiln', 1); let n = 0; while (b.state !== 'kiln' && n++ < 200) H.run(1); const h = b.hp; P.inv = 9; P.x = b.x - 34; P.face = 1; g.press('attack'); H.run(4); H.reset(); out.sword = h - b.hp; }
+    // 기술이 없는 저장에서는 나오지 않음
+    { const b = start('crab', 'kiln', 1, false), seen = new Set(); for (let n = 0; n < 1500; n++) { P.inv = 1; H.run(1); seen.add(b.state); } out.none = [...seen].some(v => /kiln|flood/.test(v)); }
+    return out;
+  });
+  check('보스의 큰 기술 넷: 맞는 기술을 쓰면 다치지 않고 보스가 지침', ['kiln', 'flood', 'thorn', 'eclipse'].every(k => big[k].slice(0, 2).every(r => r.ok && r.hurt === 0 && r.rest >= 1.4)), JSON.stringify(big));
+  check('큰 기술을 그냥 맞으면 다치고, 닫힌 가마는 칼을 튕기고, 기술이 없으면 나오지 않음', ['kiln', 'flood', 'thorn', 'eclipse'].every(k => big[k][2].ok && big[k][2].hurt >= 1) && big.sword === 0 && !big.none, JSON.stringify(big));
   check('페이지 오류 없음', errors.length === 0, errors.join(' | '));
   await browser.close();
   console.log(failed ? `\n${failed}개 실패` : '\n모두 통과');

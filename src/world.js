@@ -625,6 +625,7 @@
     const r = makeRoom('ember4', '꺼지지 않는 화로', 40, 22).border();
     r.fill(0, 17, 0, 19, '.').fill(39, 17, 39, 19, '.');
     r.fill(7, 16, 11, 16, '=').fill(28, 16, 32, 16, '=');
+    r.wind = [{ x0: 13, x1: 16, y0: 6, y1: 19, fy: -300, glide: true, tide: true }, { x0: 23, x1: 26, y0: 6, y1: 19, fy: -300, glide: true, tide: true }];   // 용암이 넘칠 때만 솟는 열기
     r.ent('c', 29, 18);
     r.door = { tiles: [[39, 17], [39, 18], [39, 19]], flag: 'crabDead' };
     r.mark('a', 2, 19).mark('b', 37, 19);
@@ -779,6 +780,7 @@
     const r = makeRoom('frost4', '월식의 뜰', 40, 22).border();
     r.fill(0, 17, 0, 19, '.');
     r.fill(6, 16, 10, 16, '=').fill(29, 16, 33, 16, '=');
+    r.hooks = [{ x: 8, y: 11, tide: true }, { x: 15, y: 10, tide: true }, { x: 24, y: 10, tide: true }, { x: 31, y: 11, tide: true }];   // 서리 가시가 돋을 때만 뜨는 별 고리
     r.ent('h', 29, 18);
     r.mark('a', 2, 19);
     r.links.left = { to: 'frost7', at: 'b' };
