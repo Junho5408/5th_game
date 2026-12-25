@@ -1,6 +1,7 @@
 // 화면 검사 도우미 (tests/parts/ui.js가 페이지에 넣어 씀): 마우스 누르기·올리기, 한 프레임에 그린 글의 자리 모으기
 module.exports = () => {
   const g = window.__game, cv = g.canvas, ev = (type, x, y) => { const c = cv.getBoundingClientRect(); cv.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'mouse', clientX: c.left + x / 960 * c.width, clientY: c.top + y / 540 * c.height })); };
+  cv.setPointerCapture = () => {};   // 지어낸 포인터라 붙잡을 수 없음
   const U = window.UT = {
     draw(n = 2) { for (let i = 0; i < n; i++) g.render(U.t += 1 / 30); }, t: 900,
     mid: z => [z.x + z.w / 2, z.y + z.h / 2],

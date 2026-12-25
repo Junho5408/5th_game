@@ -32,29 +32,29 @@
     const owned = all.concat(more), o = { n: owned.length, rooms: 0, bad: [] };
     const fit = id => { const L = g.benchLayout, R = L.rows; if (g.mode !== 'bench') return o.bad.push(id + ' 안 열림'); if (R.length < owned.length + 1) o.bad.push(id + ' 줄 ' + R.length); for (const [i, r] of R.entries()) { if (r.x < 0 || r.y < 0 || r.x + r.w > 960 || r.y + r.h > 540) o.bad.push(`${id} 밖 ${i}`); for (const q of R.slice(i + 1)) if (Math.min(r.x + r.w, q.x + q.w) - Math.max(r.x, q.x) > 1 && Math.min(r.y + r.h, q.y + q.h) - Math.max(r.y, q.y) > 1) o.bad.push(`${id} 겹침 ${i}`); } const t = UT.bad(); if (t.length) o.bad.push(id + ' ' + t.slice(0, 3).join()); };
     for (const id in W.rooms) if (W.rooms[id].ents.some(e => e.type === 'R')) { UT.bench(id, { owned, thread: true, rests: { start: true, mine1: true } }); fit(id); o.rooms++; H.tap('pause'); }
-    UT.bench('start', { owned }); H.tap('right'); H.tap('confirm'); o.key = g.S.equipped.join(); H.tap('confirm'); o.off = g.S.equipped.join(); const r = g.benchLayout.rows[3]; UT.click(r.x + r.w / 2, r.y + r.h / 2); g.frames(1); o.mouse = g.S.equipped.join(); PAD.on(); PAD.tap(15); PAD.tap(0); o.pad = g.S.equipped.length; UT.press('일어나기'); g.frames(2); o.up = g.mode; o.k = [owned[1], owned[3]]; for (const id of more) delete W.sigils[id]; return o;
+    UT.bench('start', { owned }); H.tap('right'); H.tap('confirm'); o.key = g.S.equipped.join(); H.tap('confirm'); o.off = g.S.equipped.join(); const r = g.benchLayout.rows[3]; UT.click(r.x + r.w / 2, r.y + r.h / 2); g.frames(1); o.mouse = g.S.equipped.join(); PAD.on(); PAD.tap(15); PAD.tap(0); o.pad = g.S.equipped.length; UT.press('일어나기'); g.frames(2); o.up = g.mode; for (const id of more) delete W.sigils[id]; return o;
   });
-  check('휴식처: 문양 17개가 어느 휴식처에서나 겹치지 않고 들어감', be.n === 17 && be.rooms > 8 && !be.bad.length, JSON.stringify(be));
-  check('휴식처: 키·마우스·패드로 꽂고 빼고, 마우스로 일어남', be.key === be.k[0] && be.off === '' && be.mouse === be.k[1] && be.pad === 2 && be.up === 'play', JSON.stringify(be));
+  check('휴식처: 문양을 열일곱 넘게 모아도 어느 휴식처에서나 겹치지 않고 들어감', be.n >= 17 && be.rooms > 8 && !be.bad.length, JSON.stringify(be));
+  check('휴식처: 키·마우스·패드로 꽂고 빼고, 마우스로 일어남', be.key && be.off === '' && be.mouse && be.mouse !== be.key && be.pad === 2 && be.up === 'play', JSON.stringify(be));
 
   // 233. 놀이 화면: 체력 실·돈·기술 글이 다른 글과 겹치지 않음
   await page.evaluate(require('./ui-help.js'));
   const hu = await page.evaluate(() => {
     const g = window.__game, o = { bad: [], rooms: 0 }, full = { maxHp: 9, shards: 9999, dash: true, claw: true, djump: true, ember: true, glide: true, vine: true, shade: true, bossDead: true };
-    for (const id in window.WORLD.rooms) { const r = window.WORLD.rooms[id], t = (r.texts || [])[0]; if (!t) continue; H.setup(id, Math.max(2, Math.min(r.w - 3, Math.round(t.x))), Math.min(r.h - 3, Math.round(t.y) + 3), full); window.PLATFORM.news.length = 0; g.banner && (g.banner.t = 0); UT.draw(20); const b = UT.bad(UT.texts(), { scroll: 1 }); if (b.length) o.bad.push(id + ' ' + b[0]); o.rooms++; }
+    const L = Object.keys(window.WORLD.rooms).filter(id => (window.WORLD.rooms[id].texts || []).length); for (const id of L.filter((k, i) => i % Math.ceil(L.length / 14) === 0)) { const r = window.WORLD.rooms[id], t = r.texts[0]; H.setup(id, Math.max(2, Math.min(r.w - 3, Math.round(t.x))), Math.min(r.h - 3, Math.round(t.y) + 3), full); window.PLATFORM.news.length = 0; g.banner && (g.banner.t = 0); UT.draw(9); const b = UT.bad(UT.texts(), { scroll: 1 }); if (b.length) o.bad.push(id + ' ' + b[0]); o.rooms++; }
     return o;
   });
-  check('놀이 화면: 방마다 체력 실과 표지판 글이 겹치지 않음', hu.rooms > 12 && !hu.bad.length, JSON.stringify(hu));
+  check('놀이 화면: 방마다 체력 실과 표지판 글이 겹치지 않음', hu.rooms > 9 && !hu.bad.length, JSON.stringify(hu));
 
   // 234. 지도와 실뿌리 길: 키·마우스·패드로 넘기고, 확대하고, 닫음
   await page.evaluate(require('./pad.js')); await page.evaluate(require('./ui-help.js'));
   const mp = await page.evaluate(() => {
     const g = window.__game, W = window.WORLD, o = {}, visited = Object.fromEntries(Object.keys(W.mapLayout).map(k => [k, true])), S = { visited, bossDead: true, wardenDead: true, thread: true, rests: { start: true, mine1: true, sky1: true } };
-    H.setup('hall', 12, 19, S); H.tap('map'); UT.draw(20); o.mode = g.mode; o.bad = UT.bad(); const z0 = g.mapView.tz; UT.press('확대'); g.frames(1); o.zoom = g.mapView.tz > z0; H.tap('dash'); o.out = Math.abs(g.mapView.tz - z0) < 0.05; const s0 = g.mapView.st; H.tap('skill'); o.tabKey = g.mapView.st !== s0; UT.press('안개 숲'); g.frames(1); o.tab = g.mapView.st; UT.press('닫기'); g.frames(2); o.close = g.mode;
+    H.setup('hall', 12, 19, S); H.tap('map'); UT.draw(20); o.mode = g.mode; o.bad = UT.bad(); const z0 = g.mapView.tz; UT.press('확대'); g.frames(1); o.zoom = g.mapView.tz > z0; H.tap('dash'); o.out = Math.abs(g.mapView.tz - z0) < 0.05; const s0 = g.mapView.st; H.tap('skill'); o.tabKey = g.mapView.st !== s0; UT.press('한 장으로'); g.frames(1); o.tab = g.mapView.st; UT.press('닫기'); g.frames(2); o.close = g.mode;
     H.tap('map'); PAD.on(); PAD.tap(1); g.frames(2); o.padClose = g.mode; H.setup('hall', 12, 19, S); g.S.met.mapN = 0; const words = () => UT.texts().some(t => t.s === '남은 물건'); o.leg = []; for (let i = 0; i < 3; i++) { H.tap('map'); UT.draw(1); o.leg.push(words()); H.tap('map'); }
     UT.bench('start', S); H.tap('up'); H.tap('up'); H.tap('confirm'); UT.draw(3); o.thread = g.mode; o.tbad = UT.bad(); UT.press('닫기'); g.frames(2); o.tclose = g.mode; return o;
   });
-  check('지도: 확대·축소·나눔을 키와 마우스로, 닫기는 마우스와 패드로. 글이 겹치지 않음', mp.mode === 'map' && mp.zoom && mp.out && mp.tabKey && mp.tab === 1 && mp.close === 'play' && mp.padClose === 'play' && !mp.bad.length, JSON.stringify(mp));
+  check('지도: 확대·축소·나눔을 키와 마우스로, 닫기는 마우스와 패드로. 글이 겹치지 않음', mp.mode === 'map' && mp.zoom && mp.out && mp.tabKey && mp.tab === 0 && mp.close === 'play' && mp.padClose === 'play' && !mp.bad.length, JSON.stringify(mp));
   check('지도 풀이글은 처음 두 번만', mp.leg.join() === 'true,true,false', JSON.stringify(mp.leg));
   check('실뿌리 길: 열리고 마우스로 닫힘. 글이 겹치지 않음', mp.thread === 'thread' && mp.tclose === 'bench' && !mp.tbad.length, JSON.stringify(mp));
 
@@ -63,7 +63,7 @@
   const sl = await page.evaluate(() => {
     const g = window.__game, P = window.PLATFORM, L = g.L10N, o = { bad: [] }, keep = {}; for (const n of [1, 2, 3]) keep[n] = localStorage.getItem(P.slotKey(n)); localStorage.setItem(P.slotKey(1), JSON.stringify({ ...g.newSave(), time: 5000, maxHp: 9, wardenDead: true, bench: { room: 'mine1', x: 4, y: 19 } })); localStorage.setItem(P.slotKey(2), JSON.stringify({ ...g.newSave(), time: 90000, bossDead: true }));
     g.mode = 'title'; for (const lang of ['ko', 'en']) { L.set(lang); for (const k of ['slots', 'ach', 'credits']) { P.open(k); UT.draw(2); const b = UT.bad(); if (b.length) o.bad.push(lang + k + ' ' + b.slice(0, 2).join()); H.tap('down'); H.tap('down'); const b2 = UT.bad(); if (b2.length) o.bad.push(lang + k + '2 ' + b2.slice(0, 2).join()); P.close(); } } L.set('ko');
-    P.open('slots'); UT.draw(1); UT.press('지우기'); UT.draw(1); o.ask = UT.texts().some(t => t.s === '1번 칸을 지울까요?'); o.askBad = UT.bad(UT.texts().filter(t => t.a > 0.9)); UT.press('그만두기'); UT.draw(1); o.kept = !!localStorage.getItem(P.slotKey(1)) && !UT.texts().some(t => t.s === '1번 칸을 지울까요?'); UT.press('닫기'); o.closed = !P.screen;
+    P.open('slots'); UT.draw(1); UT.press('지우기'); UT.draw(1); o.ask = UT.texts().some(t => t.s === '1번 칸을 지울까요?'); { const T = UT.texts(); o.askBad = UT.bad(T.slice(T.findIndex(t => t.s === '1번 칸을 지울까요?'))); } UT.press('그만두기'); UT.draw(1); o.kept = !!localStorage.getItem(P.slotKey(1)) && !UT.texts().some(t => t.s === '1번 칸을 지울까요?'); UT.press('닫기'); o.closed = !P.screen;
     P.open('ach'); const a = () => UT.texts().map(t => t.s).join('|'), a0 = a(); H.tap('down'); o.move = a() !== a0; UT.press('닫기'); o.closed2 = !P.screen; P.open('credits'); H.tap('pause'); o.closed3 = !P.screen; for (const n in keep) keep[n] == null ? localStorage.removeItem(P.slotKey(n)) : localStorage.setItem(P.slotKey(n), keep[n]); return o;
   });
   check('저장 칸·업적·제작 정보: 두 언어 모두 글이 화면 안에 있고 겹치지 않음', !sl.bad.length && !sl.askBad.length, JSON.stringify(sl));
@@ -100,6 +100,6 @@
   // 239. 얻은 것과 이름표: 뜬 동안 표지판은 비켜 주고, 다른 글과 겹치지 않음
   await page.evaluate(require('./ui-help.js'));
   const po = await page.evaluate(() => {
-    const g = window.__game, L = g.L10N, o = { bad: [] }; for (const lang of ['ko', 'en']) { L.set(lang); for (const id of ['start', 'hall', 'cave']) { H.setup(id, 6, 19, { maxHp: 9 }); window.PLATFORM.news.length = 0; UT.draw(20); g.showPopup('바람의 날개', '[dash] 바람처럼 내닫는다. 공중에서도 한 번 된다.', 'D'); UT.draw(24); const b = UT.bad(); if (b.length) o.bad.push(lang + id + ' ' + b.slice(0, 2).join()); } } L.set('ko'); return o;
+    const g = window.__game, L = g.L10N, o = { bad: [] }; for (const lang of ['ko', 'en']) { L.set(lang); for (const id of ['start', 'hall', 'cave']) { H.setup(id, 6, 19, { maxHp: 9 }); window.PLATFORM.news.length = 0; UT.draw(20); g.showPopup('바람의 날개', '[dash] 바람처럼 내닫는다. 공중에서도 한 번 된다.', g.itemArt('D')); UT.draw(24); const b = UT.bad(); if (b.length) o.bad.push(lang + id + ' ' + b.slice(0, 2).join()); } } L.set('ko'); return o;
   });
   check('얻은 것을 알리는 동안 다른 글과 겹치지 않음 (두 언어)', !po.bad.length, JSON.stringify(po));

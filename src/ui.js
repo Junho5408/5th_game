@@ -18,7 +18,7 @@
   const BONE = '#ece4cc', MID = 'rgba(236,228,204,0.8)', DIM = 'rgba(236,228,204,0.5)', LIT = '#fff8e2', GOLD = '#f2c35b';
   const cv = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
   const rnd = i => { const v = Math.sin(i * 12.9898 + 4.1) * 43758.5453; return v - Math.floor(v); }, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = v => { v = clamp(v); return v * v * (3 - 2 * v); };
-  const disp = n => `${n}px ${G.DISPLAY}`, body = n => `${n}px ${G.FONT}`, cache = new Map();
+  const disp = n => `${n}px ${G.DISPLAY}`, body = n => `${G.TOUCH ? n + 2 : n}px ${G.FONT}`, cache = new Map();
   const keep = (k, make) => { let v = cache.get(k); if (!v) { if (cache.size > 24) cache.delete(cache.keys().next().value); cache.set(k, v = make()); } return v; };
 
   // ───────────── 재료 ─────────────
@@ -185,7 +185,7 @@
     const c = G.ctx, S = G.S, t = G.t, sig = o.list.filter(i => i.kind === 'sigil'), rest = o.list.filter(i => i.kind !== 'sigil'), nS = sig.length, per = o.per, rows = Math.max(1, Math.ceil(nS / per)), rh = 84;
     const dim = keep('benchdim', () => { const q = cv(256, 256), g = q.getContext('2d'), a = g.createRadialGradient(128, 128, 18, 128, 128, 128); a.addColorStop(0, 'rgba(2,6,8,0)'); a.addColorStop(1, 'rgba(2,6,8,0.7)'); g.fillStyle = a; g.fillRect(0, 0, 256, 256); return q; });
     { const r = 230, x = o.hx, y = o.hy; c.drawImage(dim, x - r, y - r, r * 2, r * 2); c.fillStyle = 'rgba(2,6,8,0.7)'; c.fillRect(0, 0, G.VW, Math.max(0, y - r)); c.fillRect(0, y + r, G.VW, G.VH); c.fillRect(0, y - r, Math.max(0, x - r), r * 2); c.fillRect(x + r, y - r, G.VW, r * 2); }
-    const low = Math.max(116, rest.length * 29 + 16), w = 640, h = rows * rh + 14 + low + 40, y = clamp(o.hy - 40 - h, 6, 90), x = y + h > o.hy - 30 ? (o.hx < G.VW / 2 ? G.VW - w - 16 : 16) : clamp(o.hx - w / 2, 16, G.VW - w - 16), flip = o.hx > x + w / 2;
+    const rs = G.TOUCH ? 38 : 29, low = Math.max(116, rest.length * rs + 16), w = 640, h = rows * rh + 14 + low + 40, y = clamp(o.hy - 40 - h, 6, 90), x = y + h > o.hy - 30 ? (o.hx < G.VW / 2 ? G.VW - w - 16 : 16) : clamp(o.hx - w / 2, 16, G.VW - w - 16), flip = o.hx > x + w / 2;
     Object.assign(o.layout, { x, y, w, h, rows: [] }); plain(x + 24, y + 24, w - 48, h - 48, 0.72, 60);
     const step = (w - 30) / per, X = i => x + 15 + (i % per + 0.5) * step, Q = o.list[o.sel] || {}, used = G.slotsUsed(), cap = G.slotCap(), drop = i => 28 + [0, 9, 3, 12, 6, 1, 10, 4, 8, 2][i % per % 10];
     for (let r = 0; r < rows; r++) { const Y = branch(x - (r ? 0 : 6), x + w - (r % 2 ? 40 : 8), y + 16 + r * rh, r * 1.7);
@@ -208,7 +208,7 @@
       band(1.6); c.fillStyle = '#0d1a1b'; c.fill(); band(0); c.fillStyle = col; c.fill(); c.save(); c.clip(); c.fillStyle = 'rgba(8,50,60,0.3)'; c.fillRect(a0 - 4, sy + 3, L + 12, 14); c.strokeStyle = 'rgba(230,255,244,0.5)'; c.lineWidth = 1; c.setLineDash([4, 4]); for (const d of [-9.5, 9.5]) { c.beginPath(); for (let i = 0; i <= 20; i++) c.lineTo(a0 + L * i / 20, sy + d + wav(i / 20)); c.stroke(); } c.setLineDash([]); c.restore();
       const hole = k => a0 + 38 + k * 34; for (let k = 0; k < cap; k++) { const q = hole(k), yy = sy + wav((q - a0) / L); c.fillStyle = 'rgba(8,34,40,0.72)'; c.beginPath(); c.ellipse(q, yy, 9, 5, 0, 0, 7); c.fill(); }
       let k = 0; for (const id of S.equipped) { const n = G.WD.sigils[id].cost, q = n ? hole(k + (n - 1) / 2) : a0 + 14, yy = sy + wav((q - a0) / L); if (n > 1) { c.strokeStyle = '#f3e6bd'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(hole(k), yy); c.lineTo(hole(k + n - 1), yy); c.stroke(); } if (Q.id === id) G.d.halo2(q, yy, 30, 'rgba(255,226,150,0.6)'); G.amulet(q, yy, 14.5, id, { col: sigilCol(id) }); k += n; } }
-    rest.forEach((it, i) => { const n = nS + i, lab = { nail: '잎칼 벼리기', thread: '실뿌리 길', leave: '일어나기' }[it.kind], off = it.kind === 'nail' && S.shards < G.NAIL_COST, q = word(lab, x + w - 176, y1 + 24 + i * 29, { on: n === o.sel, off, act: () => o.act(n), hover: () => o.hover(n), pad: 1, max: 160 }); o.layout.rows.push({ x: q.x, y: q.y, w: Math.min(q.w, x + w - q.x), h: 27 }); });
+    rest.forEach((it, i) => { const n = nS + i, lab = { nail: '잎칼 벼리기', thread: '실뿌리 길', leave: '일어나기' }[it.kind], off = it.kind === 'nail' && S.shards < G.NAIL_COST, q = word(lab, x + w - 176, y1 + 24 + i * rs, { on: n === o.sel, off, act: () => o.act(n), hover: () => o.hover(n), pad: G.TOUCH ? 6 : 1, max: 160 }); o.layout.rows.push({ x: q.x, y: q.y, w: Math.min(q.w, x + w - q.x), h: rs - 2 }); });
     if (!G.TOUCH) G.hints([[G.PF.sys(nS ? 'move4' : 'move'), '고르기'], [G.PF.device === 'pad' ? G.PF.sys('ok') : G.lab('jump'), Q.kind === 'sigil' ? S.equipped.includes(Q.id) ? '빼기' : '꽂기' : '정하기'], [G.PF.sys('back'), '닫기']], x + w - 190, y + h - 14);
   }
 
@@ -295,7 +295,7 @@
 
   // ───────────── 타이틀 ─────────────
   function title(items, sel, act, hover) {
-    const c = G.ctx, x = 76; c.textAlign = 'left'; c.shadowColor = 'rgba(2,8,10,0.85)'; c.shadowBlur = 14 * G.RS; c.fillStyle = '#f6eed6'; c.font = disp(92); c.fillText('포자의 숲', x - 4, 164); c.font = disp(T.l); c.fillStyle = 'rgba(246,238,214,0.9)'; c.fillText('달이 지지 않는 밤', x + 4, 200); c.shadowBlur = 0;
+    const c = G.ctx, x = 76; c.textAlign = 'left'; c.shadowColor = 'rgba(2,8,10,0.85)'; c.shadowBlur = 14 * G.RS; c.fillStyle = '#f6eed6'; c.font = disp(92); c.fillText('포자의 숲', x - 4, en() ? 150 : 164); c.font = disp(T.l); c.fillStyle = 'rgba(246,238,214,0.9)'; c.fillText('달이 지지 않는 밤', x + 4, 202); c.shadowBlur = 0;
     let y = 274; const step = G.TOUCH ? 48 : 36; items.forEach((o, i) => { const first = !i, n = first ? T.xl : T.l; c.shadowColor = 'rgba(2,8,10,0.9)'; c.shadowBlur = 8 * G.RS; const r = word(o.label, x + 26, y, { size: n, on: i === sel, len: 30, act: () => act(i), hover: () => hover(i), pad: (step - 25) / 2 }); c.shadowBlur = 0;
       if (o.sub) { c.font = body(T.m); c.fillStyle = MID; c.shadowBlur = 8 * G.RS; c.fillText(o.sub, x + 27, y + 24); c.shadowBlur = 0; const w = c.measureText(o.sub).width; if (o.side) for (const d of [-1, 1]) G.zone(d < 0 ? x + 10 : x + 27 + w / 2, y + 7, w / 2 + 17, 24, () => { hover(i); o.side(d); }, () => hover(i)); }
       y += first ? step + (o.sub ? 24 : 8) : step; });
@@ -328,7 +328,7 @@
   '문양 꽂을 자리가 하나 늘었다.': 'You can set one more sigil.', ', 지금 여기': ', you are here', '한 장으로': 'All on one sheet', '방 {}곳 중 {}곳, 숨은 것 {}개 중 {}개': '{1} of {0} rooms, {3} of {2} hidden things', '완벽하게 피한 큰 기술 {} / {}': 'Great attacks dodged perfectly {0} / {1}',
   '이야기와 규칙, 그림, 소리를 모두 이 게임을 위해 새로 만들었습니다': 'Story, rules, art and sound were all made new for this game', '캐릭터, 보스, 화면': 'Characters, bosses, screens', '음악과 효과음': 'Music and sound', '송명, 고운돋움, Noto Sans (SIL 오픈 글꼴 라이선스, assets/fonts)': 'Song Myung, Gowun Dodum, Noto Sans (SIL Open Font License, assets/fonts)',
   '빼면 자리가 빈다': 'Take it out to free the space', '목도리 {}칸': 'Takes {0} on the scarf', '{}칸이 필요하다': 'Needs {0} free', '자리를 차지하지 않는다': 'Takes no space', '결정 {}개를 갈아 날을 세운다. 칼이 한 단계 세진다.': 'Grind {0} crystals into the edge. The blade gets one step stronger.', '쉬어 본 다른 휴식처로 뿌리를 타고 간다.': 'Ride the roots to another haven you have rested at.',
-  '몸이 낫고, 여기까지 저장되었다.': 'You are healed, and your journey is saved up to here.', '몸이 낫고, 여기까지 저장되었다. 문양을 찾으면 이 가지에 걸린다.': 'You are healed, and your journey is saved. Sigils you find will hang on this branch.', '빼기': 'Take out', '꽂기': 'Set', '정하기': 'Choose',
+  '몸이 낫고, 여기까지 저장되었다.': 'You are healed, and your journey is saved up to here.', '몸이 낫고, 여기까지 저장되었다. 문양을 찾으면 이 가지에 걸린다.': 'You are healed, and your journey is saved. Sigils you find will hang on this branch.', '빼기': 'Take out', '꽂기': 'Set', '정하기': 'Confirm',
   '아직 아무도 앉지 않은 의자': 'No one has sat here yet', '{}개 가운데 {}개': '{1} of {0}', '아직 못 가 본 곳에 있다': "Somewhere you haven't been yet", '달이 지지 않는 밤': 'The night the moon would not set', '아직 꺼진 갓이 남아 있다. 숲은 기다릴 것이다.': 'Some caps are still dark. The forest will wait.', '넘기기': 'Turn', '다른 갈래': 'Other pages', '듣기': 'Listen', '원래 곡': 'Original track', '바꾸기 ': 'Change',
   '화로 문에는 밑불이 둘 든다. 재 너머 풀무와 옹기골 아랫가마': 'The hearth door takes two bedfires. One past the ash, one in the lower kiln', '겹달 문에는 반달이 둘 든다. 별자리 사이와 골짜기 바닥': 'The twin-moon door takes two half-moons. One among the stars, one on the valley floor',
   // 숫자를 말로 붙인 문장은 ui.js가 두 언어로 따로 만듦 (아래는 검사용 짝)

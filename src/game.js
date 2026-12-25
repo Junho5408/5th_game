@@ -5145,7 +5145,7 @@
       ctx.shadowBlur = 0;
       ctx.restore();
     }
-    if (banner) {
+    if (banner && !['bench', 'thread', 'journal', 'shop', 'cycle', 'pause'].includes(mode)) {
       const a = Math.max(0, Math.min(1, (banner.max - banner.t) * 2.5, banner.t * 1.5));
       ctx.globalAlpha = a; ctx.textAlign = 'center';
       if (!banner.y) banner.y = P.y - cam.y < 190 ? 330 : 104;   // 위쪽으로 들어오면 주인공을 가리지 않게 아래에
@@ -5224,7 +5224,7 @@
     const L = mapTabs(); if (L.length < 2) return; let x = MAPV.x + 14; const y = MAPV.y + 16;
     if (!TOUCH) { const k = lab('skill'); keycap(x, y - 5, k); x += keyW(k) + 14; }
     const names = L.map(n => n ? STAGES[n].name : '한 장으로'); ctx.font = `17px ${DISPLAY}`; const ws = names.map(n => ctx.measureText(n).width);
-    L.forEach((n, i) => { UIK.pool(x - 14, y - 20, ws[i] + 28, 30, 0.75); UIK.value(names[i], x, y, n === mapView.st, () => mapTab(n), null, TOUCH ? 12 : 8); x += ws[i] + 30; });
+    UIK.pool(x - 20, y - 22, ws.reduce((a, w) => a + w + 30, 10), 34, 0.8); L.forEach((n, i) => { UIK.value(names[i], x, y, n === mapView.st, () => mapTab(n), null, TOUCH ? 12 : 8); x += ws[i] + 30; });
   }
   function mapZoom(k) { mapView.tz = Math.max(0.6, Math.min(4, mapView.tz * k)); if (k < 1 && mapView.tz <= 1.05) { const B = mapBounds(); mapView.tx = (B.minX + B.maxX) / 2; mapView.ty = (B.minY + B.maxY) / 2; } }   // 다 들어오는 크기까지 줄이면 가운데로
   function mapPan(dx, dy) {
@@ -5689,7 +5689,7 @@
     // 조작 키: 바꾸기를 누르면 다음에 누르는 키(또는 마우스 단추)로
     const KEYMSG = '바꾸기를 누른 뒤 원하는 키나 마우스 단추를 누르세요. 이미 쓰던 키를 고르면 서로 바뀌어요.', keyMsg = t => { tuneEl.querySelector('#key-msg').textContent = t || KEYMSG; };
     const showKeys = () => {
-      for (const a in ACTIONS) tuneEl.querySelector('#key-' + a).textContent = [...new Set(binds[a].map(keyName))].join(', ');
+      for (const a in ACTIONS) tuneEl.querySelector('#key-' + a).replaceChildren(...[...new Set(binds[a].map(keyName))].flatMap((k, i) => { const n = document.createElement('span'); n.textContent = k; return i ? [', ', n] : [n]; }));
       tuneEl.querySelectorAll('[data-bind]').forEach(b => { b.textContent = '바꾸기'; b.classList.remove('on'); });
       tuneEl.querySelectorAll('[data-keyset]').forEach(b => b.classList.toggle('on', JSON.stringify(KEYSETS[b.dataset.keyset]) === JSON.stringify(binds)));
     };
@@ -5774,7 +5774,7 @@
   function drawTouchKeys() {
     const was = ctx; for (const b of document.querySelectorAll('#touch canvas')) { const k = b.dataset.g, id = k === 'skill' ? S && S.vine && !S.ember ? 'vine' : 'ember' : k; if (b.dataset.id === id) continue; b.dataset.id = id; ctx = b.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, 96, 96); ctx.translate(48, 48);
       const line = f => { for (const [c, w] of [['rgba(8,16,18,0.9)', 9], ['#ece4cc', 4]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = ctx.lineJoin = 'round'; ctx.beginPath(); f(); ctx.stroke(); } };
-      if (k === 'skill' || k === 'shade') { ctx.scale(2.5, 2.5); skillGlyph(id, 0.4); }
+      if (k === 'skill' || k === 'shade') { ctx.translate(0, -2); ctx.scale(2.3, 2.3); skillGlyph(id, 0.4); }
       else if (k === 'attack') { ctx.rotate(-0.8); mass(blade(62, 22, 0.42), '#a5e06a', -31, -12, 62, 24, { lw: 4, s: 3 }); }
       else if (k === 'jump') line(() => { ctx.moveTo(-20, 8); ctx.quadraticCurveTo(0, -34, 20, 8); ctx.moveTo(-20, 8); ctx.quadraticCurveTo(0, 14, 20, 8); ctx.moveTo(0, 12); ctx.lineTo(0, 28); });
       else if (k === 'dash') line(() => { for (const [y, x] of [[-14, 22], [0, 30], [14, 16]]) { ctx.moveTo(-28, y); ctx.quadraticCurveTo(-6, y - 6, x, y); } });
@@ -5856,7 +5856,7 @@
 
   // ───────────── 성장: 소포 보관소 · 칼 기술 · 모은 것 · 새 여정 (src/growth.js) ─────────────
   const GR = window.GROWTH.create({
-    P, held, pressed, consume, snd, burst, cx, cy, overlap, has, addGauge, GAUGE_HIT, COLLECTIBLES, PAUSE_OPTS, FONT, DISPLAY, panel, hints, zone, roundRect, wrap: wrapText, lab, amulet, stageOf, makeEnemy, newSave, save: saveGame, tile: tileAt, solid: solidAt, bosses: bossList,
+    P, held, pressed, consume, snd, burst, cx, cy, overlap, has, addGauge, GAUGE_HIT, COLLECTIBLES, PAUSE_OPTS, FONT, DISPLAY, panel, hints, zone, roundRect, wrap: wrapText, lab, sys: PF.sys, amulet, stageOf, makeEnemy, newSave, save: saveGame, tile: tileAt, solid: solidAt, bosses: bossList,
     draw: { mass, poly, ell, dots, strokes, halo, limb, hexA, INK },
     get S() { return S; }, get ctx() { return ctx; }, get room() { return room; }, get mode() { return mode; }, set mode(v) { mode = v; }, get projs() { return projs; }, get enemies() { return enemies; }, get items() { return items; }, get TOUCH() { return TOUCH; }, get transition() { return transition; }, get time() { return uiT; }, get easy() { return DIFF.hp < 1; },
     boss: k => ({ boss, warden, owl, keeper, crab, hart })[k], freeze(n) { freeze = Math.max(freeze, n); }, popup(a, b, t) { showPopup(a, b); if (t) popup.t = t; }, go: startTransition, figure: (...a) => ST.figure(...a), knot, intro: c => ST.intro(c),
@@ -5877,7 +5877,7 @@
     newGame, loadRoom, saveGame, loadSave, resetPlayer, drawCrab, drawHart, openDoor,
     clearEnemies() { enemies = []; },
     get plants() { return art.plants; }, benchLayout, pose, enrage, RAGE, defeat, DIE, COME, comeQ, drawShot: { proj: drawProj, wave: drawWave }, drawProp: { item: drawItem, rest: drawRest, bouncer: drawBouncer, amulet }, drawFoe: { boss: drawBoss, warden: drawWardenBody, owl: drawOwlBody, keeper: drawKeeperBody, crab: drawCrabBody, hart: drawHartBody }, get banner() { return banner; }, spitPump, drawEnemy, cam, canvas: cv, get RS() { return RS; }, set rsCap(v) { rsCap = v; },
-    PF, L10N: window.L10N, PAUSE_OPTS, get titleIdx() { return titleIdx; }, get pauseIdx() { return pauseIdx; }, get clickZones() { return clickZones; }, get shake() { return shake; }, set shake(v) { shake = v; },
+    PF, L10N: window.L10N, PAUSE_OPTS, showPopup, itemArt, get titleIdx() { return titleIdx; }, get pauseIdx() { return pauseIdx; }, get clickZones() { return clickZones; }, get shake() { return shake; }, set shake(v) { shake = v; },
     TUNE, TUNE_PRESETS, tuneDefaults, simulateJump, toggleTune, AU, setDifficulty, DIFFS, get difficulty() { return diffName; },
     cancelTransition() { transition = null; freeze = 0; slowT = 0; banner = null; popup = null; },
     frames(n) { for (let i = 0; i < n; i++) { handleMenus(); step(STEP); step(STEP); for (const k in pressed) pressed[k] = false; } },

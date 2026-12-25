@@ -25,7 +25,7 @@ body[data-mode=play] #wrap{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://w
 .acts button,.pad button{transition:opacity .2s}.thru button{opacity:.28}
 .acts button{position:relative;width:54px;height:54px;padding:0}
 .acts [data-a=attack],.acts [data-a=jump]{width:76px;height:76px}
-.acts canvas{position:absolute;left:50%;top:42%;width:52%;height:auto;transform:translate(-50%,-50%);pointer-events:none;background:none}
+.acts canvas{aspect-ratio:1;position:absolute;left:50%;top:41%;width:88%;height:auto;transform:translate(-50%,-50%);pointer-events:none;background:none}
 .acts i{position:absolute;left:0;right:0;bottom:5px;font-style:normal;font-size:11px;font-weight:400;line-height:1.1;pointer-events:none}
 .acts [data-a=attack] i,.acts [data-a=jump] i{bottom:9px;font-size:13px}
 #touch button{border:1.5px solid rgba(236,228,204,.45);background:rgba(9,18,20,.28);text-shadow:0 1px 3px #000;color:#ece4cc;border-radius:50%;font:700 14px "Gowun Dodum","Noto Sans KR",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -83,7 +83,7 @@ body[data-input=pad] .tfoot,body[data-input=touch] .tfoot{display:none}
 .tr input:focus::-webkit-slider-thumb{background:#ffe0a0}.tr input:focus::-moz-range-thumb{background:#ffe0a0}
 #pf-io textarea{height:130px;resize:none;margin-top:4px;padding:10px;border-radius:3px;border:1px solid var(--line);background:#0a1517;color:#ece4cc;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;word-break:break-all;user-select:text}
 #io-msg{min-height:20px;color:#ece4cc}
-@media (pointer:coarse){.tkeys{display:none}#tune button,#pf-io button{min-height:42px}}
+@media (pointer:coarse){.tkeys,kbd,#tune .tfoot{display:none}#tune button,#pf-io button{min-height:42px}}
 @media (max-height:460px){#tune .box{height:calc(100vh - 20px);column-gap:26px}#tune .th{font-size:24px;margin-bottom:6px}#tune .tabs button{font-size:18px}}
 @media (max-width:620px){#tune .box{grid-template:auto auto 1fr auto/1fr}#tune .tabs{flex-direction:row;flex-wrap:wrap;margin-bottom:10px}#tune .tabs button{font-size:17px;padding-left:26px}.tfoot{grid-column:1}.kr{flex-wrap:wrap}.kr>span{flex-basis:100%}.seg{justify-content:flex-start}}
 @media (max-width:480px){.acts{grid-template-columns:repeat(2,60px);grid-template-rows:repeat(3,60px)}.acts button,.acts [data-a=attack],.acts [data-a=jump]{width:60px;height:60px}}
