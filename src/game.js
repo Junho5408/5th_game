@@ -229,6 +229,15 @@
   };
   AU.music('title');
 
+  // 음악 층: 적이 덤비면 타악이 더해지고, 휴식처 가까이에서는 부드러워지고, 앉으면 이 게임의 주제 가락이 흐름
+  let moodT = 0;
+  function moodTick(dt) {
+    if ((moodT -= dt) > 0 || !AU.ready || mode === 'pause' || mode === 'map') return;
+    moodT = 0.2;
+    const on = mode === 'play' && room && !P.dead, near = on ? Math.min(999, ...benches.map(b => Math.hypot(cx(P) - b.x - b.w / 2, cy(P) - b.y))) : 999;
+    AU.mood({ battle: on && enemies.some(e => !e.dead && Math.abs(cx(e) - cx(P)) < 250 && Math.abs(cy(e) - cy(P)) < 110), rest: (330 - near) / 250, sit: mode === 'bench' });
+  }
+
   // ───────────── 저장 ─────────────
   const SAVE_KEY = 'sporewood-save-v1', BEST_KEY = 'sporewood-best-v2';   // v2: 3스테이지까지의 기록
   function newSave() {
@@ -5593,6 +5602,7 @@
     watchSpeed(now - last);
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (!manual) advance(dt);
+    moodTick(dt);
     render(now / 1000);
     requestAnimationFrame(frame);
   }
