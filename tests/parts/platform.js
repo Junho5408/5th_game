@@ -143,7 +143,7 @@
     const s = Object.assign(g.newSave(), { story: { met: { blink: 1 }, q: { glow: 2, gems: 1 }, mem: { promise: 1, spring: 3 } }, rush: { grade: 1, t: 900, hits: 9 }, trials: {} }); o.mid = val(s);
     s.story = { met: all(Object.keys(D.WHO), 1), q: all(Object.keys(D.QUESTS), 2), mem: all(D.MEMS.map(m => m.id), 1) }; s.rush.grade = 0; s.trials.moon6 = 40; s.got['echo7:choir'] = true; for (const r of Object.values(window.WORLD.rooms)) if (r.theme === 'moon') s.visited[r.id] = true; o.full = ids.every(id => { const p = of(id).prog(s); return p[0] === p[1] && p[1] > 0; }); o.vale = of('vale').prog(s)[1]; return o;
   });
-  check('새 업적 여덟: 예전 저장 0, 하는 만큼 오르고, 다 하면 참', ac10.all && new RegExp(`^0/1 0/6 0/9 0/12 0/${ac10.vale} 0/1 0/1 0/1$`).test(ac10.old) && new RegExp(`^0/1 1/6 1/9 2/12 0/${ac10.vale} 0/1 1/1 0/1$`).test(ac10.mid) && ac10.full && ac10.vale > 3, JSON.stringify(ac10));
+  check('새 업적 여덟: 예전 저장 0, 하는 만큼 오르고, 다 하면 참', ac10.all && new RegExp(`^0/1 0/8 0/12 0/12 0/${ac10.vale} 0/1 0/1 0/1$`).test(ac10.old) && new RegExp(`^0/1 1/8 1/12 2/12 0/${ac10.vale} 0/1 1/1 0/1$`).test(ac10.mid) && ac10.full && ac10.vale > 3, JSON.stringify(ac10));
 
   // 111. 영어 글도 자리에 들어감: 대사 세 줄, 기억 한 줄, 자막 두 줄, 기록장 이름 한 줄 (글자를 가장 크게 해도 대화 창을 넘지 않음)
   const en11 = await page.evaluate(() => {

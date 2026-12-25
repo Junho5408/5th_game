@@ -5455,9 +5455,9 @@
   }
   // ───────────── 엔딩: 빛이 번짐 → 에필로그 4줄 → 결과 카드 ─────────────
   const END_BLOOM = 3.0, END_LINE = 3.8, END_EPI = END_BLOOM + END_LINE * 4;
-  let endInfo = null, endIdx = 0;
+  let endInfo = null, endIdx = 0, endWas = 0, endWait = 0, endSkip = 0, endOpen = false;   // endOpen: 이제부터 누름을 셈, endSkip: Shift를 누르고 있은 시간
   function startEnding() {
-    mode = 'ending'; endT = 0; endIdx = 0; S.endPending = false; AU.music('ending');
+    mode = 'ending'; endT = 0; endIdx = 0; endWas = endWait = endSkip = 0; endOpen = held.dash = false; S.endPending = false; AU.music('ending');
     const cs = collectStats(), bossesAll = [['광맥 수호자', S.wardenDead, 'warden'], ['종지기 올빼미', S.owlDead, 'owl'], ['늪의 등롱지기', S.fenDead, 'keeper'], ['균사 군주', S.bossDead, 'boss'], ['화로지기', S.crabDead, 'crab'], ['월식의 흰 사슴', S.hartDead, 'hart']];
     const pct = Math.round((cs.got + bossesAll.filter(b => b[1]).length) / (cs.total + bossesAll.length) * 100);
     let best = null; try { best = JSON.parse(localStorage.getItem(BEST_KEY) || 'null'); } catch (e) { /* 무시 */ }
@@ -5469,7 +5469,7 @@
       lines: [GR.endLine('월식이 걷히고, 흰 사슴은 뿔에 걸어 두었던 달을 하늘에 돌려주었다.'),
         '달빛이 식은 재를 지나 숲까지 내려오자, 잠들어 있던 버섯들이 하나둘 불을 켠다.',
         '작은 나그네는 마지막 휴식처에 앉아 처음으로 아무것도 서두르지 않았다.',
-        full ? '꺼져 있던 모든 빛이 제자리로 돌아왔다. 숲은 오래도록 밝을 것이다.' : '그래도 아직 어딘가, 꺼진 채 기다리는 빛이 남아 있다.'] };
+        full ? '이제 숲에 불 꺼진 갓은 하나도 없다.' : '의자는 아직 따뜻했다. 나그네는 잠깐 졸았다.'] };
     saveGame();
   }
   const END_OPTS = [['explore', '계속 탐험하기'], ['title', '타이틀로'], ['cycle', '새 여정']];
@@ -5481,8 +5481,11 @@
   }
   function updateEnding() {
     const res = endT - END_EPI;
-    if (res < 0) {   // 연출 중: 누르면 결과로 건너뜀
-      if (endT > 1 && (consume('jump') || consume('confirm') || consume('attack'))) endT = END_EPI;
+    if (res < 0) {   // 연출 중: 누르면 다음 문장, Shift를 꾹 누르고 있으면 결과로. 보스를 치던 손이 한 번 쉴 때까지는 누름을 세지 않음
+      const hit = [consume('jump'), consume('confirm'), consume('attack')].some(Boolean), open = endT > 1 && endT >= endWait, dt = Math.max(0, endT - endWas); endWas = endT;
+      if (!endOpen) { if (hit || held.jump || held.attack) endWait = endT + 0.4; else endOpen = open; }
+      endSkip = held.dash ? endSkip + dt : 0; if (endSkip > 0.7) { endSkip = 0; endT = END_EPI; return; }
+      if (hit && endOpen) endT = Math.min(END_EPI, END_BLOOM + END_LINE * (Math.floor(Math.max(-1, (endT - END_BLOOM) / END_LINE)) + 1));
       return;
     }
     if (res < 0.9) { consume('jump'); consume('confirm'); return; }
@@ -5557,11 +5560,9 @@
         ctx.font = `28px ${DISPLAY}`; ctx.fillStyle = li === 3 && E.full ? UI.gold : UI.bone;
         ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 14 * RS;
         let ls = wrapText(E.lines[li], 720); if (ls.length === 2) ls = wrapText(E.lines[li], ctx.measureText(E.lines[li]).width / 2 + 50);   // 두 줄이면 길이를 비슷하게
-        ls.forEach((s, j) => ctx.fillText(s, VW / 2, 176 + (j - (ls.length - 1) / 2) * 42 + (1 - clamp(le / 0.9)) * 8));
+        ls.forEach((s, j) => ctx.fillText(s, VW / 2, 500 + (j - (ls.length - 1)) * 36 + (1 - clamp(le / 0.9)) * 6));
         ctx.restore();
-        // 진행 점 4개
-        for (let j = 0; j < 4; j++) knot(VW / 2 + (j - 1.5) * 18, VH - 70, j === li ? 3.5 : 2.5, j <= li ? UI.gold : 'rgba(236,228,204,0.35)', j === li);
-        if (t > 1.5) { ctx.globalAlpha = 0.55; hints([[TOUCH ? '화면' : PF.device === 'pad' ? PF.sys('ok') : lab('jump'), TOUCH ? '눌러서 건너뛰기' : '건너뛰기']], VW / 2, VH - 36); ctx.globalAlpha = 1; }
+        ST.endHint(endSkip / 0.7, () => { endT = END_EPI; });
       } else drawEndResults(res);
     }
   }
@@ -5794,7 +5795,7 @@
   const ST = window.STORY.create({
     P, held, pressed, consume, snd, burst, cam, zone, hints, panel, knot, roundRect, wrap: wrapText, lab, shadow, FONT, DISPLAY, sys: PF.sys, textScale: () => PF.opt.text, get TOUCH() { return TOUCH; }, END_EPI, drawRest, stageGround, stageHero, stageShroom, coming, dying, dieQ, nearBench,
     draw: { mass, limb, poly, ell, dots, strokes, halo, litSprite, hexA, rnd, toadstool, INK },
-    get S() { return S; }, get room() { return room; }, get ctx() { return ctx; }, get mode() { return mode; }, set mode(v) { mode = v; }, get endT() { return endT; }, set endT(v) { endT = v; }, get endInfo() { return endInfo; }, get transition() { return transition; }, get echo() { return echo; }, get fight() { return fight; }, get phase() { return phase; }, get embers() { return embers; }, get popupOn() { return !!popup; },
+    get S() { return S; }, get room() { return room; }, get ctx() { return ctx; }, get mode() { return mode; }, set mode(v) { mode = v; }, get endT() { return endT; }, set endT(v) { endT = v; }, get endInfo() { return endInfo; }, get transition() { return transition; }, get echo() { return echo; }, get fight() { return fight; }, get phase() { return phase; }, get embers() { return embers; }, get hums() { return hums; }, get grid() { return grid; }, get WB() { return WB; }, get popupOn() { return !!popup; },
     shop() { GR.open('shop'); }, get relics() { return GR.relics; }, bossLine: k => GR.bossLine(k), bosses: bossList, save: saveGame, popup: showPopup, banner: showBanner, flip(v) { lightFlip = v; }, on(g, f) { const was = ctx; ctx = g; try { f(); } finally { ctx = was; } },
   });
 

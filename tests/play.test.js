@@ -847,7 +847,7 @@ function check(name, ok, info = '') {
     const g = window.__game, tap = a => { g.press(a); g.frames(1); g.release(a); g.frames(1); };
     H.setup('throne', 20, 19, { bossDead: true, wardenDead: true, owlDead: false, fenDead: true });
     g.startEnding(); g.frames(90);
-    tap('jump'); const skipped = g.endT >= 18;
+    g.press('dash'); g.frames(50); g.release('dash'); g.frames(1); const skipped = g.endT >= 18;   // 꾹 눌러 건너뛰기 (한 번 누르면 다음 문장: 137번)
     tap('jump'); const stillEnding = g.mode === 'ending';   // 결과가 뜬 직후의 입력은 무시
     g.frames(90); tap('right'); tap('left'); tap('jump');
     const info = g.endInfo;
