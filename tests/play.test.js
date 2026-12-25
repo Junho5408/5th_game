@@ -1329,7 +1329,7 @@ function check(name, ok, info = '') {
       while (['sleep', 'wake'].includes(g[k].state) && n++ < 700) { if (g[k].state === 'sleep') H.hold('right'); else H.reset(); H.run(1); } H.reset();
       const b = g[k]; b.phase = ph; b.rageKind = k; b.state = 'idle'; b.t = 0; b.seq = []; b.turns = 9; b.bigN = id === 'kiln' || id === 'thorn' ? 1 : 0; P.hp = 99; P.inv = 0; P.x = (id === 'eclipse' ? 6 : 14) * 24; b.x = 29 * 24; H.run(1); P.hp = 99; return b;
     };
-    const play = (k, id, ph, act) => { const b = start(k, id, ph), seen = new Set([b.state]), hp0 = b.hp; let n = 0, y = 0; while (n++ < 900) { act && act(b, n); if (b.rage > 0) break; H.run(1); seen.add(b.state); if (n % 15 === 0) g.render(n / 60); if (/^(stun|recover)$/.test(b.state)) { y = b.t; break; } } H.reset(); return { ok: [...seen].some(v => v.endsWith(id)), hurt: 99 - P.hp, rest: +y.toFixed(1), end: b.state, lost: hp0 - b.hp }; };
+    const play = (k, id, ph, act) => { const b = start(k, id, ph), seen = new Set([b.state]), hp0 = b.hp; let n = 0, y = 0; while (n++ < 900) { act && act(b, n); if (b.rage > 0) break; H.run(1); seen.add(b.state); if (n % 15 === 0) g.render(n / 60); if (/^(stun|recover)$/.test(b.state)) { y = b.t; break; } } H.reset(); return { ok: [...seen].some(v => v.endsWith(id)), hurt: 99 - P.hp, perfect: g.S.perfect[id] || 0, gauge: Math.round(P.gauge), rest: +y.toFixed(1), end: b.state, lost: hp0 - b.hp }; };
     const steer = x => { const d = x - (P.x + 8) / 24; g.held.right = d > 0.3; g.held.left = d < -0.3; };
     const act = {
       kiln: b => { const d = b.x + 38 - P.x; if (b.state === 'kiln') { steer(b.x / 24 - 6); if (Math.abs(d) < 260 && P.skillCd <= 0 && P.onGround) { H.reset(); P.face = Math.sign(d); g.press('skill'); } else g.release('skill'); } },
@@ -1346,6 +1346,7 @@ function check(name, ok, info = '') {
     return out;
   });
   check('보스의 큰 기술 넷: 맞는 기술을 쓰면 다치지 않고 보스가 지침', ['kiln', 'flood', 'thorn', 'eclipse'].every(k => big[k].slice(0, 2).every(r => r.ok && r.hurt === 0 && r.rest >= 1.4)), JSON.stringify(big));
+  check('완벽 회피(2·3스테이지): 안 맞으면 인정, 맞으면 인정 안 됨', ['kiln', 'flood', 'thorn', 'eclipse'].every(k => big[k].every(r => (r.hurt === 0) === (r.perfect > 0) && (r.hurt > 0 || r.gauge >= 33))), JSON.stringify(big));
   check('큰 기술을 그냥 맞으면 다치고, 닫힌 가마는 칼을 튕기고, 기술이 없으면 나오지 않음', ['kiln', 'flood', 'thorn', 'eclipse'].every(k => big[k][2].ok && big[k][2].hurt >= 1) && big.sword === 0 && !big.none, JSON.stringify(big));
   // 69. 1스테이지 보스의 큰 기술: 벽 점프·대시·이단 점프로 넘기면 안 다치고 보스가 지침. 가만히 있거나 그 기술 없이 버티면 다침
   const big1 = await page.evaluate(() => {
@@ -1355,7 +1356,7 @@ function check(name, ok, info = '') {
       while (['sleep', 'wake'].includes(g[k].state) && n++ < 900) { if (g[k].state === 'sleep') H.hold(k === 'keeper' ? 'left' : 'right'); else H.reset(); H.run(1); } H.reset();
       const b = g[k]; b.phase = ph; b.rageKind = k; b.state = k === 'owl' ? 'hover' : 'idle'; b.t = 0; b.seq = []; b.turns = 9; b.bigN = id === 'bloom' ? 1 : 0; P.hp = 99; P.inv = 0; P.x = x * 24; P.y = sy * 24 + 24 - P.h; P.vx = P.vy = 0; if (k === 'boss' || k === 'warden') b.x = (x < 20 ? 28 : 8) * 24; H.run(1); P.hp = 99; return b;
     };
-    const play = (k, id, ph, x, act) => { const b = start(k, id, ph, x), seen = new Set([b.state]); let n = 0, y = 0; while (n++ < 900) { act && act(b, n); H.run(1); seen.add(b.state); if (n % 15 === 0) g.render(n / 60); if (/^(stun|recover|uncurl)$/.test(b.state)) { y = b.t; break; } } H.reset(); return { ok: seen.has('tele_' + id), hurt: 99 - P.hp, rest: +y.toFixed(1), end: b.state, x: P.x / 24 | 0 }; };
+    const play = (k, id, ph, x, act) => { const b = start(k, id, ph, x), seen = new Set([b.state]); let n = 0, y = 0; while (n++ < 900) { act && act(b, n); H.run(1); seen.add(b.state); if (n % 15 === 0) g.render(n / 60); if (/^(stun|recover|uncurl)$/.test(b.state)) { y = b.t; break; } } H.reset(); return { ok: seen.has('tele_' + id), hurt: 99 - P.hp, perfect: g.S.perfect[id] || 0, gauge: Math.round(P.gauge), rest: +y.toFixed(1), end: b.state, x: P.x / 24 | 0 }; };
     const steer = x => { const d = x - (P.x + 8) / 24; g.held.right = d > 0.3; g.held.left = d < -0.3; return Math.abs(d); };
     const tap = k => { g.release(k); g.press(k); };
     const hop = two => () => { const w = g.surges.find(w => w.t > 0 && (P.x + 8 - w.x) * w.dir > -40); if (!w) return; const d = (P.x + 8 - w.x) * w.dir; if (P.onGround && d < 215) tap('jump'); else if (two && !P.onGround && P.airJumps > 0 && P.vy > -120) tap('jump'); };
@@ -1372,7 +1373,16 @@ function check(name, ok, info = '') {
   });
   const B1 = ['geode', 'vortex', 'surge', 'bloom', 'bramble'];
   check('1스테이지 보스의 큰 기술 다섯: 맞는 기술을 쓰면 다치지 않고 보스가 지침', B1.every(k => big1[k].slice(0, 3).every(r => r.ok && r.hurt === 0 && r.rest >= 1.8)), JSON.stringify(big1));
+  check('완벽 회피(1스테이지): 안 맞으면 인정, 맞으면 인정 안 됨', B1.every(k => big1[k].filter(r => 'perfect' in r).every(r => (r.hurt === 0) === (r.perfect > 0) && (r.hurt > 0 || r.gauge >= 33))), JSON.stringify(big1));
   check('1스테이지 큰 기술을 가만히 있거나 달리기·한 번 점프로만 버티면 다치고, 기술이 없으면 나오지 않음', B1.every(k => big1[k].slice(3).every(r => r.ok && r.hurt >= 1)) && !big1.none.warden && !big1.none.boss, JSON.stringify(big1));
+  // 70. 완벽 회피: 안 맞고 넘겼을 때만 회복 한 번 분량 + 기술마다 처음 한 번 결정. 게이지가 가득하면 결정으로 (월식은 달그림자로 넘긴 덤 11이 더해져 44)
+  const perf = await page.evaluate(() => {
+    const g = window.__game, P = g.P; H.setup('frost4', 10, 19, { dash: true, claw: true, shade: true, maxHp: 99, met: { hart: true }, bossDead: true, crabDead: true }); g.S.hartDead = false; g.loadRoom('frost4', { x: 10, y: 19 }); g.cancelTransition(); let n = 0;
+    while (['sleep', 'wake'].includes(g.hart.state) && n++ < 700) { if (g.hart.state === 'sleep') H.hold('right'); else H.reset(); H.run(1); } H.reset();
+    const once = (gauge, late) => { const b = g.hart; b.phase = 1; b.state = 'idle'; b.t = 0; b.seq = []; b.turns = 9; P.x = 6 * 24; b.x = 30 * 24; P.hp = 99; P.inv = 0; P.gauge = gauge; const c0 = g.S.shards; let m = 0; H.run(2); while (/eclipse/.test(b.state) && m++ < 500) { if (!late && b.t < 0.2) g.press('shade'); else g.release('shade'); H.run(1); if (m % 20 === 0) g.render(m / 60); } H.reset(); const r = { gauge: Math.round(P.gauge - gauge), gem: g.S.shards - c0, hurt: 99 - P.hp, sub: g.cheer ? g.cheer.sub : '' }; for (let i = 0; i < 160; i++) { P.inv = 1; H.run(1); g.render(i / 60); } return { ...r, gone: !g.cheer }; };
+    return [once(0), once(0), once(99), once(0, true)];
+  });
+  check('완벽 회피: 처음엔 게이지+결정 30, 다음엔 게이지만, 가득하면 결정 15, 맞으면 없음', perf[0].gauge === 44 && perf[0].gem === 30 && perf[1].gauge === 44 && perf[1].gem === 0 && perf[2].gauge === 0 && perf[2].gem === 15 && perf[3].hurt >= 1 && perf[3].gauge === 0 && perf[3].gem === 0 && perf.every(r => r.gone), JSON.stringify(perf));
   check('페이지 오류 없음', errors.length === 0, errors.join(' | '));
   await browser.close();
   console.log(failed ? `\n${failed}개 실패` : '\n모두 통과');
