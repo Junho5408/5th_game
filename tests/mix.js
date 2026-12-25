@@ -7,7 +7,7 @@ const path = require('path');
 
 // ───── 믹스 목표 (기본 볼륨: 음악 55%, 효과음 80%, 환경음 70%) ─────
 // 음악은 통합 음량, 효과음은 100ms 구간 최대 음량. 단위 LUFS.
-const MUSIC = { title: -25, ending: -24, boss: -22, warden: -22, owl: -22, keeper: -22, crab: -22, hart: -22, _default: -24 };
+const MUSIC = { title: -25, rest: -25, ending: -24, boss: -22, warden: -22, owl: -22, keeper: -22, crab: -22, hart: -22, _default: -24 };
 const AMB = { _default: -38 };
 const SFX = {
   // 자주 나는 작은 소리
@@ -18,7 +18,10 @@ const SFX = {
   flame: -18, ice: -21, star: -23,
   hum: -20, feather: -21, swoop: -19, chirp: -24, gust: -26,
   hit: -16, crunch: -15, ready: -21, splash: -20, croak: -16, gather: -18, release: -16, toll: -15, hurt: -14, boom: -14, breakwall: -14, gate: -16, roar: -15, die: -14, item: -18, ability: -17, rest: -20, wake: -20,
+  // 부탁 해결·기억·빠른 이동·업적·비밀, 인물 말소리
+  quest: -19, memory: -20, travel: -19, achieve: -18, secret: -20, talk1: -25, talk2: -25, talk3: -25, talk4: -25, talk5: -25, talk6: -25,
 };
+const LAYER = { battle: 4, rage: 4 };   // 싸움·분노 층이 더해졌을 때 커져도 되는 만큼 (LU). 0.3 LU보다는 커져야 층이 들린 것
 const TOL = 1.5;          // 허용 오차 (LU)
 const PHONE_LOSS = 12;    // 250Hz 아래를 잘랐을 때 이보다 많이 줄면 "휴대폰에서 잘 안 들림"
 
@@ -67,11 +70,12 @@ function measureInPage() {
   const only = process.argv.find(a => a.startsWith('--only='))?.slice(7) || '';   // music:0/2 처럼 곡을 나누거나 fx(환경음·효과음)만
   const res = await page.evaluate(async ({ MUSIC, AMB, SFX, only }) => {
     const [part, cut] = only.split(':'), [ci, cn] = (cut || '0/1').split('/').map(Number);
-    const A = window.AUDIO, M = window.__mix, out = { music: {}, amb: {}, sfx: {}, lv: A.LV };
+    const A = window.AUDIO, M = window.__mix, out = { music: {}, layer: {}, amb: {}, sfx: {}, lv: A.LV };
     for (const id of Object.keys(A.TRACKS).filter((_, i) => part !== 'fx' && i % cn === ci)) {
-      const bar = 240 / A.TRACKS[id].bpm, sec = Math.min(40, Math.max(16, bar * 8));
-      __reseed(); const buf = await A.render('music', id, sec, { comp: false });
+      const s0 = A.compile(id), from = s0.start[s0.secs[1].from], sec = Math.min(44, s0.dur - from), fight = A.TRACKS[id].fight, more = fight ? 'rage' : ['title', 'rest', 'ending'].includes(id) ? null : 'battle';
+      __reseed(); const buf = await A.render('music', id, sec, { comp: false, from });   // 도입이 끝난 첫 단락부터
       out.music[id] = { got: M.integrated(buf), want: MUSIC[id] ?? MUSIC._default };
+      if (more) { __reseed(); const b2 = await A.render('music', id, 12, { comp: false, [more]: 1, from }), b1 = await A.render('music', id, 12, { comp: false, from }); out.layer[id] = { kind: more, up: M.integrated(b2) - M.integrated(b1) }; }
     }
     for (const id of part === 'music' ? [] : A.AMB_KEYS) {
       __reseed(); const buf = await A.render('amb', id, 12, { comp: false });
@@ -83,8 +87,8 @@ function measureInPage() {
     }
     // 가장 붐비는 순간: 보스 곡 + 연속 타격/피격/폭발 → 컴프레서가 얼마나 누르는지, 클리핑 여부
     const ev = [[1, 'swing'], [1.05, 'hit'], [1.4, 'swing'], [1.45, 'hit'], [1.8, 'hurt'], [2.2, 'boom'], [2.5, 'roar'], [3, 'dash'], [3.3, 'hit']];
-    const raw = await A.render('mix', null, 5, { comp: false, track: 'boss', events: ev });
-    const cmp = await A.render('mix', null, 5, { comp: true, track: 'boss', events: ev });
+    const raw = await A.render('mix', null, 5, { comp: false, track: 'boss', events: ev, rage: 1 });
+    const cmp = await A.render('mix', null, 5, { comp: true, track: 'boss', events: ev, rage: 1 });
     out.busy = { rawPeak: M.peak(raw), peak: M.peak(cmp), squash: M.short(raw) - M.short(cmp) };
     const missing = A.SFX_NAMES.filter(n => !(n in SFX));
     out.missing = missing;
@@ -100,9 +104,10 @@ function measureInPage() {
       + (r.phone != null ? `  휴대폰 손실 ${r.phone.toFixed(1)}${phoneBad ? ' ← 저음뿐' : ''}` : ''));
   };
   for (const [id, r] of Object.entries(res.music)) row('music', id, r);
+  for (const [id, r] of Object.entries(res.layer)) { const ok = r.up > 0.3 && r.up < LAYER[r.kind]; if (!ok) bad++; console.log(`${ok ? 'OK  ' : 'FIX '} layer ${id.padEnd(11)} ${r.kind === 'rage' ? '분노' : '싸움'} 층 +${r.up.toFixed(1)} LU`); }
   for (const [id, r] of Object.entries(res.amb)) row('amb', id, r);
   for (const [id, r] of Object.entries(res.sfx)) row('sfx', id, r);
-  const busyOk = res.busy.peak < -0.3 && res.busy.squash < 4;
+  const busyOk = res.busy.peak < -1 && res.busy.squash < 4;
   if (!busyOk) bad++;
   console.log(`${busyOk ? 'OK  ' : 'FIX '} busy  보스전 최대 순간: 원래 피크 ${res.busy.rawPeak.toFixed(1)} dBFS → 출력 피크 ${res.busy.peak.toFixed(1)} dBFS, 컴프레서 누름 ${res.busy.squash.toFixed(1)} LU`);
   if (res.missing.length) { bad++; console.log('목표가 없는 효과음:', res.missing.join(', ')); }
