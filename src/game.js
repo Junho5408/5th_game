@@ -5174,7 +5174,7 @@
   const REGION = { forest: '안개 숲', fungus: '균사 동굴', dusk: '노을 골짜기', stone: '돌 굴뚝', grove: '이끼 정원', royal: '균사 왕궁', mine: '옛 광산', crystal: '수정 동굴', sky: '바람 고원', fen: '반딧불 늪', ember: '잿불 심층', frost: '서리별 정원', echo: '메아리 뿌리굴', nest: '달 없는 둥지' };
   for (const k in WD.themes) REGION[k] = WD.themes[k].region;
   const mapView = { st: 0, open: false, x: 0, y: 0, zoom: 1, tx: 0, ty: 0, tz: 1 };
-  const MAPV = { x: 28, y: 100, w: VW - 56, h: VH - 156 };
+  const MAPV = { x: 44, y: 100, w: VW - 88, h: VH - 156 };
   const roomThumb = {}, doorCache = {};
   function mapBounds(stage = mapView.st) {
     const vis = Object.keys(WD.mapLayout).filter(id => (S.visited[id] || (room && id === room.id)) && (!stage || stageOf(id) === stage));
@@ -5272,7 +5272,7 @@
       const L = regs[t], cxr = L.reduce((s, r) => s + r.x + r.w / 2, 0) / L.length, top = Math.min(...L.map(r => r.y)), label = REGION[t] || '';
       const w = ctx.measureText(label).width, box = { x: cxr - w / 2, y: top - 8 - 22, w, h: 24 };
       if (allR.some(r => r.x < box.x + box.w && r.x + r.w > box.x && r.y < box.y + box.h && r.y + r.h > box.y)) continue;
-      ctx.fillText(label, cxr, top - 8);
+      { const lw = ctx.measureText(label).width / 2; if (cxr - lw > 4 && cxr + lw < VW - 4) ctx.fillText(label, cxr, top - 8); }   // 화면 밖으로 잘리는 이름은 적지 않음
     }
     // 연결 통로 / 아직 안 가본 출구
     const drawn = new Set();
@@ -5331,7 +5331,7 @@
       ctx.font = `${cur ? 'bold ' : ''}${fs}px ${FONT}`; ctx.textAlign = 'left';
       const nw = ctx.measureText(WD.rooms[id].name).width; if (cur || id === look) names.push([WD.rooms[id].name, r, nw, fs, cur]);   // 이름은 지금 있는 방과 보고 있는 방만. 크게 확대하면 자리가 있는 방 모두
       const spot = S0 > 50 && !cur && id !== look && nw < r.w - 10 && r.h > fs * 2.2 ? nameSpot(id, r, nw, fs, P2) : null;
-      if (spot) { ctx.fillStyle = 'rgba(236,228,204,0.85)'; ctx.shadowColor = 'rgba(0,0,0,0.95)'; ctx.shadowBlur = 4 * RS; ctx.fillText(WD.rooms[id].name, spot[0], spot[1]); ctx.shadowBlur = 0; }
+      if (spot && spot[0] > 4 && spot[0] + ctx.measureText(WD.rooms[id].name).width < VW - 4) { ctx.fillStyle = 'rgba(236,228,204,0.85)'; ctx.shadowColor = 'rgba(0,0,0,0.95)'; ctx.shadowBlur = 4 * RS; ctx.fillText(WD.rooms[id].name, spot[0], spot[1]); ctx.shadowBlur = 0; }
       if (S.lost && S.lost.room === id) { const q = P2(id, S.lost.x / T, S.lost.y / T); knot(q.x, q.y, 4, UI.mist, true); }
       if (cur) {
         const q = P2(id, cx(P) / T, cy(P) / T);
