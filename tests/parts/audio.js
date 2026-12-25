@@ -16,6 +16,22 @@
     return out;
   });
   check('곡: 24마디·60초 이상, 음계 안, 반음 겹침 1% 이하', !auScore.bad.length && !auScore.short.length && auScore.n >= 40, JSON.stringify(auScore));
+  // 편성·리듬·길이: 지역마다 제 악기가 있고, 같은 깔개·같은 리듬꼴로 쏠리지 않고, 탐험 곡은 2분 이상 돎
+  const auBand = await page.evaluate(() => {
+    const A = window.AUDIO, T = A.TRACKS, L = A.lab.info, out = { none: [], same: [], flat: [], brief: [], pad: 0, n: 0 }, face = { forest: 'pipe', fungus: 'clar', dusk: 'lute', stone: 'tongue', grove: 'panpipe', sky: 'dulcimer', fen: 'reed', royal: 'organ', mine: 'jaw', crystal: 'rubglass', ember: 'duduk', frost: 'flag', echo: 'log', kiln: 'shawm', moon: 'zither', memory: 'musicbox' }, by = {};
+    for (const id in T) {
+      const s = A.compile(id), q = s.strips.filter(z => z.L !== 'battle' && z.L !== 'rage'), ins = new Set(q.map(z => z.inst)); out.n++;
+      for (const n of s.notes) { const z = s.strips[n.st]; if (z.role !== 'drum' && !L.inst.includes(z.inst) && !L.voices.includes(z.inst)) out.none.push(id + ' ' + z.inst); }
+      if (ins.has('strings') || ins.has('choir')) out.pad++;
+      if (!T[id].fight) for (const i of ins) (by[i] ||= []).push(id);
+      const rh = {}; let n = 0; for (const x of Object.values(T[id].S)) if (x.m) for (const b of x.m.split('|')) { const k = b.trim().split(/\s+/).map(t => (t[0] === '-' ? '-' : '') + t.split(':')[1]).join(); if (!/^-\d+$/.test(k)) { rh[k] = (rh[k] || 0) + 1; n++; } }
+      if (Object.keys(rh).length < 7 || Math.max(...Object.values(rh)) / n > 0.34) out.flat.push(id + ' ' + Object.keys(rh).length);
+      if (face[id] && s.dur < 120) out.brief.push(id + ' ' + s.dur.toFixed(0));
+    }
+    for (const id in face) if (!T[id].fight && by[face[id]]?.filter(x => face[x] && x !== id).length > 1) out.same.push(id + ':' + by[face[id]].join('/'));
+    return out;
+  });
+  check('곡: 지역마다 제 악기, 현악·합창 깔개는 셋 중 둘 이하, 리듬꼴 일곱 가지 이상, 탐험 곡 2분 이상', !auBand.none.length && !auBand.same.length && !auBand.flat.length && !auBand.brief.length && auBand.pad <= auBand.n * 0.67, JSON.stringify(auBand));
   check('곡: 한 바퀴 안에서 가락 악기가 바뀜', !auScore.mel.length, auScore.mel.join(' '));
 
   // 181. 주제 가락(한 걸음 오르고 다섯 걸음 내려앉음)이 타이틀·휴식처·최종 보스·엔딩에서 다시 나옴
@@ -46,12 +62,15 @@
     return { bad, same, talk, has: ['talk1', 'talk7', 'quest', 'memory', 'travel', 'achieve', 'secret'].every(n => names.includes(n)) };
   });
   check('효과음: 모두 소리가 나고 앞뒤가 잘리지 않음, 되풀이마다 다름', !auFx.bad.length && !auFx.same.length && auFx.has, JSON.stringify(auFx));
+  // 때리는 소리는 2~5kHz의 짧은 '짝'이 있고, 비슷한 일을 하는 소리끼리 밝기와 길이가 갈림
+  const auHit = await page.evaluate(() => { const L = window.AUDIO.lab, out = {}; for (const n of ['hit', 'crunch', 'rock', 'land.grass', 'boom', 'breakwall', 'hurt']) { const r = L.fx(n, 0), x = r.ch[0]; let a = 0, b = 0, e = 0, t = 0; for (let i = 1; i < x.length; i++) { a += (x[i] - x[i - 1]) ** 2; b += x[i] ** 2; } for (let i = 0; i < x.length; i++) { e += x[i] ** 2; if (e > b * 0.95) { t = i / r.sr * 1000; break; } } out[n] = [Math.round(Math.sqrt(a / b) * r.sr / 2 / Math.PI), Math.round(t)]; } return out; });
+  check('타격음: hit은 짧고 밝으며 rock·land·crunch와, boom·breakwall·hurt는 서로 다름', auHit.hit[0] > 1800 && auHit.hit[1] < 80 && auHit.crunch[1] > auHit.hit[1] * 2 && auHit.rock[0] < auHit.hit[0] * 0.7 && auHit['land.grass'][0] < auHit.rock[0] * 0.9 && auHit.boom[0] < auHit.hurt[0] * 0.8 && auHit.breakwall[1] > auHit.hurt[1] * 1.5, JSON.stringify(auHit));
   check('인물 말소리 일곱은 음색이 다름', auFx.talk.slice().sort((a, b) => a - b).every((v, i, a) => !i || v / a[i - 1] > 1.03), JSON.stringify(auFx.talk));
 
   // 184. 악기의 음정: 기본 주파수가 8센트 안
   const auPitch = await page.evaluate(() => {
     const L = window.AUDIO.lab, bad = [];
-    for (const [k, ms] of [['harp', [50, 64, 78]], ['lute', [52, 66]], ['bass', [36, 47]], ['kalimba', [64, 80]], ['celesta', [72, 86]], ['marimba', [55, 70]], ['glass', [74]], ['tongue', [62]], ['pipe', [74]], ['violin', [76]], ['cello', [50]], ['horn', [58]], ['duduk', [66]]]) for (const m of ms) {
+    for (const [k, ms] of [['harp', [50, 64, 78]], ['lute', [52, 66]], ['bass', [36, 47]], ['kalimba', [64, 80]], ['celesta', [72, 86]], ['marimba', [55, 70]], ['glass', [74]], ['tongue', [62]], ['pipe', [74]], ['violin', [76]], ['cello', [50]], ['horn', [58]], ['duduk', [66]], ['dulcimer', [57, 74]], ['zither', [54, 73]], ['log', [57]], ['musicbox', [81]], ['bowl', [66]], ['clar', [64]], ['shawm', [71]], ['flag', [85]], ['whistle', [83]], ['panpipe', [76]], ['organ', [60]], ['rubglass', [76]]]) for (const m of ms) {
       const r = L.info.inst.includes(k) ? L.hit(k, m, 0) : L.line(k, [[{ t: 0, d: 1, m, v: 0.8 }]], 1, 2), x = r.ch[0], f = 440 * 2 ** ((m - 69) / 12), s0 = 0.15 * r.sr | 0, n = Math.min(x.length - s0, 0.5 * r.sr | 0); let best = 0, at = 0;
       for (let c = -40; c <= 40; c += 2) { const w = 2 * Math.PI * f * 2 ** (c / 1200) / r.sr; let a = 0, b = 0; for (let i = 0; i < n; i++) { const h = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / n); a += x[s0 + i] * h * Math.cos(w * i); b += x[s0 + i] * h * Math.sin(w * i); } const e = a * a + b * b; if (e > best) { best = e; at = c; } }
       if (Math.abs(at) > 8) bad.push(`${k} ${m}: ${at}센트`);

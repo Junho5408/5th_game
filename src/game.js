@@ -5917,7 +5917,7 @@
     royal: '왕궁', mine: '광산', crystal: '수정 동굴', boss: '보스전', warden: '수호자전', owl: '종탑전', sky: '바람 고원', fen: '반딧불 늪', keeper: '등롱지기전', ember: '잿불 심층', frost: '서리별 정원', crab: '화로지기전', hart: '흰 사슴전', ending: '엔딩' };
   const SFX_TEST = [['jump', '점프'], ['djump', '이단 점프'], ['land', '착지'], ['step', '발소리'], ['swing', '공격'], ['hit', '타격'], ['clink', '막힘'],
     ['dash', '대시'], ['pogo', '튕기기'], ['hurt', '피격'], ['heal', '회복'], ['shard', '조각'], ['boom', '폭발'], ['roar', '포효'], ['toll', '종소리'], ['feather', '깃털'], ['item', '아이템'], ['ability', '능력']];
-  Object.assign(TRACK_NAMES, { echo: '메아리 뿌리굴', kiln: '옹기골', moon: '겹달 골짜기', memory: '기억의 회랑', rush: '회랑 겨루기' });   // 영어 이름은 audio.js의 MORE_EN
+  Object.assign(TRACK_NAMES, { echo: '메아리 뿌리굴', kiln: '옹기골', moon: '겹달 골짜기', memory: '기억의 회랑', rush: '회랑 겨루기', kilnBoss: '옹기골 겨루기', moonBoss: '겹달 겨루기' });   // 영어 이름은 audio.js의 MORE_EN
   let previewing = false;
   // 미리 듣기 뒤 지금 상황에 맞는 곡으로 되돌리기
   function restoreMusic() {

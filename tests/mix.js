@@ -7,7 +7,7 @@ const path = require('path');
 
 // ───── 믹스 목표 (기본 볼륨: 음악 55%, 효과음 80%, 환경음 70%) ─────
 // 음악은 통합 음량, 효과음은 100ms 구간 최대 음량. 단위 LUFS.
-const MUSIC = { title: -25, rest: -25, ending: -24, boss: -22, warden: -22, owl: -22, keeper: -22, crab: -22, hart: -22, rush: -22, memory: -25, _default: -24 };
+const MUSIC = { title: -25, rest: -25, ending: -24, boss: -22, warden: -22, owl: -22, keeper: -22, crab: -22, hart: -22, rush: -22, kilnBoss: -22, moonBoss: -22, memory: -25, _default: -24 };
 const AMB = { _default: -38 };
 const SFX = {
   // 자주 나는 작은 소리
