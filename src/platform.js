@@ -318,7 +318,7 @@
   function drawNews(dt) {
     // 위쪽 자리는 한 번에 하나만: 방·보스 이름 > 보스 기술 안내 > 업적 > 배우기 안내. 자리가 비기를 기다리고, 떠 있다가 밀리면 비켰다가 다시 뜸
     newsOn = false; if (!news.length || screen || !['play', 'pause', 'ending'].includes(G.mode)) return; if (G.mode === 'play' && G.topBusy) { newsT = newsT > 2 ? Math.max(newsT, 3.85) : 0; if (!newsT) return; } newsOn = true;
-    const n = news[0], D = 4.2; if (!newsT) G.snd('star');
+    const n = news[0], D = 4.2; if (!newsT) G.snd('achieve');
     newsT += dt; const k = Math.min(1, newsT / 0.35, (D - newsT) / 0.35); if (newsT >= D) { news.shift(); newsT = 0; return; }
     const e = 1 - (1 - Math.max(0, k)) ** 3; window.UIK.news(n, e);   // 생김새는 src/ui.js
   }
