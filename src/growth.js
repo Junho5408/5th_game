@@ -66,10 +66,10 @@
   }
   const TRAIL = { moon: ['150,176,255', '236,242,255', '196,214,255'], fire: ['255,128,72', '255,238,196', '255,178,110'] };
   // ── 보스 ── 그 보스를 만날 때의 보통 공격력. 이보다 세면 조금만 더, 약하면 조금만 덜 들어감
-  const NOM = { warden: 2, owl: 2, keeper: 2, boss: 3, crab: 3, hart: 4 };
+  const NOM = { warden: 2, owl: 2, keeper: 2, boss: 3, coil: 2, crab: 3, ear: 3, hart: 4 };
   const scale = (kind, d) => { const n = NOM[kind] || 2; return d <= n ? n * Math.pow(d / n, 0.5) : Math.min(n / 0.74, n * Math.pow(d / n, 0.4)); };
   // 분노한 다음 맨 먼저 쓰는, 2단계에만 있는 흐름
-  const OPENER = { warden: ['burrow', 'burrow', 'burrow'], owl: ['gale', 'swoop'], keeper: ['geyser', 'mud', 'dive'], boss: ['rain', 'dcharge'], crab: ['vent', 'ball'], hart: ['mirror', 'crescent'] };
+  const OPENER = { warden: ['burrow', 'burrow', 'burrow'], owl: ['gale', 'swoop'], keeper: ['geyser', 'mud', 'dive'], boss: ['rain', 'dcharge'], crab: ['vent', 'ball'], hart: ['mirror', 'crescent'], coil: ['lid', 'sweep'], ear: ['moons', 'pound'] };
   // 새 여정의 연속기: 첫 단계부터 두셋씩 잇고, 2단계는 끝맺음이 다름
   const COMBOS2 = {
     warden: { 1: ['roll hop', 'burrow burrow', 'rocks burrow', 'hop spikes', 'spikes roll', 'rocks hop'], 2: ['burrow burrow roll', 'hop hop spikes', 'spikes burrow rocks', 'rocks roll hop', 'roll burrow spikes', 'rocks spikes burrow'] },
@@ -78,13 +78,15 @@
     boss: { 1: ['charge roots', 'leap leap', 'spore charge', 'roots spore', '<roots leap roots', '>charge leap', 'sacs leap', 'dcharge'], 2: ['dcharge leap', 'rain roots', 'leap roots dcharge', 'sacs dcharge', '>rain dcharge', 'spore roots leap', '<leap roots leap', 'rain leap charge'] },
     crab: { 1: ['<slam ball', '<slam dash', '>mortar ball', 'dash slam', '>ball dash', 'press slam', '<press slam', 'vent'], 2: ['<slam vent slam', 'ball press dash', 'press vent press', 'mortar press', 'vent dash slam', '<slam slam press', 'dash dash vent', '>mortar ball vent'] },
     hart: { 1: ['charge leap', 'stars crescent', 'leap crescent', 'crescent charge', 'nova', '>crescent stars', 'charge charge'], 2: ['mirror leap', 'crescent blink leap', 'nova crescent', 'blink charge leap', 'beams leap', 'stars nova', 'leap mirror', 'blink nova crescent'] },
+    coil: { 1: ['<sweep sweep', 'spring spring', 'hoop spin', '>hoop hoop', 'vents spring', '<spring sweep', '>spin vents'], 2: ['lid spring', 'hoop lid', '<sweep spin sweep', 'vents spring spring', 'spin hoop', 'lid vents', '>hoop spring sweep'] },
+    ear: { 1: ['<pound hops', 'stars pound', 'ears hops', '>throw stars', 'hops hops', '>stars ears', '<pound throw'], 2: ['moons hops', 'ears throw', '<pound hops pound', 'stars moons', 'hops stars pound', 'throw throw', '>ears moons'] },
   };
   // 새 여정의 적: 같은 자리에 다른 적이 서 있음 (땅은 땅끼리, 하늘은 하늘끼리)
   const SWAP = { 1: { C: 'K', Y: 'C', K: 'A', F: 'V', Q: 'F', V: 'T' }, 2: { A: 'g', K: 'A', C: 'K', Y: 'K', T: 'i', V: 'T', F: 'T' }, 3: { g: 'A', K: 'g', i: 'V', V: 'T', F: 'i', C: 'g' } }, GROUND = 'CKAg';
   const CYCLE = {
     intro: [['still', '아침이 왔고, 숲은 처음으로 저녁을 기다렸다.'], ['promise', '“이번에는 우리가 기다릴게.”'], ['hold', '달은 기울고 다시 찬다. 밤도 그렇다.'], ['rise', '의자에서, 나그네가 다시 일어선다.']],
     end: '두 번째 밤에도 달은 제때 기울었다. 이제 아무도 붙들지 않는다.',
-    boss: { warden: '“또 자네인가. 이번에는 연장이 자네를 기억하네.”', owl: '“같은 종이라도, 두 번째는 다르게 울리지.”', keeper: '“단골이시군. 이번 물길은 좀 거치오.”', boss: '“다시 왔구나. 나도 기다리는 법을 새로 배웠다.”', crab: '“두 번 구운 그릇은 쉽게 안 깨져.”', hart: '“이번에는 달이 나를 따라온다.”' },
+    boss: { warden: '“또 자네인가. 이번에는 연장이 자네를 기억하네.”', owl: '“같은 종이라도, 두 번째는 다르게 울리지.”', keeper: '“단골이시군. 이번 물길은 좀 거치오.”', boss: '“다시 왔구나. 나도 기다리는 법을 새로 배웠다.”', crab: '“두 번 구운 그릇은 쉽게 안 깨져.”', hart: '“이번에는 달이 나를 따라온다.”', coil: '“두 번 빚으니 금이 어디로 가는지 알겠다.”', ear: '“떡이 식기도 전에 또 왔네.”' },
     talk: { blink: ['어, 저기요! 우리 처음 보죠?', '…이상하다. 처음인데 모자가 낯익어요.', '한 번 잊은 걸 또 잊으면, 그건 기억나는 걸까요?'], post: ['소인, 인사 올립니다. …어, 이 문장에 이미 도장이 찍혀 있사옵니다.', '같은 편지가 두 번 왔군요. 이런 것은 되돌려 보내지 않습니다. 반가운 소식이니까요.'], simmer: ['앉게, 앉게. 자네 잔은 아직 따뜻하네.', '한 번 우린 잎도 물이 좋으면 다시 향이 나지. 두 번째 밤도 그렇다네.'] },
   };
   for (const id in CYCLE.talk) TX.WHO[id].talk.unshift({ id: 'cyc', if: k => !!S1(k.S).cycle, say: CYCLE.talk[id] });
@@ -359,6 +361,7 @@
   '칼을 잠시 쉬었다가 [attack] 이슬 맺힌 칼로 넓게 베기': 'Rest the blade a moment, then [attack] for one wide, dewy cut', '대시하는 동안 [attack] 베면서 스쳐 지나가기': 'Press [attack] during a dash to cut straight through',
   '부적이 하나로 이어졌다. 휴식처에서 달 수 있다': 'The charm is whole again. You can wear it at a resting place', '부적 조각을 {}개 찾았다. 넷이면 하나가 된다': 'Charm pieces found: {}. Four make a whole', '쇳조각은 충분하다. 결정 60개와 바꿨다': 'You have enough iron. Traded for 60 crystals', '하나 더 있으면 소인이 칼을 갈아 줄 것이다': 'One more, and the postmaster can sharpen your blade', '두 개를 모았다. 소인이 칼을 갈아 줄 것이다': 'That makes two. The postmaster will sharpen your blade', '소인이 맡아 둔 소포가 있다고 한다': 'The postmaster is said to be holding a parcel for you', '떠난 이의 물건이다. 기록장에 적어 두었다': 'It belonged to one who left. Noted in your journal',
   '아침이 왔고, 숲은 처음으로 저녁을 기다렸다.': 'Morning came, and for the first time the forest waited for evening.', '“이번에는 우리가 기다릴게.”': "“This time, we'll do the waiting.”", '달은 기울고 다시 찬다. 밤도 그렇다.': 'The moon wanes and fills again. So does the night.', '의자에서, 나그네가 다시 일어선다.': 'From the bench, the wanderer rises once more.', '두 번째 밤에도 달은 제때 기울었다. 이제 아무도 붙들지 않는다.': 'On the second night, too, the moon waned on time. No one holds it back now.',
+  '“두 번 빚으니 금이 어디로 가는지 알겠다.”': '“Shaped twice, I know where the cracks run.”', '“떡이 식기도 전에 또 왔네.”': '“Back already? The rice cakes are still warm.”',
   '“또 자네인가. 이번에는 연장이 자네를 기억하네.”': '“You again. This time, the tools remember you.”', '“같은 종이라도, 두 번째는 다르게 울리지.”': '“The same bell never rings the same way twice.”', '“단골이시군. 이번 물길은 좀 거치오.”': '“A regular, I see. The water is rougher this time.”', '“다시 왔구나. 나도 기다리는 법을 새로 배웠다.”': '“You came back. I, too, have learned a new way to wait.”', '“두 번 구운 그릇은 쉽게 안 깨져.”': "“A pot fired twice doesn't break so easily.”", '“이번에는 달이 나를 따라온다.”': '“This time, the moon follows me.”',
   '어, 저기요! 우리 처음 보죠?': "Oh, hello! We haven't met, have we?", '…이상하다. 처음인데 모자가 낯익어요.': "…Strange. We've never met, but I know that hat.", '한 번 잊은 걸 또 잊으면, 그건 기억나는 걸까요?': 'If I forget something I already forgot, does that mean I remember it?',
   '소인, 인사 올립니다. …어, 이 문장에 이미 도장이 찍혀 있사옵니다.': 'Your humble postmaster greets you. …Oh. This sentence has already been stamped.', '같은 편지가 두 번 왔군요. 이런 것은 되돌려 보내지 않습니다. 반가운 소식이니까요.': 'The same letter, delivered twice. I do not return such things. Good news is welcome any number of times.',
