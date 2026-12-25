@@ -5226,7 +5226,8 @@
     const names = L.map(n => n ? STAGES[n].name : '한 장으로'); ctx.font = `17px ${DISPLAY}`; const ws = names.map(n => ctx.measureText(n).width);
     UIK.pool(x - 20, y - 22, ws.reduce((a, w) => a + w + 30, 10), 34, 0.8); L.forEach((n, i) => { UIK.value(names[i], x, y, n === mapView.st, () => mapTab(n), null, TOUCH ? 12 : 8); x += ws[i] + 30; });
   }
-  function mapZoom(k) { mapView.tz = Math.max(0.6, Math.min(4, mapView.tz * k)); if (k < 1 && mapView.tz <= 1.05) { const B = mapBounds(); mapView.tx = (B.minX + B.maxX) / 2; mapView.ty = (B.minY + B.maxY) / 2; } }   // 다 들어오는 크기까지 줄이면 가운데로
+  function mapZoom(k) { if (k < 1 && mapView.st && mapView.tz <= 1.02 && mapTabs().length > 1) { mapTab(0); return; }   // 한 고장이 다 보이는데 더 줄이면 온 숲을 한 장으로
+    mapView.tz = Math.max(0.6, Math.min(4, mapView.tz * k)); if (k < 1 && mapView.tz <= 1.05) { const B = mapBounds(); mapView.tx = (B.minX + B.maxX) / 2; mapView.ty = (B.minY + B.maxY) / 2; } }   // 다 들어오는 크기까지 줄이면 가운데로
   function mapPan(dx, dy) {
     const B = mapBounds();
     mapView.tx = Math.max(B.minX, Math.min(B.maxX, mapView.tx + dx));
