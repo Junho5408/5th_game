@@ -3747,7 +3747,7 @@
     if (!V.k) { V.k = k1; V.x = x1; V.y = y1; } V.k = lerp(V.k, k1, rdt * 7); V.x = lerp(V.x, x1, rdt * 7); V.y = lerp(V.y, y1, rdt * 7);
     const X = m => MAPV.x + MAPV.w / 2 + (m - V.x) * V.k, Y = m => MAPV.y + MAPV.h / 2 + (m - V.y) * V.k;
     ctx.fillStyle = 'rgba(2,6,8,0.66)'; ctx.fillRect(0, 0, VW, VH); panel(24, 18, VW - 48, VH - 36);
-    ctx.textAlign = 'left'; ctx.fillStyle = UI.bone; ctx.font = `32px ${DISPLAY}`; ctx.fillText('실뿌리 길', 52, 66); ctx.font = `14px ${FONT}`; ctx.fillStyle = 'rgba(236,228,204,0.68)'; ctx.fillText('쉬어 본 휴식처로 뿌리를 타고 간다', 204, 64);
+    ctx.textAlign = 'left'; ctx.fillStyle = UI.bone; ctx.font = `32px ${DISPLAY}`; ctx.fillText('실뿌리 길', 52, 66); const tw = ctx.measureText('실뿌리 길').width; ctx.font = `14px ${FONT}`; ctx.fillStyle = 'rgba(236,228,204,0.68)'; ctx.fillText('쉬어 본 휴식처로 뿌리를 타고 간다', 52 + tw + 18, 64);
     ctx.textAlign = 'right'; ctx.fillStyle = UI.gold; ctx.fillText(`${stageOf(V.sel)}스테이지`, VW - 60, 64); thread(48, 88, VW - 48, 1.5, 'rgba(236,228,204,0.18)', 1);
     ctx.save(); ctx.beginPath(); ctx.rect(MAPV.x, MAPV.y - 6, MAPV.w, MAPV.h + 6); ctx.clip();
     for (const id in WD.mapLayout) { if (!S.visited[id]) continue; const m = WD.mapLayout[id], th = window.ART.themeOf(id); ctx.globalAlpha = 0.5; ctx.fillStyle = hexA(th.sky[1], 0.95); roundRect(X(m.x), Y(m.y), m.w * V.k, m.h * V.k, 5); ctx.fill(); ctx.imageSmoothingEnabled = false; ctx.drawImage(thumb(id), X(m.x) + 1, Y(m.y) + 1, m.w * V.k - 2, m.h * V.k - 2); ctx.imageSmoothingEnabled = true; }
@@ -3759,7 +3759,7 @@
     { const r = WD.rooms[a.id], label = r.name + (a.id === room.id ? '  (지금 여기)' : ''); ctx.font = `bold 16px ${FONT}`; const w = ctx.measureText(label).width + 28, x = Math.max(MAPV.x + w / 2 + 4, Math.min(MAPV.x + MAPV.w - w / 2 - 4, X(a.mx))), y = Math.max(MAPV.y + 30, Y(a.my) - 34); ctx.fillStyle = 'rgba(8,16,17,0.92)'; roundRect(x - w / 2, y - 17, w, 28, 9); ctx.fill(); ctx.strokeStyle = hexA(UI.gold, 0.7); ctx.lineWidth = 1.2; ctx.stroke(); ctx.textAlign = 'center'; ctx.fillStyle = '#fff4d0'; ctx.fillText(label, x, y + 3); }
     ctx.restore();
     if (TOUCH) { let bx = VW - 46; for (const [l, f] of [['닫기', () => { mode = 'bench'; }], ['가기', () => threadRide(V.sel)]]) { bx -= 84; ctx.fillStyle = 'rgba(236,228,204,0.06)'; roundRect(bx, VH - 72, 84, 36, 8); ctx.fill(); ctx.strokeStyle = 'rgba(236,228,204,0.3)'; ctx.lineWidth = 1; ctx.stroke(); ctx.font = `15px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = UI.bone; ctx.fillText(l, bx + 42, VH - 49); zone(bx, VH - 72, 84, 36, f); bx -= 10; } }
-    else hints([['방향키', '고르기'], [lab('jump'), '가기'], ['Esc', '돌아가기']], VW / 2, VH - 50);
+    else hints([[PF.sys('move4'), '고르기'], [PF.sys('ok'), '가기'], [PF.sys('back'), '돌아가기']], VW / 2, VH - 50);
   }
 
   // ───────────── 지도: 아직 못 여는 곳 (기술별 표시) ─────────────
@@ -5476,7 +5476,7 @@
         ctx.strokeStyle = sel ? 'rgba(242,195,91,0.75)' : 'rgba(236,228,204,0.2)'; ctx.lineWidth = 1.1; ctx.stroke();
         ctx.font = `19px ${DISPLAY}`; ctx.fillStyle = !can ? 'rgba(236,228,204,0.5)' : sel ? '#fff' : UI.bone;
         if (it.kind !== 'nail') { ctx.textAlign = 'center'; ctx.fillText(it.kind === 'leave' ? '일어나기' : '실뿌리 길', bx + bw / 2, by + 28); }
-        else { ctx.textAlign = 'left'; ctx.fillText('잎칼 벼리기', bx + 18, by + 28); ctx.textAlign = 'right'; ctx.font = `13px ${FONT}`; ctx.fillStyle = can ? UI.gold : 'rgba(236,228,204,0.5)'; ctx.fillText(nBtn > 2 ? `결정 ${NAIL_UPGRADE_COST}개` : `공격력 +1, 결정 ${NAIL_UPGRADE_COST}개`, bx + bw - 16, by + 26); }
+        else { ctx.textAlign = 'left'; ctx.fillText('잎칼 벼리기', bx + 18, by + 28, nBtn > 2 ? bw - 108 : bw); ctx.textAlign = 'right'; ctx.font = `13px ${FONT}`; ctx.fillStyle = can ? UI.gold : 'rgba(236,228,204,0.5)'; ctx.fillText(nBtn > 2 ? `결정 ${NAIL_UPGRADE_COST}개` : `공격력 +1, 결정 ${NAIL_UPGRADE_COST}개`, bx + bw - 16, by + 26); }
         row(i, bx, by, bw, 42);
       }
     });
@@ -5962,7 +5962,7 @@
   // ───────────── 이야기 (story.js) ─────────────
   // 인물·부탁·기억·도입·뒷이야기·기록장. 여기서는 상태와 그리기 도구만 건네줌. ctx는 그리는 중에 바뀌므로 늘 G.ctx로 읽음
   const ST = window.STORY.create({
-    P, held, pressed, consume, snd, burst, cam, zone, hints, panel, knot, roundRect, wrap: wrapText, lab, shadow, FONT, DISPLAY, TOUCH, END_EPI, drawRest, stageGround, stageHero, stageShroom, coming, dying, dieQ, nearBench,
+    P, held, pressed, consume, snd, burst, cam, zone, hints, panel, knot, roundRect, wrap: wrapText, lab, shadow, FONT, DISPLAY, sys: PF.sys, textScale: () => PF.opt.text, get TOUCH() { return TOUCH; }, END_EPI, drawRest, stageGround, stageHero, stageShroom, coming, dying, dieQ, nearBench,
     draw: { mass, limb, poly, ell, dots, strokes, halo, litSprite, hexA, rnd, toadstool, INK },
     get S() { return S; }, get room() { return room; }, get ctx() { return ctx; }, get mode() { return mode; }, set mode(v) { mode = v; }, get endT() { return endT; }, set endT(v) { endT = v; }, get endInfo() { return endInfo; }, get transition() { return transition; }, get echo() { return echo; }, get fight() { return fight; }, get phase() { return phase; }, get embers() { return embers; }, get popupOn() { return !!popup; },
     shop() { GR.open('shop'); }, get relics() { return GR.relics; }, bossLine: k => GR.bossLine(k), bosses: bossList, save: saveGame, popup: showPopup, banner: showBanner, flip(v) { lightFlip = v; }, on(g, f) { const was = ctx; ctx = g; try { f(); } finally { ctx = was; } },

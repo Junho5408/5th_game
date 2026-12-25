@@ -20,10 +20,10 @@
   await page.evaluate(require('./pad.js'));
   const pm = await page.evaluate(() => {
     const g = window.__game, o = {}; localStorage.removeItem('sporewood-slot2-v1'); H.setup('start', 6, 19, { owned: ['1', '2'], equipped: [] }); g.saveGame(); PAD.on(); PAD.tap(9); o.pause = g.mode;
-    PAD.tap(13, 0); o.map = g.mode; g.render(1); PAD.stick(1, 0); for (let i = 0; i < 6; i++) { H.run(1); g.render(1 + i * 0.04); } o.pan = g.held.right; PAD.stick(0, 0); PAD.tap(7); H.run(1); PAD.tap(1); o.mapOff = g.mode;
+    for (let i = g.PAUSE_OPTS.findIndex(q => q[0] === 'map'); i > 0; i--) PAD.tap(13); PAD.tap(0); o.map = g.mode; g.render(1); PAD.stick(1, 0); for (let i = 0; i < 6; i++) { H.run(1); g.render(1 + i * 0.04); } o.pan = g.held.right; PAD.stick(0, 0); PAD.tap(7); H.run(1); PAD.tap(1); o.mapOff = g.mode;
     PAD.tap(8); o.sel = g.mode; PAD.tap(8); o.selOff = g.mode; const r = g.room.ents.find(e => e.type === 'R'); g.loadRoom('start', { x: r.x, y: r.y }); g.clearEnemies(); H.run(8); PAD.tap(12); o.bench = g.mode; PAD.tap(0); o.eq = g.S.equipped.join(); PAD.tap(0, 1); o.benchOff = g.mode; o.eq2 = g.S.equipped.join();
-    const tune = document.getElementById('tune'); PAD.tap(9, 13, 13, 13, 0); o.set = tune.hidden === false; const v = g.AU.vol.music; PAD.tap(5, 14); o.tab = document.querySelector('[data-go].on').dataset.go; o.vol = g.AU.vol.music < v; PAD.tap(15); PAD.tap(5, 5, 13, 15); o.shake = g.PF.opt.shake; PAD.tap(14); o.shakeBack = g.PF.opt.shake; PAD.tap(1); o.setOff = tune.hidden && g.mode === 'pause';
-    PAD.tap(12, 0); o.ach = g.PF.screen; PAD.tap(13, 15, 1); o.achOff = g.PF.screen === null && g.mode === 'pause'; PAD.tap(12, 12, 12, 0); H.run(60); o.title = g.mode;
+    const tune = document.getElementById('tune'); const item = k => { const n = g.PAUSE_OPTS.findIndex(q => q[0] === k); while (g.pauseIdx !== n) PAD.tap(13); PAD.tap(0); }; PAD.tap(9); item('tune'); o.set = tune.hidden === false; const v = g.AU.vol.music; PAD.tap(5, 14); o.tab = document.querySelector('[data-go].on').dataset.go; o.vol = g.AU.vol.music < v; PAD.tap(15); PAD.tap(5, 5, 13, 15); o.shake = g.PF.opt.shake; PAD.tap(14); o.shakeBack = g.PF.opt.shake; PAD.tap(1); o.setOff = tune.hidden && g.mode === 'pause';
+    item('ach'); o.ach = g.PF.screen; PAD.tap(13, 15, 1); o.achOff = g.PF.screen === null && g.mode === 'pause'; item('title'); H.run(60); o.title = g.mode;
     PAD.tap(13, 0); o.slots = g.PF.screen; PAD.tap(1, 12, 12, 0); o.items = g.titleIdx; o.scr2 = g.PF.screen; PAD.tap(1); while (g.titleIdx) PAD.tap(12); PAD.tap(0); H.run(60); o.play = g.mode;
     g.S.hartDead = true; g.startEnding(); g.endT = 99; PAD.tap(15); g.endT = 99; PAD.tap(0); H.run(60); o.end = g.mode; PAD.off(); H.run(1); return o;
   });
@@ -48,12 +48,12 @@
     const g = window.__game, o = {}, K = c => { g.press(c); g.frames(1); g.release(c); g.frames(1); }; for (const k of ['sporewood-slot2-v1', 'sporewood-slot3-v1']) localStorage.removeItem(k); g.PF.setSlot(1);
     localStorage.setItem('sporewood-save-v1', JSON.stringify({ dash: true, maxHp: 6, time: 3725, deaths: 2, visited: { start: true }, got: { 'start:1,1': true }, bossDead: true, bench: { room: 'hall', x: 5, y: 19 } })); g.cancelTransition(); g.mode = 'title';
     const i1 = g.PF.slotInfo(1); o.old = [i1.room, g.PF.clock(i1.time), i1.hp, i1.bosses.filter(Boolean).length].join(); o.empty = !g.PF.slotInfo(2); o.first = g.PF.titleItems()[0].label;
-    g.PF.open('slots', true); o.fresh = g.PF.sel.row; K('confirm'); g.frames(60); o.mode = g.mode; o.slot = g.PF.slot; g.S.shards = 77; g.saveGame(); o.two = JSON.parse(localStorage.getItem('sporewood-slot2-v1')).shards; o.oneSafe = JSON.parse(localStorage.getItem('sporewood-save-v1')).dash === true;
+    g.PF.open('slots', true); o.fresh = g.PF.sel.row; K('confirm'); g.frames(60); o.intro = g.mode; K('dash'); g.frames(10); o.mode = g.mode; o.slot = g.PF.slot; g.S.shards = 77; g.saveGame(); o.two = JSON.parse(localStorage.getItem('sporewood-slot2-v1')).shards; o.oneSafe = JSON.parse(localStorage.getItem('sporewood-save-v1')).dash === true;
     g.mode = 'title'; g.PF.open('slots'); o.cur = g.PF.sel.row; K('up'); K('confirm'); g.frames(60); o.cont = g.room.id + g.P.hp + g.S.dash; o.slotBack = g.PF.slot;
     g.mode = 'title'; g.PF.open('slots'); K('down'); K('right'); K('right'); K('right'); K('confirm'); o.ask1 = !!g.PF.dialog; K('confirm'); o.no = !g.PF.dialog && !!g.PF.slotInfo(2); K('confirm'); K('right'); K('confirm'); o.ask2 = !!g.PF.dialog && !!g.PF.slotInfo(2); K('right'); K('confirm'); o.gone = !g.PF.slotInfo(2) && !!g.PF.slotInfo(1); K('pause'); o.closed = !g.PF.screen; return o;
   });
   check('예전 저장이 1번 칸으로 이어짐 (방·시간·체력·보스 표시)', sl.old === '갈림길,1:02:05,6,1' && sl.empty && sl.first === '이어하기' && sl.cont === 'hall6true' && sl.slotBack === 1, JSON.stringify(sl));
-  check('새 게임은 빈 칸에, 칸마다 따로 저장', sl.fresh === 1 && sl.mode === 'play' && sl.slot === 2 && sl.two === 77 && sl.oneSafe && sl.cur === 1, JSON.stringify(sl));
+  check('새 게임은 빈 칸에, 칸마다 따로 저장', sl.fresh === 1 && sl.intro === 'scene' && sl.mode === 'play' && sl.slot === 2 && sl.two === 77 && sl.oneSafe && sl.cur === 1, JSON.stringify(sl));
   check('지우기: 기본은 그만두기, 두 번 확인해야 지워짐', sl.ask1 && sl.no && sl.ask2 && sl.gone && sl.closed, JSON.stringify(sl));
 
   // 104. 저장 내보내기·불러오기: 그대로 되살아나고, 깨진 글·엉뚱한 글은 거절하고 있던 저장을 지킴
@@ -114,3 +114,58 @@
   });
   check('전체 화면이 막히면 조용히 알려 줌', /막혀/.test(fs8.msg) && fs8.key && fs8.opts === '1,1', JSON.stringify(fs8));
   check('화면 흔들림 없음을 고르면 화면이 흔들리지 않음', fs8.on > 3 && fs8.off === 1, JSON.stringify(fs8));
+
+  // 109. 패드만으로 이야기: 도입 넘기기·건너뛰기, 대화와 고르기, 기억 뒤집기, 기록장(여닫기·칸·항목), 실뿌리 길. 안내에 나온 단추가 실제로 그 일을 함
+  await page.evaluate(require('./pad.js'));
+  const ps9 = await page.evaluate(() => {
+    const g = window.__game, ST = g.ST, o = {}, clear = () => localStorage.removeItem('sporewood-save-v1'), title = () => { g.cancelTransition(); H.reset(); g.mode = 'title'; g.frames(2); while (g.titleIdx) PAD.tap(12); };
+    g.PF.setSlot(1); clear(); PAD.on(); title(); PAD.tap(0); g.frames(40); o.intro = g.mode; PAD.tap(0); o.next = ST.scene.i; let n = 0; while (g.mode === 'scene' && n++ < 20) { g.frames(20); PAD.tap(0); } o.end = g.mode; g.frames(40);
+    clear(); title(); PAD.tap(0); g.frames(40); PAD.tap(1); o.skip = g.mode; clear(); title(); PAD.tap(0); g.frames(40); PAD.tap(9); o.skip2 = g.mode;
+    // 대화: A 다음, B 건너뛰기, 십자키로 고르기. 기억: LB로 뒤집기, B로 닫기
+    const q = window.STORY.SPOTS.blink[1], talk = () => { H.setup(q.room, q.x - 1, q.y, { shade: true }); H.run(20); PAD.tap(12); }; talk(); o.talk = g.mode; PAD.tap(0, 0); o.line = ST.talk.i; PAD.tap(1); o.ask = ST.asking(); PAD.tap(13); o.sel = ST.talk.sel; PAD.tap(0); n = 0; while (g.mode === 'talk' && n++ < 20) PAD.tap(0); o.quest = g.mode + g.S.story.q.glow;
+    PAD.on('Pro Controller 057e'); talk(); o.nin = g.lab('jump'); PAD.tap(0, 0); o.ninNext = g.mode === 'talk' && ST.talk.i === 1; PAD.tap(1); o.ninSkip = ST.asking(); g.mode = 'play'; PAD.on();
+    H.setup('start', 6, 19, { shade: true, story: { met: { blink: 1, post: 1 }, q: { glow: 1, gems: 2 }, mem: { promise: 1, spring: 1 } } }); PAD.tap(9); const at = g.PAUSE_OPTS.findIndex(v => v[0] === 'journal'); while (g.pauseIdx !== at) PAD.tap(13); PAD.tap(0); o.book = g.mode; g.render(1);
+    PAD.tap(13); o.row = ST.journal.sel[0]; PAD.tap(5); o.tab = ST.journal.tab; PAD.tap(13); o.row1 = ST.journal.sel[1]; PAD.tap(5); PAD.tap(15); o.cell = ST.journal.sel[2]; PAD.tap(0); o.view = g.mode + ST.scene.m.id; H.run(3); PAD.tap(4); o.flip = g.S.story.mem.spring; PAD.tap(1); o.backTo = g.mode; PAD.tap(4); o.tabBack = ST.journal.tab; g.render(2); PAD.tap(1); o.shut = g.mode; PAD.tap(1); o.play = g.mode;
+    // 실뿌리 길
+    const W = window.WORLD.rooms, e = W.start.ents.find(v => v.type === 'R'); H.setup('start', e.x, e.y, { thread: true, rests: { start: true, hall: true, shrine: true }, visited: { start: true, hall: true, shrine: true } }); g.frames(10); PAD.tap(12); o.bench = g.mode; n = 0; while (g.mode === 'bench' && n++ < 9) { PAD.tap(12); if (g.benchLayout && n >= 2) PAD.tap(0); } o.thread = g.mode;
+    if (g.mode === 'thread') { g.render(3); PAD.tap(1); o.threadOff = g.mode; PAD.tap(0); o.again = g.mode; n = 0; while (g.threadView.sel === 'start' && n < 4) PAD.tap([15, 13, 14, 12][n++]); const to = g.threadView.sel; PAD.tap(0); g.frames(60); o.ride = to !== 'start' && g.room.id === to && g.mode === 'play'; }
+    PAD.off(); H.run(1); return o;
+  });
+  check('패드로 도입: A로 넘기고 B·Start로 건너뜀', ps9.intro === 'scene' && ps9.next === 1 && ps9.end === 'play' && ps9.skip === 'play' && ps9.skip2 === 'play', JSON.stringify(ps9));
+  check('패드로 대화: 넘기기·건너뛰기·고르기, 닌텐도 배치에서도 안내대로', ps9.talk === 'talk' && ps9.line === 1 && ps9.ask && ps9.sel === 1 && ps9.quest === 'play1' && ps9.nin === 'B' && ps9.ninNext && ps9.ninSkip, JSON.stringify(ps9));
+  check('패드로 기록장: 열기·항목·칸 넘기기·기억 보기와 뒤집기·닫기', ps9.book === 'journal' && ps9.row === 1 && ps9.tab === 1 && ps9.row1 === 1 && ps9.cell === 1 && ps9.view === 'scenespring' && ps9.flip === 3 && ps9.backTo === 'journal' && ps9.tabBack === 1 && ps9.shut === 'pause' && ps9.play === 'play', JSON.stringify(ps9));
+  check('패드로 실뿌리 길: 열기·돌아가기·고르기·이동', ps9.bench === 'bench' && ps9.thread === 'thread' && ps9.threadOff === 'bench' && ps9.again === 'thread' && ps9.ride, JSON.stringify(ps9));
+
+  // 110. 이야기·회랑·시험 업적은 저장에서 읽고, 그 칸이 없는 예전 저장도 괜찮음
+  const ac10 = await page.evaluate(() => {
+    const g = window.__game, F = g.PF, D = window.STORY.TEXT, of = id => F.ACH.find(a => a.id === id), ids = ['echo', 'friends', 'favors', 'mems', 'vale', 'trial', 'rush', 'rushgold'], o = { all: ids.every(of) }, val = s => ids.map(id => of(id).prog(s).join('/')).join(' '), all = (L, v) => Object.fromEntries(L.map(k => [k, v]));
+    const old = g.newSave(); for (const k of ['story', 'rush', 'trials']) delete old[k]; o.old = val(old);
+    const s = Object.assign(g.newSave(), { story: { met: { blink: 1 }, q: { glow: 2, gems: 1 }, mem: { promise: 1, spring: 3 } }, rush: { grade: 1, t: 900, hits: 9 }, trials: {} }); o.mid = val(s);
+    s.story = { met: all(Object.keys(D.WHO), 1), q: all(Object.keys(D.QUESTS), 2), mem: all(D.MEMS.map(m => m.id), 1) }; s.rush.grade = 0; s.trials.moon6 = 40; s.got['echo7:choir'] = true; for (const r of Object.values(window.WORLD.rooms)) if (r.theme === 'moon') s.visited[r.id] = true; o.full = ids.every(id => { const p = of(id).prog(s); return p[0] === p[1] && p[1] > 0; }); o.vale = of('vale').prog(s)[1]; return o;
+  });
+  check('새 업적 여덟: 예전 저장 0, 하는 만큼 오르고, 다 하면 참', ac10.all && new RegExp(`^0/1 0/6 0/9 0/12 0/${ac10.vale} 0/1 0/1 0/1$`).test(ac10.old) && new RegExp(`^0/1 1/6 1/9 2/12 0/${ac10.vale} 0/1 1/1 0/1$`).test(ac10.mid) && ac10.full && ac10.vale > 3, JSON.stringify(ac10));
+
+  // 111. 영어 글도 자리에 들어감: 대사 세 줄, 기억 한 줄, 자막 두 줄, 기록장 이름 한 줄 (글자를 가장 크게 해도 대화 창을 넘지 않음)
+  const en11 = await page.evaluate(() => {
+    const g = window.__game, D = window.STORY.TEXT, L = g.L10N, c = document.createElement('canvas').getContext('2d'), F = '"Gowun Dodum", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif', K = '"Song Myung", "Noto Serif KR", "AppleMyungjo", "Batang", serif', bad = []; L.set('en');
+    const fit = (ko, font, w, max) => { const s = L.t(ko); if (/[가-힣]/.test(s)) bad.push(['번역 없음', ko]); c.font = font; let n = 1, cur = ''; for (const v of s.split(' ')) { const t = cur ? cur + ' ' + v : v; if (c.measureText(t).width > w && cur) { n++; cur = v; } else cur = t; } if (n > max) bad.push([n, s]); }, talk = s => fit(s, `23px ${F}`, 660, 3);
+    for (const w of Object.values(D.WHO)) { for (const t of w.talk) { t.say.forEach(talk); (t.ask || []).forEach(s => fit(s, `20px ${F}`, 280, 1)); (t.re || []).flat().forEach(talk); } Object.values(w.idle).flat(2).forEach(talk); fit(w.want, `18px ${F}`, 488, 3); fit(w.after, `18px ${F}`, 488, 3); fit(w.kind, `16px ${F}`, 310, 1); fit(w.hi, `16px ${F}`, 300, 1); fit(w.hit, `16px ${F}`, 300, 1); }
+    D.TEA.flat().concat(D.WINDTOP).forEach(talk); for (const l of Object.values(D.LETTERS)) { l.say.forEach(s => fit(s, `25px ${K}`, 660, 3)); fit(l.to, `24px ${K}`, 480, 1); } for (const m of D.MEMS) { [...m.light, ...m.shade].forEach(s => fit(s, `20px ${K}`, 880, 1)); fit(m.title, `16px ${K}`, 200, 1); }
+    for (const b of Object.values(D.BOSS)) for (const s of [b.come, b.die, b.again]) fit(s, `23px ${K}`, 520, 2); for (const s of [...D.RIDE, ...Object.values(D.STAGE)]) fit(s, `23px ${K}`, 760, 2); for (const s of [...D.INTRO.map(v => v[1]), ...D.DAWN, D.NOTYET, ...Object.values(D.EPILOGUE).flatMap(e => [e.yes, e.no])]) fit(s, `28px ${K}`, 800, 2);
+    for (const q of Object.values(D.QUESTS)) { fit(q.desc, `18px ${F}`, 488, 4); fit(q.done, `18px ${F}`, 488, 3); fit(q.name, `18px ${K}`, q.max > 1 ? 195 : 235, 1); fit(q.charm, `15px ${F}`, 178, 1); }
+    // 가장 큰 글자
+    g.PF.setOpt('text', 1.4); H.setup('start', 10, 19); const tall = []; for (const w of Object.keys(D.WHO)) for (const t of D.WHO[w].talk) { g.ST.start(w); const T = g.ST.talk; T.lines = t.say.map(s => ({ text: L.t(s) })); T.ask = null; for (T.i = 0; T.i < T.lines.length; T.i++) { T.n = 1e4; g.render(3); if (T.wrapped.length > 3 || T.size < 23 || T.wrapped.length === 3 && T.size > 27) tall.push([T.size, T.wrapped.length, T.lines[T.i].text]); } g.mode = 'play'; } g.PF.setOpt('text', 1); L.set('ko'); return { bad, tall };
+  });
+  check('영어 대사·기억·기록장 글이 자리에 들어감', en11.bad.length === 0, JSON.stringify(en11.bad));
+  check('가장 큰 글자로도 대화가 창 안에', en11.tall.length === 0, JSON.stringify(en11.tall.slice(0, 5)));
+
+  // 112. 회랑의 버섯·목도리 걸이 앞에 서도 화면이 그려짐 (키보드·패드·터치 안내, 여섯 보스를 이기기 전과 뒤)
+  await page.evaluate(require('./pad.js'));
+  const hall12 = await page.evaluate(() => {
+    const g = window.__game, h = window.WORLD.rooms.memory.hall, bad = []; let n = 0; const boss = v => Object.fromEntries(['wardenDead', 'owlDead', 'fenDead', 'bossDead', 'crabDead', 'hartDead'].map(k => [k, v]));
+    for (const dev of ['key', 'pad', 'touch']) for (const [done, rush] of [[false, null], [true, null], [true, { grade: 1, t: 700, hits: 3, n: 1 }]]) for (const [x, y] of [[h.x, 17], [h.peg, 19]]) {
+      H.setup('memory', x, y, { ...boss(done), rush }); if (dev === 'pad') { PAD.on(); PAD.tap(11); } else PAD.off(); g.frames(2); if (g.mode === 'pause') H.tap('pause'); if (dev === 'touch') g.PF.setDevice('touch'); for (let i = 0; i < 30; i++) { g.frames(2); try { g.render(5 + i * 0.05); n++; } catch (e) { bad.push([dev, done, e.message]); break; } }
+    }
+    PAD.off(); H.run(1); g.PF.setDevice('key'); H.reset(); return { bad, n };
+  });
+  check('회랑의 버섯과 목도리 걸이 앞에서도 그리기 오류 없음', hall12.bad.length === 0 && hall12.n === 540, JSON.stringify(hall12));

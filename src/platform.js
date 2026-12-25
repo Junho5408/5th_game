@@ -61,6 +61,8 @@
     if (where === 'play') return i === 8 ? 'map' : i === 9 ? 'pause' : Object.keys(padBinds).find(a => padBinds[a].includes(i));
     if (where === 'map') return { [ok]: 'jump', [no]: 'map', 2: 'dash', 4: 'dash', 5: 'jump', 6: 'dash', 7: 'jump', 8: 'map', 9: 'map' }[i];
     if (where === 'panel') return { [ok]: 'confirm', [no]: 'pause', 4: 'tabL', 5: 'tabR', 6: 'tabL', 7: 'tabR', 9: 'pause' }[i];
+    if (where === 'menu' && (G.mode === 'talk' || G.mode === 'scene') && !screen && !dialog) return i === 9 ? 'pause' : Object.keys(padBinds).find(a => padBinds[a].includes(i));   // 대화·그림자극: 화면 안내가 놀 때 단추 이름을 쓰므로 그대로
+    if (G.mode === 'journal' && !screen && !dialog && (i === 4 || i === 5)) return i === 4 ? 'shade' : 'skill';   // 기록장: LB·RB로 칸 넘기기
     return { [ok]: 'confirm', [no]: 'pause', 8: 'map', 9: G.mode === 'title' && !screen && !dialog ? 'confirm' : 'pause' }[i];
   }
   function padDown(i) {
@@ -252,7 +254,19 @@
     { id: 'nodeath', icon: 'shield', name: '꺾이지 않는 줄기', desc: '한 번도 쓰러지지 않고 이야기 끝내기', prog: s => yes(s.ended && (s.endDeaths ?? s.deaths) === 0) },
     { id: 'hard', icon: 'peak', name: '가장 험한 길', desc: '처음부터 끝까지 도전 난이도로 이야기 끝내기', prog: s => yes(s.ended && s.diffMin === 2) },
   ];
-  ACH.push(...(window.MORE_ACH || []));
+  // 이야기(S.story)·회랑(S.rush)·시험(S.trials) 업적. 예전 저장에는 이 칸들이 없을 수 있음
+  const told = (s, k) => (s.story || {})[k] || {}, count = (o, f) => Object.values(o).filter(f).length, TX = () => window.STORY.TEXT;
+  (window.MORE_ACH ||= []).push(
+    { id: 'echo', icon: 'spark', name: '메아리의 심장', desc: '메아리 뿌리굴의 울림 심장을 깨우기', prog: s => yes(s.got['echo7:choir']) },
+    { id: 'friends', icon: 'lamp', name: '숲의 이웃들', desc: '이야기를 나눌 이를 모두 만나기', prog: s => [Object.keys(told(s, 'met')).length, Object.keys(TX().WHO).length] },
+    { id: 'favors', icon: 'heart', name: '모두의 부탁', desc: '부탁을 하나도 빠짐없이 들어주기', prog: s => [count(told(s, 'q'), v => v === 2), Object.keys(TX().QUESTS).length] },
+    { id: 'mems', icon: 'moon', name: '열두 기억', desc: '숲에 떠 있는 기억 열두 개를 모두 만지기', prog: s => [Object.keys(told(s, 'mem')).length, TX().MEMS.length] },
+    { id: 'vale', icon: 'map', name: '겹달 아래에서', desc: '겹달 골짜기의 모든 방에 가 보기', prog: s => { const L = Object.values(G.WD.rooms).filter(r => r.theme === 'moon'); return [L.filter(r => s.visited[r.id]).length, L.length]; } },
+    { id: 'trial', icon: 'clock', name: '별길을 걷는 이', desc: '별길 시험을 끝까지 통과하기', prog: s => yes(Object.keys(s.trials || {}).length) },
+    { id: 'rush', icon: 'shield', name: '잇달아 여섯', desc: '기억의 회랑에서 여섯 보스를 잇달아 이기기', prog: s => yes(s.rush) },
+    { id: 'rushgold', icon: 'crown', name: '금빛 목도리', desc: '기억의 회랑을 금빛으로 마치기', prog: s => yes(s.rush && s.rush.grade === 0) },
+  );
+  ACH.push(...window.MORE_ACH);
   const ach = LS.json(ACH_KEY, {}), news = [];   // news: 화면에 띄울 알림
   let newsT = 0;
   function checkAch(s) {
