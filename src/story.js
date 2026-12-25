@@ -964,9 +964,9 @@
       const o = scene, k = o.cards[o.i], c = G.ctx, D = CARD(o), a = cl(o.t / 0.45) * cl((D - o.t) / 0.4); dark(1); c.save(); c.globalAlpha = a; theatre(k.pic, 0, o.t + 0.6); c.globalAlpha = a * cl((o.t - 0.35) / 0.5); center(tr(k.text), W0 / 2, 452, 28, '#fff3d8', G.DISPLAY, 860); c.restore();
       for (let j = 0; j < o.cards.length; j++) G.knot(W0 / 2 + (j - (o.cards.length - 1) / 2) * 18, 494, j === o.i ? 3.5 : 2.5, j <= o.i ? GOLD : 'rgba(236,228,204,0.35)', j === o.i); skipHint();
     }
-    function skipHint() { if (slow(scene)) endHint(hold / HOLD, skipAll); else if (G.TOUCH) tapButton(tr(UI.skip), W0 - 128, 494, 108, skipAll); else G.hints([[G.lab('jump'), tr(UI.next)], [G.lab('dash'), tr(UI.skip)]], W0 - 130, 520, DIM); G.zone(0, 0, W0, H0, () => { if (scene && scene.t > 0.25) nextCard(); }); }
+    function skipHint() { if (slow(scene)) { const o = scene.cards[scene.i] || {}; endHint(hold / HOLD, skipAll, o.dawn != null || o.far != null ? 16 : 494); } else if (G.TOUCH) tapButton(tr(UI.skip), W0 - 128, 494, 108, skipAll); else G.hints([[G.lab('jump'), tr(UI.next)], [G.lab('dash'), tr(UI.skip)]], W0 - 130, 520, DIM); G.zone(0, 0, W0, H0, () => { if (scene && scene.t > 0.25) nextCard(); }); }
     // 결말에서 쓰는 안내: 누르면 다음, 꾹 누르면 건너뛰기. u는 누르고 있은 만큼 0~1
-    function endHint(u, act) { const c = G.ctx; if (G.TOUCH) return tapButton(tr(UI.skip), W0 - 128, 494, 108, act); G.hints([[G.lab('jump'), tr(UI.next)], [G.lab('dash'), tr(UI.hold)]], W0 - 160, 524, DIM); if (u > 0) { c.fillStyle = 'rgba(236,228,204,0.2)'; c.fillRect(W0 - 270, 536, 220, 3); c.fillStyle = GOLD; c.fillRect(W0 - 270, 536, 220 * cl(u), 3); } }
+    function endHint(u, act, y = 16) { const c = G.ctx; if (G.TOUCH) return tapButton(tr(UI.skip), W0 - 128, y, 108, act); G.hints([[G.lab('jump'), tr(UI.next)], [G.lab('dash'), tr(UI.hold)]], W0 - 160, 524, DIM); if (u > 0) { c.fillStyle = 'rgba(236,228,204,0.2)'; c.fillRect(W0 - 270, 536, 220, 3); c.fillStyle = GOLD; c.fillRect(W0 - 270, 536, 220 * cl(u), 3); } }
     // 뒷이야기: 만난 이들이 그림자극으로 하나씩, 기억을 모았으면 마중 장면
     // ── 마중의 무대: 게임 배경 그림·풍경 조각·붓자국으로 한 번 칠해 둔 새벽 숲 두 장 (먼 하늘 / 가까운 숲) ──
     let stageArt = null;
@@ -1033,7 +1033,12 @@
       // 앞쪽 팔 (장갑): 모자 위로
       const gx = 34 + near * 13, gy = -47 + near * 6 - Math.sin(near * 3.14) * 8; mass(poly([[-3, -47 + br], [9, -48 + br, 22, -44 + br * 0.5], [gx - 2, gy - 6], [gx + 2, gy + 5], [20, -31, 2, -31 + br], [-8, -37, -3, -47 + br]]), '#57b59c', -5, -50, 46, 20, { lw: 1.8, s: 3 }); handAt(gx - 1, gy - 0.4, -1.5 + near * 0.55, 1, false);
     }
-    function onSprite(x, y, k, size, face, f) { const c = G.ctx; c.save(); c.translate(x, y); c.scale(k, k); try { litSprite(0, -size * 0.42, size, 14, () => { G.flip(face); G.ctx.scale(face, 1); f(); }, null, { wash: 0.3, dab: 0.8, rim: '#fff0c4' }); } finally { c.restore(); } }
+    const kidSheet = {};   // 큰 아이 그림: 화면마다 새로 칠하면 느려서, 종이에 1초에 열다섯 번만 그려 두고 옮겨 붙임. up은 발밑에서 그림 가운데까지
+    function onSprite(x, y, k, size, up, face, t, f) {
+      const c = G.ctx, R = Math.round(Math.min(c.getTransform().a * k, 3.4) * 5) / 5, w = Math.ceil(size * 2 * R), n = Math.floor(t * 15); let s = kidSheet[size]; if (!s || s.q.width !== w) s = kidSheet[size] = { q: sheet(w, w), n: null };
+      if (s.n !== n) { s.n = n; const q = s.q.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, w, w); q.setTransform(R, 0, 0, R, size * R, size * R); G.on(q, () => litSprite(0, 0, size, 14, () => { G.ctx.translate(0, up); G.flip(face); G.ctx.scale(face, 1); f(); }, null, { wash: 0.3, dab: 0.8, rim: '#fff0c4' })); }
+      c.drawImage(s.q, x - size * k, y - (up + size) * k, w / R * k, w / R * k);
+    }
     // 길 위의 다섯: 언덕 위 역광 (짧은 마중에서는 아이도 여기에)
     function company(x, y, k, t, o = {}) { const was = p, wc = c; p = { ...PAPER[0], ink: '#2e2c48' }; c = G.ctx; SIX.forEach((v, i) => fig(v, x + i * 46 * k, y + Math.sin(i * 1.7) * 3 * k, k, t + i * 0.4, { stick: false, face: -1, walk: o.walk })); if (o.kid) fig('kid', x - 50 * k, y + 4 * k, k * 1.1, t, { stick: false, face: -1, bare: true, dark: true, wave: true }); p = was; c = wc; }
     function backGlow(x, y, w, h, a) { const c = G.ctx; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = a; c.drawImage(window.ART.glowSprite('#ffe6ae'), x, y, w, h); c.restore(); }
@@ -1053,7 +1058,7 @@
       }
       if (i === 2) {   // 신발: 땅 가까이에서. 외투 자락이 숨에 맞춰 흔들리고, 그림자의 갓이 발끝에 닿음
         const gy = x => 424 + Math.sin(x * 0.005 + 1) * 6, z = 1 + ez(q / 4.6) * 0.05, br = sw(t, 1.6), wd = sw(t, 1.9) * 3; drawStage(t, 0.9, 900, 120, 290); c.save(); c.translate(560, 430); c.scale(z, z); c.translate(-560, -430); G.stageGround(gy, -40, 1000, t, 9); shadowTo(gy, -30, 380 + ez(q / 1.6) * 92, 2.5);
-        onSprite(630, gy(630) + 9, 2.5, 190, -1, () => {
+        onSprite(630, gy(630) + 9, 2.5, 110, 90, -1, t, () => {
           const g = G.ctx, tap = Math.max(0, sw(t, 2.2)) * 0.05; boot(-23, 0, 1.12, '#a8523e'); mass(poly([[-35, -34], [-11, -34], [-9, -80], [-37, -80]]), '#5d4c6c', -36, -80, 27, 46, { lw: 1.7, s: 3.6 }); boot(16, 1, 1.2, '#cf6a4c', tap); mass(poly([[4, -36], [29, -36], [31, -84], [2, -84]]), '#6d5a78', 3, -84, 28, 48, { lw: 1.7, s: 3.8 });
           mass(poly([[-44 - wd, -58 - br], [-24, -51, -4, -54 + br], [18, -50, 43 - wd * 0.4, -58], [45, -92, 38, -182], [-36, -182], [-44, -92, -44 - wd, -58 - br]]), COAT, -46, -182, 90, 132, { lw: 2, s: 7 }); strokes('rgba(12,58,54,0.42)', 1.6, () => { for (const [a, b] of [[-26, -30], [-6, -8], [14, 17], [30, 33]]) { g.moveTo(a * 0.8, -176); g.quadraticCurveTo(a, -90, b - wd * 0.5, -57); } }); strokes(CREAM, 2.6, () => { g.moveTo(-42 - wd, -62 - br); g.quadraticCurveTo(-24, -55.6, -4, -58 + br); g.quadraticCurveTo(18, -54, 41 - wd * 0.4, -62); });
           mass(poly([[18, -182], [36, -182], [47, -120, 45, -92], [32, -90], [30, -120, 18, -182]]), '#57b59c', 18, -182, 29, 92, { lw: 1.8, s: 3 }); handAt(38.6, -88 + br * 0.4, -0.06 + sw(t, 1.2) * 0.04, 1.12, false);
@@ -1062,14 +1067,14 @@
       }
       const near = ez((q - 0.5) / 1.5), gy = x => 442 + Math.sin(x * 0.007 + 0.8) * 7, z = 1 + ez(q / 5) * 0.05; drawStage(t, 1, 620, 700, 268); c.save(); c.translate(470, 420); c.scale(z, z); c.translate(-470, -420); company(690, 404, 0.6, t, { walk: true }); backGlow(560, 180, 330, 280, 0.2);
       G.stageGround(gy, -40, 1000, t, 4); for (const [x, w, a] of [[336, 92, 0.34], [548, 120, 0.4]]) { c.fillStyle = `rgba(8,16,30,${a})`; c.beginPath(); c.ellipse(x - 26, gy(x) + 5, w, 9, 0, 0, 7); c.fill(); }
-      for (const [x, k, l] of [[84, 2, -2], [132, 1.3, 1], [860, 1.7, 1], [904, 1.1, 2]]) G.stageShroom(x, gy(x), k, 1, t, l); G.stageHero(388, gy(388) + 2, 3.1, 1, 'stand', t, { blur: 12, rim: 'rgba(255,244,205,0.8)' }); onSprite(562, gy(562) + 5, 3, 118, -1, () => kneel(t, near)); big('blink', 296, gy(296) - 92, 1.9, 1, t, { lamp: 1 });
+      for (const [x, k, l] of [[84, 2, -2], [132, 1.3, 1], [860, 1.7, 1], [904, 1.1, 2]]) G.stageShroom(x, gy(x), k, 1, t, l); G.stageHero(388, gy(388) + 2, 3.1, 1, 'stand', t, { blur: 12, rim: 'rgba(255,244,205,0.8)' }); onSprite(562, gy(562) + 5, 3, 92, 48, -1, t, () => kneel(t, near)); big('blink', 296, gy(296) - 92, 1.9, 1, t, { lamp: 1 });
       flowers([[236, 26, '#ffd86a'], [262, 18, '#ff9a80'], [668, 28, '#ff9a80'], [700, 20, '#fff3d8'], [728, 30, '#ffd86a']], gy, t, 1.3); c.restore(); warmth(1); motesUp(t, 44, 0.95);
     }
     // 갓 모양 머리를 한 긴 그림자: a에서 b까지 땅을 따라
     function shadowTo(gy, a, b, k) {
-      const c = G.ctx, z = k > 2 ? k : 1.7, half = x => { const r = (b - x) / z; return r < 0 ? 0 : r < 90 ? 15 * Math.sqrt(Math.max(0, 1 - ((r - 45) / 46) ** 2)) + 2 : 6; }, y = x => gy(x) + (k > 2 ? 14 : 17), x0 = a;
+      const c = G.ctx, z = k > 2 ? k : 1.7, half = x => { const r = (b - x) / z; return r < 0 ? 0 : r < 90 ? 15 * Math.sqrt(Math.max(0, 1 - ((r - 45) / 45) ** 2)) + Math.min(2, r / 8) : 6; }, y = x => gy(x) + (k > 2 ? 14 : 17), x0 = a;
       const g = c.createLinearGradient(0, 414, 0, 482); g.addColorStop(0, 'rgba(255,214,146,0)'); g.addColorStop(0.35, 'rgba(255,214,146,0.5)'); g.addColorStop(1, 'rgba(255,190,120,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(-60, gy(-60) + 1); for (let x = -60; x <= 2060; x += 30) c.lineTo(x, gy(x) + 1); c.lineTo(2060, 490); c.lineTo(-60, 490); c.closePath(); c.fill();   // 아침 빛이 앉은 길
-      c.fillStyle = 'rgba(14,12,40,0.86)'; c.beginPath(); c.moveTo(x0, y(x0) - 4 * z); for (let x = x0; x <= b; x += 8) c.lineTo(x, y(x) - half(x) * 0.42 * z); for (let x = b; x >= x0; x -= 8) c.lineTo(x, y(x) + half(x) * 0.62 * z); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(14,12,40,0.86)'; c.beginPath(); c.moveTo(x0, y(x0) - 4 * z); for (let x = x0; x <= b; x += 8) c.lineTo(x, y(x) - half(x) * 0.42 * z); c.lineTo(b, y(b)); for (let x = b; x >= x0; x -= 8) c.lineTo(x, y(x) + half(x) * 0.62 * z); c.closePath(); c.fill();
     }
 
     // ── 기록장 화면 ──
@@ -1108,7 +1113,7 @@
         const rh = list.length > 9 ? 29.5 : 38; list.forEach((q, i) => { const y = top + i * rh, on = jr.sel[1] === i, fin = k.q(q) === 2; rowBox(X + 28, y, 290, rh - 4, on, null, i); G.knot(X + 48, y + rh / 2 - 2, 4, fin ? GOLD : 'rgba(236,228,204,0.5)', fin); put(tr(QUESTS[q].name), X + 66, y + rh / 2 + 4.5, rh > 30 ? 18 : 16, on ? '#fff' : fin ? DIM : BONE, G.DISPLAY); if (QUESTS[q].max > 1) put(`${progress(q, k)} / ${QUESTS[q].max}`, X + 304, y + rh / 2 + 3, 13, DIM, G.FONT, 'right'); });
         const q = list[jr.sel[1]]; if (q) {
           const o = QUESTS[q], fin = k.q(q) === 2; circleFace(o.who, DX + 44, top + 44, 42, t, k); put(tr(o.name), DX + 106, top + 42, 30, '#fff', G.DISPLAY); put(tr(WHO[o.who].name), DX + 108, top + 68, 16, DIM); const mail = fin && q === 'letters'; let y = mail ? top + 92 : block(tr(o.desc), DX, top + 128, 18, fin ? DIM : BONE, DW);
-          if (o.max > 1 && !mail) { put(tr(UI.prog), DX, y + 22, 15, DIM); for (let i = 0; i < o.max; i++) G.knot(DX + 100 + i * 20, y + 17, 5, i < progress(q, k) ? GOLD : 'rgba(236,228,204,0.25)', i < progress(q, k)); y += 34; }
+          if (o.max > 1 && !fin) { put(tr(UI.prog), DX, y + 22, 15, DIM); for (let i = 0; i < o.max; i++) G.knot(DX + 100 + i * 20, y + 17, 5, i < progress(q, k) ? GOLD : 'rgba(236,228,204,0.25)', i < progress(q, k)); y += 34; }
           if (fin) { y = block(tr(o.done), DX, y + 24, 18, '#ffe9a8', DW); c.save(); c.translate(DX + 24, y + 26); c.scale(1.7, 1.7); CHARM[q](t); c.restore(); put(`${tr(UI.charm)}   ${tr(o.charm)}`, DX + 58, y + (o.keep ? 22 : 32), 16, BONE); if (o.keep) put(tr(o.keep), DX + 58, y + 46, 15, '#bfe8d8', G.FONT, 'left', DW - 60); if (mail) LETTERS.hat.say.forEach((v, i) => put(tr(v), DX, y + 88 + i * 30, 19, '#fff3d8', G.DISPLAY, 'left', DW)); }
         }
         put(tr(UI.garland), X + 34, Y + H - 24, 14, DIM);
@@ -1157,7 +1162,7 @@
   // 흔적
   '셋이 된 메아리': 'Three Echoes', '종지기는 떠나는 길에 굴에 대고 소리쳤다. “어이—”': 'On the way out, the bell ringer shouted into the cave. “Hey—”', '대답이 돌아올 때까지만 서 있을 생각이었다.': 'The plan was to wait there for one echo.', '메아리는 셋이 돌아왔다. 하나는 제 목소리가 아니었다.': 'Three came back. One was in somebody else’s voice.', '숲이 따라 부른 것이다. 가지 말라는 말은 쑥스러워서.': 'It was the forest, calling along. It was too shy to say “stay”.',
   '흥얼거린 뒷소절': 'The Hummed Half', '사공은 굴 안에서 노래를 불렀다. 뒷소절은 늘 흥얼흥얼 넘겼다.': 'The ferryman sang in the cave, and hummed through the second half as usual.', '“가사는 돌아오는 길에 지을 거야.”': '“I’ll write the rest on the way back.”', '굴은 흥얼거린 데까지 그대로 외웠다.': 'The cave learned it all by heart, humming included.', '비가 오면 뿌리들이 지금도 틀린 노래를 부른다.': 'When it rains, the roots still sing it wrong.',
-  '그을음 손도장': 'Soot Handprints', '광부는 불을 쬐다가 벽에 손도장을 찍었다. 오른손은 장갑째로.': 'Warming up by the fire, the miner pressed two hands to the wall. The right one still had its glove on.', '“나 다녀감. 찾지 마. 금방 옴.”': '“Was here. Don’t look for me. Back soon.”', '왼손은 맨손이라 손금까지 찍혔다.': 'The left hand was bare. You can read its palm.', '한 짝을 두고 온 것이 생각나, 밤새 주머니에 손을 넣고 있었다.': 'The miner remembered the glove left at home, and kept that hand in a pocket all night.',
+  '그을음 손도장': 'Soot Handprints', '광부는 불을 쬐다가 벽에 손도장을 찍었다. 오른손은 장갑째로.': 'By the fire, the miner pressed both hands to the wall, the right one still gloved.', '“나 다녀감. 찾지 마. 금방 옴.”': '“Was here. Don’t look for me. Back soon.”', '왼손은 맨손이라 손금까지 찍혔다.': 'The left hand was bare. You can read its palm.', '한 짝을 두고 온 것이 생각나, 밤새 주머니에 손을 넣고 있었다.': 'The miner remembered the glove left at home, and kept that hand in a pocket all night.',
   '하나 남은 흙': 'Clay for One More', '도공은 잔을 여섯 벌 굽고, 흙이 남아서 하나를 더 빚었다.': 'The potter made six cups, had clay left over, and made one more.', '“누구 거냐고? 문 앞에 제일 오래 서 있는 녀석 거.”': '“Whose is it? Whoever’s been standing at the door the longest.”', '그 잔의 받침이 선반 뒤로 굴러 들어갔다.': 'The saucer for that cup rolled off behind the shelf.', '아무도 찾지 않아서, 받침은 제가 뚜껑인 줄 알게 되었다.': 'Nobody came looking, so the saucer decided it was a lid.',
   '사흘째 흐림': 'Cloudy, Day Three', '별지기는 골짜기에서 달을 재려고 사흘을 기다렸다.': 'The stargazer waited three nights in the vale to measure the moon.', '공책에는 사흘 내내 같은 말이 적혔다. “흐림. 아마도.”': 'All three nights, the notebook says the same thing. “Cloudy. Probably.”', '사실은 맑은 밤이었다. 달만 없었다.': 'In truth the sky was clear. Only the moon was missing.', '별지기는 그 말을 적지 못하고, 연필만 세 번 깎았다.': 'The stargazer could not write that down, and sharpened the pencil three times.',
   '눈에 그린 모자': 'A Cap in the Snow', '아이는 고갯마루 눈밭에 모자를 그렸다. 제 것보다 조금 크게.': 'Up on the pass, the child drew a cap in the snow, a little bigger than the real one.', '“내일 달이 뜨면 내려가자.”': '“When the moon comes up tomorrow, let’s go down.”', '달은 뜨지 않았고, 눈은 밤마다 그림을 지웠다.': 'The moon never came, and every night the snow covered the drawing.', '아이는 아침마다 다시 그렸다. 챙이 조금씩 넓어졌다.': 'Every morning the child drew it again. The brim kept getting wider.',

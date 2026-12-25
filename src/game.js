@@ -5692,7 +5692,7 @@
         ctx.font = `28px ${DISPLAY}`; ctx.fillStyle = li === 3 && E.full ? UI.gold : UI.bone;
         ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 14 * RS;
         let ls = wrapText(E.lines[li], 720); if (ls.length === 2) ls = wrapText(E.lines[li], ctx.measureText(E.lines[li]).width / 2 + 50);   // 두 줄이면 길이를 비슷하게
-        ls.forEach((s, j) => ctx.fillText(s, VW / 2, 488 + (j - (ls.length - 1)) * 38 + (1 - clamp(le / 0.9)) * 6));
+        ls.forEach((s, j) => ctx.fillText(s, VW / 2, 500 + (j - (ls.length - 1)) * 36 + (1 - clamp(le / 0.9)) * 6));
         ctx.restore();
         ST.endHint(endSkip / 0.7, () => { endT = END_EPI; });
       } else drawEndResults(res);
