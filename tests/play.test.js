@@ -15,7 +15,8 @@ function check(name, ok, info = '') {
   const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  const outside = []; await page.route(/^https?:/, r => { outside.push(r.request().url()); return r.abort(); });   // 바깥으로 나가는 요청은 하나도 없어야 함 (119번)
+  await page.addInitScript(() => { try { localStorage.setItem('sporewood-hello-v1', '1'); } catch (e) { /* 막힌 창 */ } });   // 처음 켤 때 화면은 115번에서 따로
   await page.goto(URL);
   await page.waitForFunction(() => window.__game);
   await page.screenshot({ path: path.join(__dirname, 'shot-title.png') });
