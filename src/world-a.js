@@ -8,6 +8,7 @@
 // 이 파일에서 쓰는 칸 자료(그리기·움직임은 game.js의 '울림버섯' 묶음)
 //   r.bells {x, y, r, g, hang, c}   r.echoes {x0, x1, y0, y1}   r.hold(초)   r.humGates {x0, y0, x1, y1, g}   r.fakes {x0, y0, x1, y1, side}
 //   r.choir {x, y, hold, g}         r.later {x, y, k, to, got} 지도의 '아직 못 여는 곳'                         링크의 secret: 찾기 전에는 지도에 안 나옴
+//   링크의 burst: 아래에서 올라오면 저쪽 방 바닥의 금 간 돌(X)이 뚫림
 //   엔티티 n 잠귀쟁이, x·z 문양 B·C, k 매듭 고리(문양 칸 +1)
 (function () {
   const W = window.WORLD, R = W.rooms;
@@ -39,13 +40,13 @@
     open(r, 'left', 17, 19); link(r, 'left', 'echo1', 'b'); open(r, 'right', 17, 19); link(r, 'right', 'echo3', 'a'); open(r, 'up', 5, 8); link(r, 'up', 'cave2', 'c');
     r.fill(4, 2, 4, 13, '#').fill(9, 2, 9, 13, '#');
     r.mark('a', 2, 19).mark('b', 61, 19).mark('c', 6, 3);
-    r.bells = [{ x: 11, y: 19, r: 16 }, { x: 25, y: 17, r: 11 }, { x: 40, y: 17, r: 7 }, { x: 46, y: 14, r: 8, hang: true }, { x: 56, y: 19, r: 9 }];
+    r.bells = [{ x: 11, y: 19, r: 16 }, { x: 25, y: 17, r: 11 }, { x: 40, y: 17, r: 7 }, { x: 46, y: 12, r: 8, hang: true }, { x: 56, y: 19, r: 9 }];
     r.echo([5, 6, 16], [7, 8, 12], [5, 6, 8], [7, 8, 4], [16, 17, 17], [20, 21, 16], [29, 30, 16], [33, 34, 14], [36, 37, 16], [43, 45, 17], [48, 49, 16], [51, 52, 17]);
     r.foes(['F', 31, 9], ['J', 20, 11], ['F', 50, 9], ['n', 60, 19]);
   }
   { // 3. 긴 목구멍: 울릴 때마다 위로 다음 계단이 깨어나는 세로 굴. 꼭대기는 수직 통로의 금 간 바닥
     const r = room('echo3', '긴 목구멍', 30, 50, 'echo', [16, 4, 3, 5], { ...echo, hold: 6.5 });
-    open(r, 'left', 45, 47); link(r, 'left', 'echo2', 'b'); open(r, 'right', 45, 47); link(r, 'right', 'echo4', 'a'); open(r, 'up', 13, 16); link(r, 'up', 'shaft', 'e');
+    open(r, 'left', 45, 47); link(r, 'left', 'echo2', 'b'); open(r, 'right', 45, 47); link(r, 'right', 'echo4', 'a'); open(r, 'up', 13, 16); link(r, 'up', 'shaft', 'e', { burst: true });
     r.mark('a', 2, 47).mark('b', 27, 47).mark('t', 19, 3);
     r.fill(1, 36, 8, 37, '#').fill(21, 24, 28, 25, '#').fill(1, 12, 8, 13, '#');
     r.bells = [{ x: 15, y: 47, r: 12 }, { x: 3, y: 35, r: 17 }, { x: 26, y: 23, r: 17 }, { x: 3, y: 11, r: 14 }];
@@ -70,11 +71,11 @@
   }
   { // 6. 솟는 소리: 울리면 벽이 솟음. 두 벽 사이를 차고 올라 광산으로 (이끼 발톱)
     const r = room('echo6', '솟는 소리', 30, 34, 'echo', [28, 6, 3, 3], { ...echo, hold: 8 });
-    open(r, 'left', 29, 31); link(r, 'left', 'echo5', 'b'); open(r, 'up', 19, 22); link(r, 'up', 'mine2', 'u');
+    open(r, 'left', 29, 31); link(r, 'left', 'echo5', 'b'); open(r, 'up', 19, 22); link(r, 'up', 'mine2', 'u', { burst: true });
     r.mark('a', 2, 31).mark('t', 20, 3);
-    r.fill(17, 18, 28, 19, '#'); r.plat([18, 23, 7], [19, 22, 4]);
+    r.fill(16, 18, 28, 19, '#'); r.plat([18, 23, 7], [19, 22, 4]);
     r.bells = [{ x: 7, y: 31, r: 14 }, { x: 25, y: 17, r: 13 }];
-    r.echo([10, 10, 19, 28], [14, 14, 17, 26], [12, 12, 8, 14], [16, 16, 6, 12]);
+    r.echo([10, 10, 13, 28], [14, 14, 19, 26], [12, 12, 3, 14], [16, 16, 8, 12]);
     r.foes(['Y', 20, 31], ['n', 25, 31], ['L', 24, 20], ['F', 6, 14]);
   }
   { // 7. 울림 심장: 세 버섯을 이어 울리면 뿌리 심장이 깨어나 실뿌리 길이 열림
@@ -99,7 +100,7 @@
   // ───────────── 갈래길 ─────────────
   { // 뿌리 등불 곳간: 골짜기 바닥에서 떨어져 들어옴. 화로 셋을 이어 켜면 균사 동굴로 가는 문이 열림
     const r = room('cave2', '뿌리 등불 곳간', 48, 22, 'fungus', [9, 4, 5, 2]);
-    open(r, 'left', 17, 19); link(r, 'left', 'cave', 'c'); open(r, 'up', 30, 33); link(r, 'up', 'chasm', 'd'); open(r, 'down', 40, 43); link(r, 'down', 'echo2', 'c');
+    open(r, 'left', 17, 19); link(r, 'left', 'cave', 'c'); open(r, 'up', 30, 33); link(r, 'up', 'chasm', 'd', { burst: true }); open(r, 'down', 40, 43); link(r, 'down', 'echo2', 'c');
     r.mark('a', 2, 19).mark('b', 27, 4).mark('c', 45, 19);
     r.fill(11, 2, 12, 16, '#').fill(12, 17, 12, 19, 'q'); r.gates = [{ x0: 12, y0: 17, x1: 12, y1: 19, g: 1 }]; r.braz = [{ x: 17, y: 19, g: 1, hold: 6 }, { x: 25, y: 15, g: 1, hold: 6 }, { x: 35, y: 11, g: 1, hold: 6 }];
     r.plat([23, 28, 16], [31, 36, 12], [25, 29, 8], [30, 33, 4]).foes(['G', 5, 19], ['G', 8, 19], ['L', 19, 2], ['S', 30, 19], ['Y', 36, 19], ['C', 21, 19]);
@@ -142,8 +143,8 @@
   { // 별이 떨어진 갱: 별 고리에서 고리로. 벽은 가시라 붙을 수 없음
     const r = room('mine5', '별이 떨어진 갱', 40, 44, 'crystal', [29, 0, 4, 4]);
     open(r, 'down', 30, 33); link(r, 'down', 'mine3', 'u'); r.mark('a', 26, 41); r.fill(1, 6, 1, 35, '^').fill(38, 6, 38, 35, '^');
-    r.hooks = [{ x: 24, y: 34 }, { x: 15, y: 29 }, { x: 23, y: 21 }, { x: 31, y: 15 }, { x: 22, y: 10 }];
-    r.plat([7, 12, 27], [28, 34, 19]).fill(10, 8, 17, 9, '#').foes(['*', 12, 7], ['K', 14, 41], ['L', 26, 2], ['Y', 31, 18], ['n', 8, 26]);
+    r.hooks = [{ x: 24, y: 34 }, { x: 15, y: 29 }, { x: 23, y: 21 }, { x: 30, y: 14 }, { x: 23, y: 8 }];
+    r.plat([7, 12, 27], [28, 34, 19]).fill(10, 8, 20, 9, '#').foes(['*', 12, 7], ['K', 14, 41], ['L', 26, 2], ['Y', 31, 18], ['n', 8, 26]);
   }
   { // 이끼 온실: 유리 지붕 아래 갇힌 열기. 갓을 펴고 세 기둥을 갈아탐
     const r = room('grotto2', '이끼 온실', 40, 44, 'grove', [17, -2, 4, 4]);
@@ -156,7 +157,7 @@
   // ───────────── 원래 있던 방에 낸 길과 자국 (바닥과 원래 길은 그대로) ─────────────
   const flip = (x0, x1, y) => ({ x0, x1, y0: y, y1: y, s: 1 });
   // 숲 입구: 시작하자마자 보이는 흐린 그림자 발판이 천장 구멍으로 이어짐
-  { const r = R.start; r.flips = [flip(33, 35, 7), flip(28, 30, 4)]; open(r, 'up', 32, 35); link(r, 'up', 'nook', 'a'); r.mark('u', 30, 9); r.later = [{ x: 33, y: 5, k: 'shade', to: 'nook' }]; }
+  { const r = R.start; r.flips = [flip(33, 35, 7), flip(28, 30, 4)]; open(r, 'up', 28, 31); link(r, 'up', 'nook', 'a'); r.mark('u', 30, 9); r.later = [{ x: 31, y: 5, k: 'shade', to: 'nook' }]; }
   { const r = R.hall; r.flips = [flip(12, 15, 9), flip(5, 8, 6)]; r.ent('G', 6, 5); r.later = [{ x: 7, y: 7, k: 'shade', got: 'hall:6,5' }]; }
   // 균사 동굴의 비밀 칸 너머, 사당 왼쪽 벽
   { const r = R.cave; r.fill(39, 17, 39, 19, 'b'); link(r, 'right', 'cave2', 'a'); r.mark('c', 37, 19); r.ent('Y', 13, 19); }
@@ -170,7 +171,7 @@
   { const r = R.sanctum; open(r, 'left', 17, 19); link(r, 'left', 'sky6', 'b'); r.mark('l', 2, 19); r.ent('C', 30, 19); r.ent('F', 14, 5); }
   // 광산: 갱도 바닥의 금 간 돌, 벽 속 칸 / 수정 동굴 천장의 별 고리
   { const r = R.mine2; r.fill(32, 42, 33, 43, 'X'); link(r, 'down', 'echo6', 't'); r.mark('u', 29, 41); r.fill(1, 22, 8, 22, '#').fill(1, 26, 8, 26, '#').fill(8, 23, 8, 25, 'b'); r.ent('G', 3, 25); r.ent('C', 20, 41); }
-  { const r = R.mine3; r.hooks = [{ x: 31, y: 10 }, { x: 34, y: 4 }]; open(r, 'up', 33, 36); link(r, 'up', 'mine5', 'a'); r.mark('u', 30, 4); r.later = [{ x: 34, y: 3, k: 'vine', to: 'mine5' }]; r.ent('L', 20, 2); }
+  { const r = R.mine3; r.hooks = [{ x: 31, y: 10 }, { x: 34, y: 1 }]; open(r, 'up', 33, 36); link(r, 'up', 'mine5', 'a'); r.mark('u', 30, 4); r.later = [{ x: 34, y: 3, k: 'vine', to: 'mine5' }]; r.ent('L', 20, 2); }
   // 바람 고원: 계단 위 천장 구멍, 들판의 뜨거운 바람 주머니
   { const r = R.sky1; r.fill(28, 8, 31, 8, '=').fill(33, 5, 36, 5, '='); open(r, 'up', 34, 37); link(r, 'up', 'sky5', 'a'); r.mark('u', 29, 7); }
   { const r = R.sky2; r.fill(55, 2, 55, 8, '#').fill(61, 2, 61, 8, '#').fill(56, 5, 60, 5, '='); r.wind.push({ x0: 56, y0: 2, x1: 60, y1: 19, fy: -280, glide: true }); r.ent('G', 58, 4); r.later = [{ x: 58, y: 8, k: 'glide', got: 'sky2:58,4' }]; r.ent('Q', 10, 9); }

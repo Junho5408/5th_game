@@ -966,8 +966,8 @@
     }
     if (hitsDown) for (const b of bouncers) {
       if (!P.swingHits.has(b) && overlap(box, b)) { P.swingHits.add(b); b.squash = 0.2; pogod = true; burst(cx(b), b.y, 6, '#f6c', 140, 0.3, 2); }
-    for (const b of hums) if (!P.swingHits.has(b) && overlap(box, b)) { P.swingHits.add(b); ringHum(b); if (hitsDown) pogod = true; }
     }
+    for (const b of hums) if (!P.swingHits.has(b) && overlap(box, b)) { P.swingHits.add(b); ringHum(b); if (hitsDown) pogod = true; }
     // 부서지는 벽
     const l = Math.floor(box.x / T), r = Math.floor((box.x + box.w - 1) / T);
     const t = Math.floor(box.y / T), b = Math.floor((box.y + box.h - 1) / T);
@@ -1003,6 +1003,7 @@
       grid[y][tx] = '.'; S.got[`${room.id}:X:${tx},${y}`] = true;
       burst(tx * T + T / 2, y * T + T / 2, 14, '#b9a', 260, 0.7, 4);
     }
+    if (ty >= room.h - 2) for (const x of [tx - 1, tx + 1]) if (grid[ty][x] === 'X') breakWall(x, ty);   // 금 간 바닥은 옆 칸까지 한꺼번에
     snd('breakwall', tx * T); shake = 8; saveGame();
   }
   const ghost = e => (e.type === 'E' && e.st === 'under') || (e.type === 'A' && e.st === 'fuse') || (e.type === 'i' && e.st === 'blink');   // 베이지도 닿지도 않는 순간
@@ -2475,7 +2476,7 @@
     startTransition(() => {
       loadRoom(link.to, { mark: link.at });
       if (d === 'down') P.vy = vy;
-      else if (d === 'up') { P.vy = 0; }
+      else if (d === 'up') { P.vy = 0; if (link.burst) for (let x = 0; x < room.w; x++) if (grid[room.h - 1][x] === 'X') breakWall(x, room.h - 1); }   // 아래에서 금 간 바닥을 뚫고 올라옴
       else { P.vx = vx; P.vy = Math.min(vy, 0); }
       saveGame();
     });
@@ -3487,7 +3488,7 @@
   }
   function wakeHeart() {
     S.got[room.id + ':choir'] = true; S.thread = true; for (const b of hums) if (b.c) b.lit = Infinity;
-    shake = 12; snd('toll'); snd('ability'); const h = room.choir; addRing(h.x * T, h.y * T, 40 * T); burst(h.x * T, h.y * T, 50, '#fff0bc', 380, 1.1, 4, 0);
+    shake = 12; snd('toll'); snd('ability'); const h = room.choir; addRing(h.x * T, h.y * T, 40 * T, { g: h.g }); burst(h.x * T, h.y * T, 50, '#fff0bc', 380, 1.1, 4, 0);
     showPopup('실뿌리 길이 깨어났다', '휴식처에 앉아 쉬어 본 다른 휴식처로 갈 수 있다'); popup.t = 5; saveGame();
   }
   function openHumGate(g) {
@@ -3533,7 +3534,7 @@
   function moleAI(e, dt, dist, dx) {
     e.vy = Math.min(MAXFALL, e.vy + GRAV * dt); if (moveY(e, e.vy * dt) === 'down') e.vy = 0;
     const go = v => { if (moveX(e, v * dt)) return true; const b = tileAt(Math.floor((v > 0 ? e.x + e.w + 2 : e.x - 2) / T), Math.floor((e.y + e.h + 2) / T)); return !(SOLID[b] || b === '=' || b === '~' || b === 'u'); };   // 벽이나 낭떠러지
-    if (e.st === 'idle') { if (e.kT > 0 || (P.atkT > ATK_LIFE - ATK_ACTIVE && dist < 170 && !P.dead)) wakeMole(e); }
+    if (e.st === 'idle') { if (e.kT > 0 || (P.atkT > ATK_LIFE - ATK_ACTIVE && dist < 170 && !P.dead) || (fight && !fight.done && fight.n > 0 && e.t > 0.35)) wakeMole(e); }
     else if (e.st === 'perk') { e.dir = Math.sign(dx) || e.dir; if (e.t > TL(0.6)) { e.st = 'roll'; e.t = 0; snd('dash', cx(e), 0.6); } }
     else if (e.st === 'roll') {
       if (e.kT <= 0 && go(e.dir * 330)) { e.st = 'dizzy'; e.t = 0; e.vy = -170; snd('rock', cx(e), 0.7); burst(cx(e) + e.dir * 12, e.y + e.h, 8, '#c9b48c', 140, 0.4, 3); }
@@ -5301,7 +5302,7 @@
       else if (kind === 'later') drawLater('hum', lx, ly - 4);
       else if (kind === 'exit') { ctx.strokeStyle = hexA(UI.gold, 0.8); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(lx, ly - 4, 4, 0, 7); ctx.stroke(); }
       else knot(lx, ly - 4, 4, UI.mist, true);
-      ctx.fillStyle = 'rgba(236,228,204,0.75)'; ctx.fillText(l, lx + 10, ly); lx += ctx.measureText(l).width + 30;
+      ctx.fillStyle = 'rgba(236,228,204,0.75)'; ctx.fillText(l, lx + 10, ly); lx += ctx.measureText(l).width + (leg.length > 6 ? 24 : 30);
     }
     // 오른쪽 아래: 눌러도 되는 조작 단추
     let bx = VW - 46;
@@ -5312,7 +5313,7 @@
       ctx.font = `13px ${FONT}`; ctx.textAlign = 'left'; ctx.fillStyle = UI.bone; ctx.fillText(label, bx + (TOUCH ? 17 : 12 + kw), ly);
       zone(bx, by, bw, bh, () => { press(act); release(act); }); bx -= 8;
     }
-    ctx.textAlign = 'right'; ctx.font = `13px ${FONT}`; ctx.fillStyle = 'rgba(236,228,204,0.6)'; ctx.fillText('끌어서 이동', bx - 6, ly);
+    ctx.textAlign = 'right'; ctx.font = `13px ${FONT}`; ctx.fillStyle = 'rgba(236,228,204,0.6)'; if (lx < bx - 12 - ctx.measureText('끌어서 이동').width) ctx.fillText('끌어서 이동', bx - 6, ly);   // 범례와 겹치면 적지 않음
   }
   // 휴식처: 문양은 두 줄 목록(부적 그림 + 설명), 아래에 벼리기·일어나기. 8개를 다 모아도 한 화면에 들어간다.
   function benchAct(i) {
@@ -5337,7 +5338,7 @@
     // 등불 둘레만 남기고 어둡게: 의자에 앉은 모습이 보이도록
     const hx = cx(P) + pose.dx - cam.x, hy = P.y - cam.y, dim = ctx.createRadialGradient(hx, hy, 34, hx, hy, 230);
     dim.addColorStop(0, 'rgba(2,6,8,0)'); dim.addColorStop(1, 'rgba(2,6,8,0.66)'); ctx.fillStyle = dim; ctx.fillRect(0, 0, VW, VH);
-    const list = benchMenu(), nS = S.owned.length, per = benchPer(), rows = Math.max(1, Math.min(per, nS)), rh = per > 6 ? Math.floor(232 / per) : per > 5 ? 38 : per > 4 ? 45 : 58, up = (58 - rh) / 2;
+    const list = benchMenu(), nS = S.owned.length, per = benchPer(), rows = Math.max(1, Math.min(per, nS)), tight = per > 6, rh = per > 6 ? Math.floor(232 / per) : per > 5 ? 38 : per > 4 ? 45 : 58, up = (58 - rh) / 2;
     const w = nS > 4 ? 780 : 640, h = (TOUCH ? 178 : 208) + rows * rh;
     // 창은 주인공을 피해 위로, 자리가 모자라면 옆으로도 비킴
     const y = Math.max(16, Math.min(VH / 2 - h / 2, hy - 34 - h)), x = y + h > hy - 30 ? (hx < VW / 2 ? VW - w - 20 : 20) : w <= 700 && y < 96 ? 240 : VW / 2 - w / 2;   // 왼쪽 위 체력 표시와도 겹치지 않게
@@ -5355,20 +5356,20 @@
     const y0 = y + 92, cw = nS > 4 ? (w - 72) / 2 : w - 60;
     const row = (i, bx, by, bw, bh) => { benchLayout.rows.push({ x: bx, y: by, w: bw, h: bh }); zone(bx, by, bw, bh, () => benchAct(i), () => { if (menuIdx !== i) { menuIdx = i; snd('tick'); } }); };
     if (!nS) { ctx.fillStyle = 'rgba(236,228,204,0.55)'; ctx.font = `15px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('아직 찾은 문양이 없다', x + w / 2, y0 + 34); }
-    let btn = 0; const nBtn = list.length - nS, bw = Math.min(330, (w - 72 - (nBtn - 1) * 14) / nBtn);
+    let btn = 0; const nBtn = list.length - nS, bw = Math.min(330, (w - 72 - (nBtn - 1) * 14) / nBtn), rb = tight ? rh - 2 : rh - 6;   // 문양이 많으면 줄을 바짝
     list.forEach((it, i) => {
       const sel = i === menuIdx;
       if (it.kind === 'sigil') {
         const s = WD.sigils[it.id], on = has(it.id), bx = x + 30 + Math.floor(i / per) * (cw + 12), by = y0 + (i % per) * rh, fits = on || used + s.cost <= slotCap();
-        if (on) { ctx.fillStyle = 'rgba(143,224,192,0.09)'; roundRect(bx, by, cw, rh - 6, 10); ctx.fill(); }
-        if (sel) { ctx.fillStyle = 'rgba(242,195,91,0.14)'; roundRect(bx, by, cw, rh - 6, 10); ctx.fill(); ctx.strokeStyle = 'rgba(242,195,91,0.75)'; ctx.lineWidth = 1.2; ctx.stroke(); }
-        amulet(bx + 30, by + 26 - up, per > 5 ? 14 : 18, it.id, { dim: !on, ring: on ? UI.lichen : 'rgba(236,228,204,0.4)', col: on ? '#ffe6a6' : 'rgba(236,228,204,0.75)', glow: on ? UI.lichen : null });
-        ctx.textAlign = 'left'; ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = sel ? '#fff' : UI.bone; ctx.fillText(s.name, bx + 60, by + 23 - up);
-        ctx.font = `13px ${FONT}`; ctx.fillStyle = 'rgba(236,228,204,0.68)'; ctx.fillText(s.desc, bx + 60, by + (per > 5 ? 28 : 42 - up), cw - 74);
+        if (on) { ctx.fillStyle = 'rgba(143,224,192,0.09)'; roundRect(bx, by, cw, rb, 10); ctx.fill(); }
+        if (sel) { ctx.fillStyle = 'rgba(242,195,91,0.14)'; roundRect(bx, by, cw, rb, 10); ctx.fill(); ctx.strokeStyle = 'rgba(242,195,91,0.75)'; ctx.lineWidth = 1.2; ctx.stroke(); }
+        amulet(bx + 30, by + (tight ? rb / 2 : 26 - up), tight ? 12 : per > 5 ? 14 : 18, it.id, { dim: !on, ring: on ? UI.lichen : 'rgba(236,228,204,0.4)', col: on ? '#ffe6a6' : 'rgba(236,228,204,0.75)', glow: on ? UI.lichen : null });
+        ctx.textAlign = 'left'; ctx.font = `bold ${tight ? 14 : 16}px ${FONT}`; ctx.fillStyle = sel ? '#fff' : UI.bone; ctx.fillText(s.name, bx + 60, by + (tight ? 13 : 23 - up));
+        ctx.font = `${tight ? 12 : 13}px ${FONT}`; ctx.fillStyle = 'rgba(236,228,204,0.68)'; ctx.fillText(s.desc, bx + 60, by + (tight ? rb - 4 : per > 5 ? 28 : 42 - up), cw - 74);
         ctx.textAlign = 'right';
-        if (on) { ctx.fillStyle = UI.lichen; ctx.font = `13px ${FONT}`; ctx.fillText('장착함', bx + cw - 14, by + 23 - up); }
-        else for (let k = 0; k < s.cost; k++) { ctx.strokeStyle = fits ? hexA(UI.lichen, 0.9) : 'rgba(236,228,204,0.3)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(bx + cw - 20 - k * 13, by + 18 - up, 4, 0, 7); ctx.stroke(); }
-        row(i, bx, by, cw, rh - 6);
+        if (on) { ctx.fillStyle = UI.lichen; ctx.font = `13px ${FONT}`; ctx.fillText('장착함', bx + cw - 14, by + (tight ? 13 : 23 - up)); }
+        else for (let k = 0; k < s.cost; k++) { ctx.strokeStyle = fits ? hexA(UI.lichen, 0.9) : 'rgba(236,228,204,0.3)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(bx + cw - 20 - k * 13, by + (tight ? 9 : 18 - up), 4, 0, 7); ctx.stroke(); }
+        row(i, bx, by, cw, rb);
       } else {
         const total = nBtn * bw + (nBtn - 1) * 14, bx = x + w / 2 - total / 2 + btn++ * (bw + 14), by = y0 + rows * rh + 10;
         const can = it.kind !== 'nail' || S.shards >= NAIL_UPGRADE_COST;
