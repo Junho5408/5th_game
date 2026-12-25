@@ -4863,6 +4863,7 @@
       ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 16 * RS;
       ctx.font = `${banner.card ? 66 : 48}px ${DISPLAY}`; ctx.fillStyle = UI.bone;
       if (banner.card) {   // 보스 이름 카드: 글자가 하나씩 내려꽂힘
+        const wide = ctx.measureText(banner.text).width + 5 * [...TR(banner.text)].length; if (wide > 620) ctx.font = `${Math.floor(66 * 620 / wide)}px ${DISPLAY}`;   // 긴 이름은 왼쪽 위 체력·결정과 겹치지 않게 줄임
         const e = banner.max - banner.t, chars = [...TR(banner.text)], gap = 5, W = chars.map(c => ctx.measureText(c).width + gap); let x = VW / 2 - (W.reduce((a, v) => a + v, 0) - gap) / 2;
         ctx.textAlign = 'left'; chars.forEach((c, i) => { const u = Math.max(0, Math.min(1, (e - i * Math.min(0.05, 0.5 / chars.length)) / 0.18)); ctx.globalAlpha = a * u; ctx.shadowColor = u < 1 ? banner.card : 'rgba(0,0,0,0.85)'; ctx.fillText(c, x, by - 22 * (1 - u) ** 2); x += W[i]; }); ctx.globalAlpha = a; ctx.textAlign = 'center';
       } else ctx.fillText(banner.text, VW / 2, by);
