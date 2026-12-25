@@ -387,7 +387,7 @@
     const N = Math.ceil(ACH.length / 2); if (N > rows) { const sx = x + w - 20, H = rows * (rh + 4) - 4; c.fillStyle = 'rgba(236,228,204,0.1)'; c.fillRect(sx, 106, 3, H); c.fillStyle = UI.lichen; c.fillRect(sx, 106 + H * achTop / N, 3, H * rows / N);
       if (G.touch) { G.zone(x, 106, 28, H / 2, () => { achI = Math.max(0, achI - 10); }); G.zone(x + w - 60, 106 + H / 2, 60, H / 2, () => { achI = Math.min(ACH.length - 1, achI + 10); }); } }
   }
-  const CREDITS = [['게임', '이야기 · 규칙 · 그림 · 소리를 이 게임을 위해 새로 만들었습니다'], ['배경 그림', '이미지 생성 도구(Canva)로 만들고 게임에 맞게 다듬었습니다'], ['캐릭터 · 보스 · 화면', '모두 코드로 그렸습니다'], ['음악 · 효과음', '녹음 없이 코드로 만든 소리입니다'], ['프로그램과 글', 'AI의 도움을 받아 만들었습니다'], ['글꼴', '송명 · 고운돋움 · Noto Sans KR (SIL 오픈 글꼴 라이선스)'], ['개인 정보', '아무것도 모으거나 보내지 않습니다. 저장은 이 브라우저 안에만 있습니다']];
+  const CREDITS = [['게임', '이야기 · 규칙 · 그림 · 소리를 이 게임을 위해 새로 만들었습니다'], ['배경 그림', '이미지 생성 도구(Canva)로 만들고 게임에 맞게 다듬었습니다'], ['캐릭터 · 보스 · 화면', '모두 코드로 그렸습니다'], ['음악 · 효과음', '녹음 없이 코드로 만든 소리입니다'], ['프로그램과 글', 'AI의 도움을 받아 만들었습니다'], ['글꼴', '송명 · 고운돋움 · Noto Sans (SIL 오픈 글꼴 라이선스, assets/fonts)'], ['개인 정보', '아무것도 모으거나 보내지 않습니다. 저장은 이 브라우저 안에만 있습니다']];
   function drawCredits(time) {
     const c = G.ctx, x = 130, w = 700; head(x, 26, w, '제작 정보');
     CREDITS.forEach(([k, v], i) => { const y = 130 + i * 46; c.textAlign = 'right'; c.font = `17px ${G.DISPLAY}`; c.fillStyle = G.UI.gold; c.fillText(k, x + 190, y, 160); G.knot(x + 208, y - 5, 2.5, G.UI.lichen); c.textAlign = 'left'; c.font = `15px ${G.FONT}`; c.fillStyle = 'rgba(236,228,204,0.88)'; c.fillText(v, x + 226, y, w - 256); });
@@ -487,7 +487,7 @@
   function attach(host) {
     G = host; if (document.body) document.body.dataset.input = device; applyOpt();
     // 타이틀 오른쪽 위: 언어와 전체 화면
-    const bar = document.createElement('div'); bar.id = 'pf-corner'; bar.innerHTML = `<button type="button" id="pf-lang"></button>${fsCan() ? '<button type="button" id="pf-full" aria-label="전체 화면">⛶</button>' : ''}`; document.body.append(bar);
+    const bar = document.createElement('div'); bar.id = 'pf-corner'; bar.innerHTML = `<button type="button" id="pf-lang"></button>${fsCan() ? '<button type="button" id="pf-full" aria-label="전체 화면"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button>' : ''}`; document.body.append(bar);
     const lb = bar.querySelector('#pf-lang'), show = () => { lb.textContent = window.L10N.lang === 'ko' ? 'English' : '한국어'; }; show(); window.L10N.onChange(() => { show(); syncPanel(); });
     bar.addEventListener('click', e => { if (e.target === lb) window.L10N.set(window.L10N.lang === 'ko' ? 'en' : 'ko', true); else if (e.target.id === 'pf-full') fullscreen(); e.target.blur(); });
   }

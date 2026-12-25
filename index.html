@@ -5,9 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>포자의 숲</title>
 <meta name="claude:search" content="포자의 숲(Sporewood)은 호박빛 버섯 갓에 이끼 판초를 입은 작은 방랑자가 균사 왕국을 탐험하는 오리지널 2D 메트로배니아 액션 게임입니다. 점프, 잎칼 베기, 아래 베기 튕기기, 대시, 벽 타기로 길을 열고 휴식처에서 저장하며 보스 균사 군주와 싸웁니다. 손으로 그린 듯한 안개 낀 배경과 빛나는 균사 실 모양 UI를 가진, 키보드·게임패드·터치로 플레이하는 캔버스 게임입니다.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;700&family=Song+Myung&display=swap">
 <style>
+@font-face{font-family:"Song Myung";src:url(assets/fonts/song-myung.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Gowun Dodum";src:url(assets/fonts/gowun-dodum.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Noto Sans KR";src:url(assets/fonts/noto-sans-kr.woff2) format("woff2");font-display:swap;unicode-range:U+2550,U+26A0,U+7AE0}
+@font-face{font-family:"Noto Sans KR";src:url(assets/fonts/noto-symbols.woff2) format("woff2");font-display:swap;unicode-range:U+2715,U+2725}
+@font-face{font-family:"Noto Sans KR";src:url(assets/fonts/noto-math.woff2) format("woff2");font-display:swap;unicode-range:U+29C9}
 :root{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:#050b0d;color:#ece4cc;font:15px/1.5 "Gowun Dodum","Noto Sans KR",sans-serif;overflow:hidden}
@@ -32,7 +35,7 @@ body:not([data-mode="play"]) #touch,body:not([data-mode="play"]) .sys{display:no
 #tune .box,#pf-io .box{position:relative;width:min(660px,calc(100vw - 24px));height:min(560px,calc(100vh - 24px));display:flex;flex-direction:column;padding:20px 28px 14px;border-radius:18px;background:linear-gradient(#112022f5,#060d0ff8);border:2px solid rgba(0,0,0,.6);box-shadow:0 20px 70px rgba(0,0,0,.6)}
 #pf-io .box{height:auto}
 #tune .box::before,#pf-io .box::before{content:"";position:absolute;inset:7px;border:1.25px solid rgba(236,228,204,.26);border-radius:12px;pointer-events:none;background:radial-gradient(circle at 3px 3px,#8fe0c0 2.4px,transparent 3px) 0 0/calc(100% - 6px) calc(100% - 6px) repeat}
-#tune .th,#pf-io .th{display:flex;justify-content:space-between;align-items:center;font:30px "Song Myung","Noto Serif KR",serif;color:#ece4cc}
+#tune .th,#pf-io .th{display:flex;justify-content:space-between;align-items:center;font:30px "Song Myung","Gowun Dodum","Noto Serif KR",serif;color:#ece4cc}
 #tune b,#pf-io b{font-weight:400}
 #tune button,#pf-io button{position:relative;min-height:38px;padding:0 15px;border-radius:10px;border:1px solid var(--line);background:rgba(236,228,204,.05);color:#ece4cc;font:14px "Gowun Dodum","Noto Sans KR",sans-serif;cursor:pointer}
 #tune button:hover,#pf-io button:hover{background:rgba(236,228,204,.14)}
@@ -40,7 +43,7 @@ body:not([data-mode="play"]) #touch,body:not([data-mode="play"]) .sys{display:no
 #tune button:focus,#tune select:focus,#pf-io button:focus,#pf-io textarea:focus{outline:2px solid #f2c35b;outline-offset:2px}
 #tune button.on{background:#f2c35b;color:#1d1505;border-color:#f2c35b}
 #tune .tabs{display:flex;gap:4px;margin:12px 0 0;border-bottom:1px solid var(--line)}
-#tune .tabs button{flex:1;border:0;background:none;border-radius:10px 10px 0 0;font:18px "Song Myung","Noto Serif KR",serif;color:rgba(236,228,204,.6);padding:4px 6px 8px;white-space:nowrap}
+#tune .tabs button{flex:1;border:0;background:none;border-radius:10px 10px 0 0;font:18px "Song Myung","Gowun Dodum","Noto Serif KR",serif;color:rgba(236,228,204,.6);padding:4px 6px 8px;white-space:nowrap}
 #tune .tabs button.on{color:#f2c35b;background:linear-gradient(rgba(242,195,91,0),rgba(242,195,91,.12))}
 #tune .tabs button.on::after{content:"";position:absolute;left:50%;bottom:-4.5px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#f2c35b;box-shadow:0 0 0 5px rgba(242,195,91,.2)}
 #tune .tbody{flex:1;overflow-y:auto;padding:8px 8px 10px 4px;margin-right:-6px;scrollbar-width:thin;scrollbar-color:rgba(143,224,192,.5) transparent}
@@ -75,14 +78,14 @@ body[data-mode=title][data-screen=""] #pf-corner{display:flex}
 #pf-corner button{height:34px;min-width:40px;padding:0 13px;border-radius:17px;border:1px solid rgba(236,228,204,.3);background:rgba(9,18,20,.6);color:#ece4cc;font:13px "Gowun Dodum","Noto Sans KR",sans-serif;cursor:pointer}
 #pf-corner button:hover{background:rgba(60,72,70,.7)}
 #pf-corner button:focus-visible{outline:2px solid #f2c35b;outline-offset:2px}
-#pf-full{font-size:18px!important;line-height:1}
+#pf-full{line-height:1}#pf-full svg{display:block;pointer-events:none}
 #pf-toast{position:fixed;left:50%;bottom:9vh;transform:translate(-50%,12px);max-width:calc(100vw - 32px);padding:10px 20px;border-radius:20px;background:rgba(9,18,20,.94);border:1px solid rgba(143,224,192,.45);color:#ece4cc;font-size:15px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:9;text-align:center}
 #pf-toast.on{opacity:1;transform:translate(-50%,0)}
 body[data-input=pad][data-mode] #wrap{cursor:none}
 body[data-input=pad] #touch,body[data-input=pad] .sys{display:none!important}
 #rotate{display:none;position:fixed;left:16px;right:16px;top:56px;padding:10px 14px;border-radius:12px;background:rgba(9,18,20,.85);border:1px solid rgba(236,228,204,.25);color:#ece4cc;font-size:14px;text-align:center;pointer-events:none}
 @media (pointer:coarse) and (orientation:portrait){#rotate{display:block}}
-.tsec{margin:20px 0 4px;padding-top:12px;border-top:1px solid rgba(236,228,204,.14);font:20px "Song Myung","Noto Serif KR",serif;color:#f2c35b}
+.tsec{margin:20px 0 4px;padding-top:12px;border-top:1px solid rgba(236,228,204,.14);font:20px "Song Myung","Gowun Dodum","Noto Serif KR",serif;color:#f2c35b}
 section>.tsec:first-child,.tkeys:first-child>.tsec,#pad-sec:first-child>.tsec,#tune-odd[hidden]+div>.tsec{margin-top:4px;padding-top:4px;border-top:0}
 </style>
 </head>

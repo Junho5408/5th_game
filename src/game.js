@@ -2647,7 +2647,7 @@
     ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
   }
   const FONT = '"Gowun Dodum", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
-  const DISPLAY = '"Song Myung", "Noto Serif KR", "AppleMyungjo", "Batang", serif';
+  const DISPLAY = '"Song Myung", "Gowun Dodum", "Noto Serif KR", "AppleMyungjo", "Batang", serif';
   if (document.fonts) for (const f of ['48px "Song Myung"', '16px "Gowun Dodum"', 'bold 16px "Gowun Dodum"']) document.fonts.load(f).catch(() => {});
   const bgSpores = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), z: 0.2 + Math.random() * 0.6, s: Math.random() * 2 + 1, p: Math.random() * 6 }));
 
