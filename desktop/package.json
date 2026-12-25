@@ -1,0 +1,28 @@
+{
+  "name": "sporewood",
+  "productName": "Sporewood",
+  "version": "0.1.0",
+  "private": true,
+  "description": "포자의 숲 설치판 (Electron 포장)",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "game.sporewood.desktop",
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json",
+      { "from": "..", "to": "game", "filter": ["index.html", "src/**/*", "assets/**/*"] }
+    ],
+    "win": { "target": "dir" },
+    "mac": { "target": "dir" },
+    "linux": { "target": "dir" }
+  }
+}
