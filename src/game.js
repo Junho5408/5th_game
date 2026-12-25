@@ -517,7 +517,7 @@
   }
   function resetPlayer() {
     Object.assign(P, { vx: 0, vy: 0, hp: S.maxHp, gauge: 0, dead: false, inv: 0, dashT: 0, healT: 0, atkT: 0, knockT: 0, hazardT: 0, wjLock: 0, face: 1,
-      atkCd: 0, dashCd: 0, atkBuf: 0, dashBuf: 0, jumpBuf: 0, airJumps: 0, sx: 1, sy: 1, skillBuf: 0, shadeBuf: 0, skillCd: 0, shadeCd: 0, shadeT: 0, flipCd: 0, hook: null, lastRing: null, gliding: false, glideArm: false, throwT: 0 });
+      atkCd: 0, dashCd: 0, atkBuf: 0, dashBuf: 0, jumpBuf: 0, airJumps: 0, sx: 1, sy: 1, skillBuf: 0, shadeBuf: 0, skillCd: 0, shadeCd: 0, shadeT: 0, flipCd: 0, hook: null, lastRing: null, gliding: false, glideArm: false, throwT: 0, art: null, skimT: 0 });
   }
 
   // ───────────── 플레이어 ─────────────
@@ -5426,7 +5426,7 @@
       else { shake = 4; snd('deny'); }
       SND.pick();
     } else if (it.kind === 'nail') {
-      if (S.shards >= NAIL_UPGRADE_COST) { S.shards -= NAIL_UPGRADE_COST; S.nail = 1; SND.item(); showPopup('잎칼 벼리기', '잎칼 공격력 +1'); menuIdx = 0; }
+      if (S.shards >= NAIL_UPGRADE_COST) { S.shards -= NAIL_UPGRADE_COST; S.nail = 1; SND.item(); showPopup('잎칼 벼리기', '칼날이 매워졌다. 다음은 소인의 숫돌로'); menuIdx = 0; }
       else { shake = 4; snd('deny'); }
     }
     saveGame();
@@ -5476,7 +5476,7 @@
         ctx.strokeStyle = sel ? 'rgba(242,195,91,0.75)' : 'rgba(236,228,204,0.2)'; ctx.lineWidth = 1.1; ctx.stroke();
         ctx.font = `19px ${DISPLAY}`; ctx.fillStyle = !can ? 'rgba(236,228,204,0.5)' : sel ? '#fff' : UI.bone;
         if (it.kind !== 'nail') { ctx.textAlign = 'center'; ctx.fillText(it.kind === 'leave' ? '일어나기' : '실뿌리 길', bx + bw / 2, by + 28); }
-        else { ctx.textAlign = 'left'; ctx.fillText('잎칼 벼리기', bx + 18, by + 28, nBtn > 2 ? bw - 108 : bw); ctx.textAlign = 'right'; ctx.font = `13px ${FONT}`; ctx.fillStyle = can ? UI.gold : 'rgba(236,228,204,0.5)'; ctx.fillText(nBtn > 2 ? `결정 ${NAIL_UPGRADE_COST}개` : `공격력 +1, 결정 ${NAIL_UPGRADE_COST}개`, bx + bw - 16, by + 26); }
+        else { ctx.textAlign = 'left'; ctx.fillText('잎칼 벼리기', bx + 18, by + 28, nBtn > 2 ? bw - 108 : bw); ctx.textAlign = 'right'; ctx.font = `13px ${FONT}`; ctx.fillStyle = can ? UI.gold : 'rgba(236,228,204,0.5)'; ctx.fillText(`결정 ${NAIL_UPGRADE_COST}개`, bx + bw - 16, by + 26); }
         row(i, bx, by, bw, 42);
       }
     });

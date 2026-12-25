@@ -88,7 +88,7 @@
     talk: { blink: ['어, 저기요! 우리 처음 보죠?', '…이상하다. 처음인데 모자가 낯익어요.', '한 번 잊은 걸 또 잊으면, 그건 기억나는 걸까요?'], post: ['소인, 인사 올립니다. …어, 이 문장에 이미 도장이 찍혀 있사옵니다.', '같은 편지가 두 번 왔군요. 이런 것은 되돌려 보내지 않습니다. 반가운 소식이니까요.'], simmer: ['앉게, 앉게. 자네 잔은 아직 따뜻하네.', '한 번 우린 잎도 물이 좋으면 다시 향이 나지. 두 번째 밤도 그렇다네.'] },
   };
   for (const id in CYCLE.talk) TX.WHO[id].talk.unshift({ id: 'cyc', if: k => !!S1(k.S).cycle, say: CYCLE.talk[id] });
-  TX.WHO.post.talk.splice(2, 0, { id: 'shop', then: 'shop', say: ['그리고 이쪽은 소인의 골칫거리올시다. 찾아가지 않은 소포들이지요.', '보관료로 결정을 조금 내시면 열어 보셔도 됩니다. 임자가 늦으시니, 쓰시는 분이 임자이옵니다.'] });
+  TX.WHO.post.talk.splice(3, 0, { id: 'shop', then: 'shop', say: ['그리고 이쪽은 소인의 골칫거리올시다. 찾아가지 않은 소포들이지요.', '보관료로 결정을 조금 내시면 열어 보셔도 됩니다. 임자가 늦으시니, 쓰시는 분이 임자이옵니다.'] });
   const UT = {
     take: '받기', wear: '두르기', off: '풀기', dust: '바르기', wipe: '닦아 내기', short: n => `결정이 ${n}개 모자랍니다`, tab: '모은 것', none: '아직 어딘가에 있다', where: '찾은 곳', close: '닫기', carry: '가진 결정',
     lockDew: '이슬 베기로 베면 열릴 것 같다', lockSkim: '스침 베기로 끊으면 열릴 것 같다', kinds: { art: '칼 기술', piece: '쪼개진 부적', iron: '벼리는 재료', old: '떠난 이들의 물건' }, pile: '결정 더미', pile60: '포자 결정 60개',
@@ -339,7 +339,7 @@
   '굽다 만 찻잔': 'Half-Fired Cup', '도공의 것. 손가락 자국이 아직 말랑해 보인다.': "The potter's. The fingerprints still look soft.",
   '접힌 별자리표': 'Folded Star Chart', '별지기의 것. 마지막 칸은 비어 있고, “돌아와서 그릴 것”이라고 적혀 있다.': "The stargazer's. The last square is empty, and says “draw this when I'm back.”",
   '봄 한 줌': 'A Handful of Spring', '마른 씨앗 한 줌. 누군가 여기까지는 들고 왔다.': 'A handful of dry seeds. Someone carried them this far.',
-  '이어 베는 숨': 'Unbroken Breath', '쉬지 않고 이어 벤 네 번째 칼은 절반 더 세다': 'Keep cutting without a pause and every fourth cut bites half again as hard', '질긴 주머니 끈': 'Stout Pouch String', '쓰러져도 결정의 절반은 손에 남는다': 'When you fall, half of your crystals stay in your hand', '되도는 물결': 'Returning Ripple', '이슬 베기와 스침 베기로 맞히면 게이지가 두 배로 찬다': 'Dew Cut and Skimming Cut fill the gauge twice as fast',
+  '이어 베는 숨': 'Unbroken Breath', '쉬지 않고 이어 벤 네 번째 칼은 절반 더 세다': 'Keep cutting and every fourth cut bites harder', '질긴 주머니 끈': 'Stout Pouch String', '쓰러져도 결정의 절반은 손에 남는다': 'When you fall, half of your crystals stay in your hand', '되도는 물결': 'Returning Ripple', '이슬 베기와 스침 베기로 맞히면 게이지가 두 배로 찬다': 'Dew Cut and Skimming Cut fill the gauge twice as fast',
   '별무늬 숫돌': 'Starmarked Whetstone', '별빛 숫돌': 'Starlight Whetstone', '고운 숫돌': 'Fine Whetstone', '받는 이가 적히지 않은 숫돌이올시다. 갈아 쓰시면 잎칼이 한층 매워집니다.': 'A whetstone with no name on the label. Put it to your leaf blade and the blade will bite harder.',
   '첫 벼리기는 휴식처에서 하고 오십시오': 'Kindly have the blade sharpened once at a resting place first', '별무늬 쇳조각 두 개를 가져오시면 갈아 드리지요': 'Bring me two pieces of starmarked iron and I shall see to it',
   '접어 부친 긴 잎': 'A Long Leaf, Folded', '펴서 칼끝에 이으시면 조금 더 먼 데까지 닿사옵니다.': 'Unfold it, fix it to the tip, and your blade will reach a little farther.',
@@ -353,7 +353,7 @@
   '일곱이 짠 목도리': 'Scarf of Seven Hands', '여섯 분이 한 줄씩 짜고 한 줄은 비워 두셨습니다. 볼 때마다 빛깔이 다릅니다.': 'Six of them knitted a row each, and left one row empty. It is a different color every time I look.', '떠난 이들의 물건을 다 보신 분께 드리라 하셨습니다': 'I was told to give it to the one who has seen all that they left behind', '이미 드린 소포이옵니다. 잘 쓰고 계시지요?': 'That parcel is already yours. I trust it is treating you well?',
   '받기': 'Take', '두르기': 'Wear', '풀기': 'Take off', '바르기': 'Apply', '닦아 내기': 'Wipe off', '결정이 {}개 모자랍니다': 'You are {} crystals short', '모은 것': 'Keepsakes', '아직 어딘가에 있다': 'Still out there somewhere', '찾은 곳': 'Found in', '닫기': 'Close', '가진 결정': 'Crystals',
   '이슬 베기로 베면 열릴 것 같다': 'A Dew Cut might open it', '스침 베기로 끊으면 열릴 것 같다': 'A Skimming Cut might sever it', '칼 기술': 'Blade art', '쪼개진 부적': 'Broken charm', '벼리는 재료': 'For sharpening', '떠난 이들의 물건': 'Left by those who went', '결정 더미': 'Crystal Pile', '포자 결정 60개': '60 spore crystals',
-  '새 여정': 'New Journey', '두 번째 밤으로': 'Into the Second Night', '숲이 처음부터 다시 시작됩니다. 적과 보스가 다르게 움직입니다.': 'The forest begins again from the start. Foes and bosses move differently.', '잎칼과 칼 기술, 문양, 모은 것, 소포, 바람의 날개와 가시 발톱은 가져갑니다.': 'You bring your blade, blade arts, sigils, keepsakes, parcels, Wind Wings and Thorn Claws.', '체력 그릇과 다른 기술, 지도, 결정 절반은 두고 갑니다.': 'You leave health vessels, other skills, the map and half of your crystals.',
+  '칼날이 매워졌다. 다음은 소인의 숫돌로': 'The blade bites harder. Next, ask the postmaster for a whetstone', '새 여정': 'New Journey', '두 번째 밤으로': 'Into the Second Night', '숲이 처음부터 다시 시작됩니다. 적과 보스가 다르게 움직입니다.': 'The forest begins again from the start. Foes and bosses move differently.', '잎칼과 칼 기술, 문양, 모은 것, 소포, 바람의 날개와 가시 발톱은 가져갑니다.': 'You bring your blade, blade arts, sigils, keepsakes, parcels, Wind Wings and Thorn Claws.', '체력 그릇과 다른 기술, 지도, 결정 절반은 두고 갑니다.': 'You leave health vessels, other skills, the map and half of your crystals.',
   '이 저장 칸이 새 여정으로 바뀝니다. 남겨 두려면 먼저 저장을 내보내 두세요.': 'This save slot becomes the new journey. To keep the old one, export it first.', '떠나기': 'Set out', '아직': 'Not yet', '두 번째 밤': 'Second Night',
   '남기고 간 것들': 'What They Left Behind', '기록장의 모은 것을 모두 찾기': 'Find every keepsake in the journal', '두 번째 아침': 'The Second Morning', '새 여정을 끝까지 걷기': 'Walk a new journey to its end',
   '칼을 잠시 쉬었다가 [attack] 이슬 맺힌 칼로 넓게 베기': 'Rest the blade a moment, then [attack] for one wide, dewy cut', '대시하는 동안 [attack] 베면서 스쳐 지나가기': 'Press [attack] during a dash to cut straight through',
