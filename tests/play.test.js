@@ -184,7 +184,7 @@ function check(name, ok, info = '') {
     H.tap('up');
     const m1 = g.mode;
     H.tap('jump');                   // 첫 문양 장착
-    H.tap('down'); H.tap('jump');    // 두 번째 문양 장착(슬롯 1+2=3)
+    H.tap('right'); H.tap('jump');    // 두 번째 문양 장착(슬롯 1+2=3)
     const eq = g.S.equipped.slice();
     H.tap('attack');
     return { m1, eq, mode: g.mode, bench: g.S.bench };

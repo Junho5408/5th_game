@@ -93,7 +93,7 @@
     return out;
   });
   check('새 방: 14개 이상, 자리 안 겹침, 문이 모두 이어짐, 적 45마리 이상이고 방마다 다른 조합', plan162.count >= 14 && plan162.stage && !plan162.overlap.length && !plan162.links.length && !plan162.falls.length && plan162.added >= 45 && plan162.mixes[0] === plan162.mixes[1] && plan162.names, JSON.stringify(plan162));
-  check('생명 그릇은 하나, 결정 더미와 휴식처가 있고, 곳간 뚜껑은 아래에서만 열림', plan162.bowls === 1 && plan162.gems >= 8 && plan162.benches.length >= 3 && plan162.lid0 && plan162.lid1, JSON.stringify(plan162));
+  check('생명 그릇은 하나, 결정 더미와 휴식처가 있고, 곳간 뚜껑은 걸쇠를 쳐야 열림', plan162.bowls === 1 && plan162.gems >= 8 && plan162.benches.length >= 3 && plan162.lid0 && plan162.lid1, JSON.stringify(plan162));
 
   // 163. 새 적 셋: 구르는 옹기, 풍로, 석등나방
   const foes163 = await page.evaluate(() => {
@@ -189,7 +189,7 @@
     const pest = i => { const p = g.room.pestles[i]; until(() => RB.pestle(p).st === 'rise', 400); return until(() => RB.pestle(p).st === 'up', 200); }, calm = () => until(() => RB.breath().st === 'blow', 700) && until(() => RB.breath().st === 'rest', 200);
     const fight = (max = 9000) => { let n = 0; while (g.bossList().some(Boolean) && n++ < max) { const q = g.bossList().find(Boolean); P.inv = 9; P.hp = 99; const d = q.x + q.w / 2 - P.x - 8; g.held.right = d > 50; g.held.left = d < -50; if (Math.abs(d) <= 50) P.face = Math.sign(d) || 1; g.release('attack'); if (Math.abs(d) < 92) g.press('attack'); g.frames(1); } g.release('attack'); H.reset(); g.frames(60); P.hp = 99; P.inv = 0; return !g.bossList().some(Boolean); };
     // 입구: 위에서도 뚜껑을 열 수 있음
-    go('ember2', 8, 19); out.lid = [g.grid[20][11] === 'q', walk(16), (cut('left'), g.S.got['ember2:gate:lid'] === true && g.S.got['kiln4:gate:lid'] === true), walk(11.4), drop() === 'kiln4', P.onGround];
+    go('ember2', 8, 19); out.lid = [g.grid[20][11] === 'q', walk(7.9), (cut('right'), g.S.got['ember2:gate:lid'] === true && g.S.got['kiln4:gate:lid'] === true), walk(11.4), drop() === 'kiln4', P.onGround];
     go('kiln4', 48, 19); out.kiln4 = [walk(51), drop() === 'kiln7', P.onGround, climb(56.5) === 'kiln4'];
     // 갓 활공도 없이 (2스테이지에 막 들어온 몸으로)
     go('kiln7', 50, 19); out.kiln7 = [walk(48.6), hop(44.5, 17), wheel(0, -1), pest(0), hop(35.6, 15, { tol: 1.4 }), wheel(1, -1), hop(26, 17, { tol: 1.4 }), wheel(2, -1), pest(2), hop(18.6, 14, { tol: 1.4 }), wheel(3, -1), hop(10.5, 19, { tol: 2 }), ok(), walk(5), drop() === 'kiln8'];
@@ -241,14 +241,14 @@
 
   // 170. 새 장치의 규칙: 물레는 나르고 뒤집힘, 공이·불숨·거울 빛은 예고 뒤에만 다치고 피할 곳이 있음
   const gear170 = await page.evaluate(() => {
-    window.__game.aim = { at: null, by: null }; const g = window.__game, RB = g.WB.roads, P = g.P, out = {}, until = (f, n = 900) => { while (!f() && n-- > 0) g.frames(1); return n > 0; }, hurtAt = f => { P.hp = 9; P.inv = 0; f(); return 9 - P.hp; };
+    window.__game.aim = { at: null, by: null }; const g = window.__game, RB = g.WB.roads, P = g.P, out = {}, until = (f, n = 900) => { while (!f() && n-- > 0) g.frames(1); return n > 0; }, hurtAt = (f, ready) => { if (ready) { P.inv = 9; ready(); } P.hp = 9; P.inv = 0; f(); return 9 - P.hp; };   // ready: 자리에 서기 전, 때를 기다리는 동안은 세지 않음
     const go = (r, x, y, o) => { H.setup(r, x, y, { claw: true, dash: true, maxHp: 9, bossDead: true, ...o }); g.clearEnemies(); g.frames(3); };
     go('kiln7', 43, 17); const x0 = P.x; g.frames(20); const a = P.x - x0; RB.D.wheels[0].dir = -1; g.frames(30); const x1 = P.x; g.frames(15); out.wheel = a > 10 && P.x < x1 - 8;
     const p = g.room.pestles[0]; let warn = 0, ph = ''; until(() => RB.pestle(p).st === 'up'); until(() => { const s = RB.pestle(p).st; if (s === 'shake') warn += 1 / 60; return s === 'drop'; }); out.pestWarn = +warn.toFixed(2);
-    out.pest = [hurtAt(() => { until(() => RB.pestle(p).st === 'shake'); P.y = 16 * 24 - 30; for (let i = 0; i < 50; i++) { P.x = 34 * 24 - 8; P.y = 16 * 24 - 30; g.frames(1); } }), hurtAt(() => { until(() => RB.pestle(p).st === 'shake'); for (let i = 0; i < 50; i++) { P.x = 31.6 * 24; P.y = 16 * 24 - 30; g.frames(1); } })];
+    out.pest = [hurtAt(() => { for (let i = 0; i < 50; i++) { P.x = 34 * 24 - 8; P.y = 16 * 24 - 30; g.frames(1); } }, () => until(() => RB.pestle(p).st === 'shake')), hurtAt(() => { for (let i = 0; i < 50; i++) { P.x = 31.6 * 24; P.y = 16 * 24 - 30; g.frames(1); } }, () => { until(() => RB.pestle(p).st === 'up'); until(() => RB.pestle(p).st === 'shake'); })];
     const gust = x => hurtAt(() => { until(() => RB.breath().st === 'warn'); let w = 0; until(() => { P.x = x * 24; w += 1 / 60; return RB.breath().st === 'blow'; }); out.breathWarn = +w.toFixed(2); for (let i = 0; i < 80; i++) { P.x = x * 24; g.frames(1); } }); go('kiln8', 15, 19); out.breath = [gust(15), gust(17.4), gust(24)];
     go('moon8', 30, 19, { glide: true, vine: true, shade: true, crabDead: true }); const b = g.room.mirror.beams[0], mx = 78 - (b.x + 0.5); out.twin = Math.abs(RB.twinX() / 24 - (78 - (P.x + 8) / 24)) < 0.05;
-    out.beam = [hurtAt(() => { until(() => !RB.beamOn(b).on); until(() => RB.beamOn(b).on); for (let i = 0; i < 40; i++) { P.x = mx * 24 - 8; g.frames(1); } }), hurtAt(() => { until(() => !RB.beamOn(b).on); until(() => RB.beamOn(b).on); for (let i = 0; i < 40; i++) { P.x = 28.6 * 24 - 8; g.frames(1); } })];
+    out.beam = [hurtAt(() => { for (let i = 0; i < 40; i++) { P.x = mx * 24 - 8; g.frames(1); } }, () => { until(() => !RB.beamOn(b).on); until(() => RB.beamOn(b).on); }), hurtAt(() => { for (let i = 0; i < 40; i++) { P.x = 28.6 * 24 - 8; g.frames(1); } }, () => { until(() => !RB.beamOn(b).on); until(() => RB.beamOn(b).on); })];
     out.cam = Math.abs(g.cam.x - (39 * 24 - 480)) < 3; return out;   // 나와 그림자가 한 화면에
   });
   check('물레·공이·불숨·거울 그림자: 예고 0.4초 이상, 숨을 곳에서는 안 다침', gear170.wheel && gear170.pestWarn >= 0.4 && gear170.breathWarn >= 0.4 && gear170.pest.join() === '1,0' && gear170.breath[0] === 1 && gear170.breath[1] === 0 && gear170.breath[2] === 0 && gear170.twin && gear170.beam.join() === '1,0' && gear170.cam, JSON.stringify(gear170));
@@ -269,14 +269,14 @@
     const ready = (room, o) => { H.setup(room, 14, 19, o); const b = g.MB.b; for (let i = 0; i < 400 && ['sleep', 'wake'].includes(b.state); i++) { P.inv = 9; P.x = 14 * 24; g.frames(1); } g.MB.obj.length = 0; g.projs.length = 0; b.seq = ['x']; return b; };
     // 풀무: 바람 위를 돌던 흙타래가 떠올랐다 무너짐. 굴렁쇠: 베면 되돌아가 크게 다침
     { const b = ready('kiln9', A), hp = b.hp; b.state = 'spin'; b.t = 3; b.fling = 9; b.vx = 0; b.x = 13 * 24; g.WB.B.bel[1] = 2; P.x = 20 * 24; let f = false; for (let i = 0; i < 200 && b.state !== 'stun'; i++) { P.inv = 9; g.frames(1); f ||= b.state === 'float'; } out.topple = f && b.state === 'stun' && b.hp < hp && b.t > 2; }
-    { const b = ready('kiln9', A), hp = b.hp; b.x = 24 * 24; b.state = 'recover'; b.t = 5; P.x = 14 * 24; P.y = 20 * 24 - 30; g.MB.obj.push({ k: 'hoop', x: P.x + 60, y: 460, vx: -200, vy: 0, t: 0, a: 0, bounces: 0 }); P.face = 1; P.inv = 9; g.press('attack'); g.frames(2); g.release('attack'); const o = g.MB.obj[0], back = o && o.mine && o.vx > 0; g.frames(60); out.hoop = back && b.hp < hp; }
+    { const b = ready('kiln9', A), hp = b.hp; b.x = 24 * 24; b.state = 'recover'; b.t = 5; P.x = 14 * 24; P.y = 20 * 24 - 30; g.MB.obj.push({ k: 'hoop', x: P.x + 60, y: 460, vx: -200, vy: 0, t: 0, a: 0, bounces: 0 }); P.face = 1; P.inv = 9; g.press('attack'); g.frames(2); g.release('attack'); const o = g.MB.obj[0], back = o && o.mine && o.vx > 0; g.frames(60); out.hoopDmg = [hp - b.hp, g.MB.obj.filter(q => q.k === 'hoop').length]; out.hoop = back && hp - b.hp === (1 + g.S.nail) * 2 && !out.hoopDmg[1]; }   // 되돌아간 굴렁쇠는 한 번만 다치게 하고 사라짐
     // 겹귀: 뛰어오른 사이에 뒤집으면 떨어짐. 환한 귀는 빛에서만, 그늘진 귀는 그림자에서만
     { const b = ready('moon7', B3); b.x = 26 * 24; b.state = 'tele_hops'; b.t = 0; P.x = 12 * 24; g.frames(16); const up = b.state === 'hop'; P.flipCd = 0; g.press('shade'); g.frames(1); g.release('shade'); let f = false; for (let i = 0; i < 90 && b.state !== 'stun'; i++) { P.inv = 9; g.frames(1); f ||= b.state === 'tumble'; } out.fall = up && f && b.state === 'stun' && b.t > 1.8; }
     out.ears = []; for (const s of [0, 1]) for (const ph of [0, 1]) { const b = ready('moon7', B3); if (g.phase !== ph) { P.flipCd = 0; g.press('shade'); g.frames(1); g.release('shade'); g.frames(40); } b.x = 34 * 24; b.state = 'recover'; b.t = 9; P.x = 12 * 24; P.hp = 9; P.inv = 0; P.shadeT = 0; g.MB.obj.push({ k: 'cres', s, x: P.x + 90, y: 450, vx: -330, delay: 0, t: 0 }); g.frames(50); out.ears.push(9 - P.hp); }
     return out;
   });
   for (const k of ['coil', 'ear']) check(`${k === 'coil' ? '흙타래' : '겹귀'}: 기술 다섯 가지 이상과 2단계의 새 기술, 예고 0.4초 이상, 붙어 베면 40~60초`, mids171[k].n1 >= 5 && mids171[k].fresh.length >= 1 && mids171[k].min >= 0.4 && mids171[k].raged && mids171[k].dead && mids171[k].avg >= 38 && mids171[k].avg <= 62, JSON.stringify(mids171[k]));
-  check('지역 장치로 틈을 만듦: 풀무에 떠오른 흙타래, 되돌려 친 굴렁쇠, 뒤집기에 놀란 겹귀, 빛·그림자에만 다치는 귀', mids171.topple && mids171.hoop && mids171.fall && mids171.ears.join() === '1,0,0,1', JSON.stringify({ t: mids171.topple, h: mids171.hoop, f: mids171.fall, e: mids171.ears }));
+  check('지역 장치로 틈을 만듦: 풀무에 떠오른 흙타래, 되돌려 친 굴렁쇠, 뒤집기에 놀란 겹귀, 빛·그림자에만 다치는 귀', mids171.topple && mids171.hoop && mids171.fall && mids171.ears.join() === '1,0,0,1', JSON.stringify({ t: mids171.topple, h: mids171.hoop, hd: mids171.hoopDmg, f: mids171.fall, e: mids171.ears }));
 
   // 172. 중간 보스의 앞뒤: 문이 닫히고, 지면 다시 처음부터, 이기면 저장되고 열쇠가 나오고, 기억 버섯으로 다시 겨룸. 지도·업적에도 나옴
   const after172 = await page.evaluate(() => {
@@ -287,7 +287,7 @@
       g.MB.b.hp = 40; P.inv = 0; P.shadeT = 0; P.hp = 1; let n = 0; while (!P.dead && n++ < 1500) { P.inv = 0; P.x = g.MB.b.x + 10; g.frames(1); } L.lost = P.dead; n = 0; while (P.dead && n++ < 600) g.frames(1); g.frames(60); L.away = !g.S[flag]; g.cancelTransition(); g.loadRoom(room, { x: 12, y: 19 }); L.again = g.MB.b.hp === g.MB.b.maxHp;
       const b = g.MB.b; for (let i = 0; i < 300 && ['sleep', 'wake'].includes(b.state); i++) { P.inv = 9; g.frames(1); } b.hp = 0; g.defeat(b, kind); L.saved = g.loadSave()[flag] === true; for (let i = 0; i < 260; i++) { P.inv = 9; g.frames(1); } L.gone = !g.MB.b; L.open = g.grid[gy][gx] === '.'; L.stage = g.mode === 'play'; H.setup(room, 21, 19, { ...o, [flag]: true }); g.frames(5); L.key = g.S.got['key:' + key] === true; L.stay = !g.MB.b;
       // 기억 버섯
-      g.S.endPending = false; const [, ex, ey] = g.ECHO ? g.ECHO[room] : [0, kind === 'coil' ? 6 : 12, 19]; P.x = ex * 24 + 4; P.y = (ey + 1) * 24 - 30; g.frames(20); g.press('up'); g.frames(2); g.release('up'); n = 0; while (!g.echo && n++ < 200) g.frames(1); L.echo = !!g.echo && !!g.MB.b; if (g.MB.b) { const e = g.MB.b; for (let i = 0; i < 300 && ['sleep', 'wake'].includes(e.state); i++) { P.inv = 9; g.frames(1); } e.hp = 0; g.defeat(e, kind); for (let i = 0; i < 300; i++) { P.inv = 9; g.frames(1); g.render(i / 60); } L.echoEnd = !g.MB.b && g.mode === 'play'; }
+      g.S.endPending = false; const [, ex, ey] = g.ECHO ? g.ECHO[room] : [0, kind === 'coil' ? 6 : 12, 19]; P.x = ex * 24 + 4; P.y = (ey + 1) * 24 - 30; g.frames(20); for (let i = 0; i < 6; i++) g.render(2 + i / 6); g.press('up'); g.frames(2); g.release('up'); n = 0; while (!g.echo && n++ < 200) g.frames(1); L.echo = !!g.echo && !!g.MB.b; if (g.MB.b) { const e = g.MB.b; for (let i = 0; i < 300 && ['sleep', 'wake'].includes(e.state); i++) { P.inv = 9; g.frames(1); } e.hp = 0; g.defeat(e, kind); for (let i = 0; i < 300; i++) { P.inv = 9; g.frames(1); g.render(i / 60); } L.echoEnd = !g.MB.b && g.mode === 'play'; }
     }
     out.ach = g.PF && g.PF.ACH ? ['coil', 'ear', 'wells'].every(id => g.PF.ACH.some(a => a.id === id)) : 'none'; return out;
   });

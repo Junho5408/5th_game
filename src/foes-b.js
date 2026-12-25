@@ -13,15 +13,15 @@
   const WD = window.WORLD, T = WD.T;
   const DEF = {
     coil: {
-      hp: 170, w: 64, h: 72, flag: 'coilDead', tune: 'crab', light: ['#ffb27a', '#ffd06a'], pad: 62,
+      hp: 220, w: 64, h: 72, flag: 'coilDead', tune: 'crab', light: ['#ffb27a', '#ffd06a'], pad: 62,
       combos: { 1: ['<sweep', 'hoop', '<sweep spring', 'spin', '>hoop spring', 'vents', '>spin sweep'], 2: ['lid sweep', 'hoop spin', '<sweep sweep spring', 'spring spring', 'vents hoop', 'lid spin', 'spin vents'] },
       come: { at: 1.7, stir: [0.45, 0.9, 1.35], col: '#ffb27a', sfx: 'rock', roar: ['roar', 'crumble'], name: '흙타래', line: '끝내 가마에 들지 못한 큰 항아리' },
       rage: { col: '#7ae0d0', name: '흙타래', line: '몸이 저절로 구워지고 있다', roar: ['roar', 'flame'], next: 'idle' },
       die: { pop: 1.5, end: 2.9, col: '#ffcf9a', sfx: 'rock', cry: 'crumble', shards: 40, flag: 'coilDead', room: 'kiln9', line: '물레가 멎고, 그릇 하나가 남았다' }, echo: ['kiln9', 6, 19],
     },
     ear: {
-      hp: 230, w: 50, h: 82, flag: 'earDead', tune: 'hart', light: ['#e6dcff', '#ffd6a0'], pad: 60,
-      combos: { 1: ['<pound', 'hops', '>stars', 'ears', '<pound pound', '>throw', 'stars hops', 'ears pound'], 2: ['moons', 'hops ears', '<pound pound hops', 'throw stars', 'ears ears', 'moons pound', '>throw hops', 'stars ears'] },
+      hp: 285, w: 50, h: 82, flag: 'earDead', tune: 'hart', light: ['#e6dcff', '#ffd6a0'], pad: 60,
+      combos: { 1: ['<pound', 'hops', '>stars', 'ears', '<pound pound', '>throw', 'stars hops', 'ears pound', 'throw pound'], 2: ['moons', 'hops ears', '<pound pound hops', 'throw stars', 'ears ears', 'moons pound', '>throw hops', 'stars ears'] },
       come: { at: 1.8, stir: [0.5, 1, 1.45], col: '#d9ccff', sfx: 'toll', roar: ['roar', 'star'], name: '겹귀', line: '두 달을 한 귀씩 듣는 방아꾼' },
       rage: { col: '#ff9ad0', name: '겹귀', line: '못 속의 그림자가 따로 움직인다', roar: ['roar', 'release'], next: 'idle' },
       die: { pop: 1.6, end: 3, col: '#e6dcff', sfx: 'star', cry: 'release', shards: 50, flag: 'earDead', room: 'moon7', line: '공이를 내려놓고 달로 돌아갔다' }, echo: ['moon7', 12, 19],
@@ -40,6 +40,7 @@
       if (E.echo || !E.S[D.flag]) { M.kind = e.type; M.b = { x: e.x * T - D.w / 2 + 12, y: (e.y + 2) * T - D.h, w: D.w, h: D.h, hp: E.BHP(D.hp), maxHp: E.BHP(D.hp), vx: 0, vy: 0, state: 'sleep', t: 0, face: -1, flash: 0, last: null, phase: 1, hx: 0, spin: 0 }; } return true;
     }
     const BAD = ['dead', 'sleep', 'wake'], hurtBox = b => M.kind === 'coil' ? { x: b.x - 8, y: b.y - 12, w: b.w + 16, h: b.h + 12 } : { x: b.x - 8, y: b.y - 6, w: b.w + 16, h: b.h + 6 };
+    const debut = (b, seq) => { if (b.phase === 2 && !b.shown) { b.shown = true; b.seq = seq; b.len = seq.length; } };   // 2단계의 첫 기술은 언제나 새 기술
     const hits = () => M.b ? [[M.b, M.kind, hurtBox(M.b), BAD]] : [];
     const can = () => !P.dead && P.hazardT <= 0, touch = (box, x) => { if (can() && overlap(P, box)) E.hurt(1, x); };
     const wave = (x, d, top, col, kind) => E.waves.push({ x: x - 13, y: floorY - 26, w: 26, h: 26, vx: d, top, rise: 0.2, life: 3.2, kind, color: col });
@@ -66,7 +67,7 @@
       const R = E.room; b.spin += dt * (b.state === 'spin' ? 22 : b.state === 'idle' ? 5 : 1.5);
       switch (b.state) {
         case 'idle': b.face = toP; if (Math.abs(dx) > 120) walk(b, toP * (fast ? 96 : 74), dt);
-          if (b.t <= 0) { const k = E.nextMove(b, 'coil'); b.state = 'tele_' + k; b.t = TL({ sweep: fast ? 0.46 : 0.54, spring: 0.5, hoop: 0.5, spin: 0.6, vents: 0.55, lid: 0.55 }[k]); snd({ sweep: 'crumble', spring: 'crumble', hoop: 'rock', spin: 'gather', vents: 'gather', lid: 'clink' }[k], cx(b), 0.8); } break;
+          if (b.t <= 0) { debut(b, ['lid', 'sweep']); const k = E.nextMove(b, 'coil'); b.state = 'tele_' + k; b.t = TL({ sweep: fast ? 0.46 : 0.54, spring: 0.5, hoop: 0.5, spin: 0.6, vents: 0.55, lid: 0.55 }[k]); snd({ sweep: 'crumble', spring: 'crumble', hoop: 'rock', spin: 'gather', vents: 'gather', lid: 'clink' }[k], cx(b), 0.8); } break;
         case 'tele_sweep': if (b.t <= 0) { b.state = 'sweep'; b.t = 0.36; snd('swoop', cx(b)); E.shake(5); } break;
         case 'sweep': { const u = 1 - b.t / 0.36, L = SWEEP * Math.sin(Math.min(1, u * 1.5) * Math.PI / 2); if (u < 0.75) touch({ x: b.face > 0 ? cx(b) + 20 : cx(b) - 20 - L, y: floorY - 26, w: L, h: 24 }, cx(b)); if (Math.random() < 0.5) burst(cx(b) + b.face * (30 + L), floorY - 4, 2, '#d9a37a', 120, 0.4, 3); if (b.t <= 0) { b.state = 'recover'; b.t = fast ? 0.5 : 0.72; } break; }
         case 'tele_spring': b.face = toP; if (b.t <= 0) { b.state = 'spring'; b.vy = -840; b.vx = Math.max(-430, Math.min(430, dx / 0.92)); snd('djump', cx(b)); snd('rock', cx(b), 0.6); burst(cx(b), floorY, 14, '#d9a37a', 220, 0.5, 3); } break;
@@ -96,7 +97,7 @@
       const pound = x => { for (const d of [-1, 1]) wave(x + d * 34, d * 105, fast ? 310 : 260, '#cdb8ff', 'crystal'); E.shake(9); snd('boom', x); snd('toll', x, 0.5); burst(x, floorY, 18, '#e6dcff', 280, 0.6, 3); };
       switch (b.state) {
         case 'idle': b.face = toP; if (Math.abs(dx) > 130) { if (fall() && b.vy === 0) { b.vy = -190; } walk(b, toP * (fast ? 120 : 92), dt); }
-          if (b.t <= 0 && b.y + b.h > floorY - 3) { const k = E.nextMove(b, 'ear'); b.state = 'tele_' + k; b.t = TL({ pound: fast ? 0.46 : 0.56, hops: 0.48, stars: 0.55, ears: 0.6, throw: 0.55, moons: 0.7 }[k]); b.vy = 0; snd({ pound: 'gather', hops: 'crumble', stars: 'toll', ears: 'release', throw: 'gather', moons: 'gather' }[k], cx(b), 0.8); } break;
+          if (b.t <= 0 && b.y + b.h > floorY - 3) { debut(b, ['moons']); const k = E.nextMove(b, 'ear'); b.state = 'tele_' + k; b.t = TL({ pound: fast ? 0.46 : 0.56, hops: 0.48, stars: 0.55, ears: 0.6, throw: 0.55, moons: 0.7 }[k]); b.vy = 0; snd({ pound: 'gather', hops: 'crumble', stars: 'toll', ears: 'release', throw: 'gather', moons: 'gather' }[k], cx(b), 0.8); } break;
         case 'tele_pound': if (b.t > 0.16) b.face = toP; if (b.t <= 0) { b.state = 'pound'; b.t = 0.24; pound(cx(b) + b.face * 62); if (b.twinX != null && E.phase === 1) pound(b.twinX - b.face * 62); } break;
         case 'pound': if (b.t > 0.1) touch({ x: b.face > 0 ? cx(b) + 14 : cx(b) - 98, y: floorY - 66, w: 84, h: 66 }, cx(b)); if (b.t <= 0) { b.state = 'recover'; b.t = fast ? 0.5 : 0.72; } break;
         case 'tele_hops': b.face = toP; if (b.t <= 0) { b.n = 3; b.state = 'hop'; b.vy = -690; b.vx = Math.max(-300, Math.min(300, dx / 0.66)); snd('djump', cx(b)); } break;
@@ -126,12 +127,13 @@
     function objects(dt) {
       const b = M.b, W = E.room.w * T;
       for (const o of M.obj) {
+        if (o.dead) continue;
         if (o.delay > 0) { o.delay -= dt; continue; } const was = o.t; o.t += dt;
         if (o.k === 'hoop') {
           o.vy += 1150 * dt; o.y += o.vy * dt; o.x += o.vx * dt; o.a += o.vx / 20 * dt; if (o.y > floorY - 20) { if (o.vy > 160) snd('rock', o.x, 0.35); o.y = floorY - 20; o.vy = o.vy > 220 ? -o.vy * 0.32 : 0; }
           if (o.x < T + 20 || o.x > W - T - 20) { o.x = Math.max(T + 20, Math.min(W - T - 20, o.x)); o.vx *= -1; o.bounces++; snd('rock', o.x, 0.7); burst(o.x, o.y, 8, '#d9a37a', 200, 0.5, 3); if (o.mine || o.bounces > 1) o.dead = true; }
           if (o.fast && !o.mine && o.vy === 0 && (o.trail -= dt) <= 0 && o.vx) { o.trail = 0.3; M.obj.push({ k: 'patch', x: o.x, t: -0.12 }); }
-          if (o.mine) { if (b && !BAD.includes(b.state) && overlap({ x: o.x - 18, y: o.y - 18, w: 36, h: 36 }, hurtBox(b))) { o.dead = true; b.hp -= E.nailDamage() * 2; b.flash = 0.12; snd('hit', o.x); snd('rock', o.x); E.shake(7); E.freeze(0.07); burst(o.x, o.y, 26, '#ffcf9a', 320, 0.7, 4); if (b.hp <= 0) E.defeat(b, 'coil'); else if (b.phase === 1 && b.hp <= b.maxHp / 2) E.enrage(b, 'coil'); return; } }
+          if (o.mine) { if (b && !BAD.includes(b.state) && overlap({ x: o.x - 18, y: o.y - 18, w: 36, h: 36 }, hurtBox(b))) { o.dead = true; b.hp -= E.nailDamage() * 2; b.flash = 0.12; snd('hit', o.x); snd('rock', o.x); E.shake(7); E.freeze(0.07); burst(o.x, o.y, 26, '#ffcf9a', 320, 0.7, 4); if (b.hp <= 0) E.defeat(b, 'coil'); else if (b.phase === 1 && b.hp <= b.maxHp / 2) E.enrage(b, 'coil'); break; } }
           else touch({ x: o.x - 14, y: o.y - 14, w: 28, h: 32 }, o.x); if (o.t > 7) o.dead = true;
         } else if (o.k === 'patch') { if (o.t > 0.1 && o.t < 0.85) touch({ x: o.x - 11, y: floorY - 20, w: 22, h: 20 }, o.x); if (o.t > 1) o.dead = true; }
         else if (o.k === 'aim') { if (was < 0 && o.t >= 0) { E.addCol(Math.max(2 * T, Math.min(W - 2 * T, cx(P))), { warn: TL(0.62), live: 0.34, w: 44, h: 9 * T }); snd('gather', cx(P), 0.5); o.dead = true; } }

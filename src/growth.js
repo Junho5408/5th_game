@@ -318,7 +318,7 @@
       step, begin, box, ready, mult, toFoe, toBoss, scale, after, swing, take, blocked, drawItem, drawWorld, glyph, menu, vary, map, relics, art, dewOn, nextSave, open, close, act, depart,
       drawUI(t) { if (!win) return; if (G.mode === 'shop') drawShop(shopState(G.S), win, t); else if (G.mode === 'cycle') drawCycle(t); },
       reach: REACH, slot: () => bought('slot') ? 1 : 0, scarf: (was) => { const id = S1(G.S).scarf; return id === 'spring' ? spring(G.time) : (GOODS.find(g => g.id === id) || {}).col || was(); }, trail: () => TRAIL[S1(G.S).trail] || null,
-      heavy: () => G.easy ? 1 : 2, opener: kind => OPENER[kind].slice(), combos: (kind, base) => cyc() ? COMBOS2[kind] : base, bossHp: () => cyc() ? 1.2 : 1, bossLine: kind => cyc() ? CYCLE.boss[kind] : null, endLine: s => cyc() ? CYCLE.end : s,
+      heavy: () => G.easy ? 1 : 2, opener: kind => (OPENER[kind] || []).slice(), combos: (kind, base) => cyc() && COMBOS2[kind] || base, bossHp: () => cyc() ? 1.2 : 1, bossLine: kind => cyc() ? CYCLE.boss[kind] : null, endLine: s => cyc() ? CYCLE.end : s,
       lose: n => G.has('u2') ? Math.floor(n / 2) : 0, cycle: cyc, spill(it) { return relicOf(it); }, locked, RELICS, GOODS, shop: () => shopState(G.S), get win() { return win; }, get dew() { return dew; }, set dew(v) { dew = v; }, get chain() { return chain; },
       asked() { const g = gr(); if (!G.S.ended || g.asked) return; g.asked = 1; open('cycle'); },
     };

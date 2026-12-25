@@ -4792,7 +4792,7 @@
     ctx.restore();
   }
   function drawEcho(time) {
-    const e = echoSpot(); if (!e) return; const { x, y } = e, col = RAGE[e.kind].col, L = BIG[e.kind], done = L.every(m => (S.perfect || {})[m.id]), br = Math.sin(time * 2), near = nearEcho() ? 1 : 0;
+    const e = echoSpot(); if (!e) return; const { x, y } = e, col = RAGE[e.kind].col, L = BIG[e.kind] || [], done = L.length > 0 && L.every(m => (S.perfect || {})[m.id]), br = Math.sin(time * 2), near = nearEcho() ? 1 : 0;
     halo2(x, y - 26, 62 + br * 4 + near * 12, 'rgba(150,190,255,0.5)');
     for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; if (Math.sin(a) < 0) toadstool(x + Math.cos(a) * 30, y + 1 + Math.sin(a) * 3, 6 + (i % 3), 3.6, '#7f9cf0', '#dfe6ff', 0.6); }
     toadstool(x - 13, y, 15, 7, '#7f9cf0', '#dfe6ff', -3); toadstool(x + 13, y, 11, 6, '#9ab4ff', '#dfe6ff', 2.4); toadstool(x, y, 24 + br * 0.5, 13, done ? '#ffcf3f' : '#a9c4ff', '#eef2ff', 0);
@@ -4985,7 +4985,7 @@
     drawSigns();
     const ne = mode === 'play' && !P.dead && !transition && nearEcho();
     if (ne) {
-      const L = BIG[ne.kind], ex = Math.max(120, Math.min(TOUCH ? 730 : VW - 120, ne.x - cam.x)), ey = Math.min(TOUCH ? 318 : VH, ne.y - 104 - cam.y);   // 휴대폰: 방향·동작 단추에 가리지 않게
+      const L = BIG[ne.kind] || [], ex = Math.max(120, Math.min(TOUCH ? 730 : VW - 120, ne.x - cam.x)), ey = Math.min(TOUCH ? 318 : VH, ne.y - 104 - cam.y);   // 휴대폰: 방향·동작 단추에 가리지 않게
       hints([[TOUCH ? '↑' : lab('up'), `${RAGE[ne.kind].name}, 다시 겨루기`]], Math.max(130, ex), ey - 22, '#cfdcff');
       ctx.font = `13px ${FONT}`; const ws = L.map(m => ctx.measureText(m.name).width + 18), tw = ws.reduce((a, b) => a + b, 0) + (L.length - 1) * 14; let x = Math.max(24, ex - tw / 2);
       L.forEach((m, i) => { const on = (S.perfect || {})[m.id]; ell(x + 5, ey + 3, 4.4, 4.4)(); if (on) { ctx.fillStyle = UI.gold; ctx.fill(); } else { ctx.strokeStyle = 'rgba(236,228,204,0.6)'; ctx.lineWidth = 1.4; ctx.stroke(); } ctx.font = `13px ${FONT}`; ctx.textAlign = 'left'; ctx.fillStyle = on ? UI.gold : 'rgba(236,228,204,0.8)'; ctx.fillText(m.name, x + 15, ey + 7.5); x += ws[i] + 14; });

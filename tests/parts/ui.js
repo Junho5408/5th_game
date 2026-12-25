@@ -21,7 +21,7 @@
       for (const id in window.WORLD.rooms) for (const t of window.WORLD.rooms[id].texts || []) { n++; for (const s of [t.str, t.alt]) if (s && BAD.test(L.t(s))) out.push(`${id}: ${L.t(s)}`); }
       for (const s of Object.values(window.WORLD.sigils)) if (BAD.test(L.t(s.desc))) out.push(s.desc);
       g.toggleTune(true); await wait(); if (BAD.test(document.querySelector('#tune').innerText)) out.push('설정: ' + document.querySelector('#tune').innerText.split('\n').filter(s => BAD.test(s)).join()); g.toggleTune(false);
-    } L.set('ko'); await wait(); return { out, n };
+    } L.set('ko'); g.ST.journal.tab = 0; await wait(); return { out, n };
   });
   check('화면 글에 가운뎃점(·)과 긴 줄표(—)가 없음', !dots.out.length && dots.n > 300, JSON.stringify(dots));
 
@@ -73,7 +73,7 @@
   await page.evaluate(require('./ui-help.js'));
   const jr = await page.evaluate(() => {
     const g = window.__game, L = g.L10N, o = { bad: [] }; for (const lang of ['ko', 'en']) { L.set(lang); H.setup('start', 12, 19, { bossDead: true }); const st = g.S.story; for (const m of window.STORY.MEMS) st.mem[m.id] = 1; for (const k of ['blink', 'post', 'moro', 'glove', 'bell', 'simmer']) st.met[k] = 1; for (const q in window.STORY.TEXT.QUESTS) st.q[q] = 1; H.tap('journal'); for (let i = 0; i < 4; i++) { const b = UT.bad(); if (b.length) o.bad.push(lang + i + ' ' + b.slice(0, 2).join()); H.tap('skill'); } H.tap('journal'); g.frames(2); } L.set('ko');
-    H.setup('start', 12, 19, { bossDead: true }); H.tap('journal'); o.open = g.mode; UT.press('부탁'); o.tab = UT.texts().some(t => t.s === '아직 맡은 부탁이 없다'); UT.press('닫기'); g.frames(2); o.close = g.mode;
+    H.setup('start', 12, 19, { bossDead: true }); g.ST.journal.tab = 0; H.tap('journal'); o.open = g.mode; UT.press('부탁'); o.tab = UT.texts().some(t => t.s === '아직 맡은 부탁이 없다'); g.ST.journal.tab = 0; UT.press('닫기'); g.frames(2); o.close = g.mode;
     const q = window.STORY.SPOTS.blink[2]; H.setup(q.room, q.x - 1, q.y, { bossDead: true }); g.frames(10); H.tap('up'); g.frames(120); o.talk = g.mode; o.talkBad = UT.bad(); for (let i = 0; i < 12 && !UT.texts().some(t => t.s.startsWith('(')); i++) { H.tap('dash'); g.frames(3); } o.askBad = UT.bad(); o.ask = UT.texts().filter(t => t.s.startsWith('(')).length; return o;
   });
   check('기록장: 네 갈래 모두 두 언어로 글이 겹치지 않고, 마우스로 넘기고 닫음', !jr.bad.length && jr.open === 'journal' && jr.tab && jr.close !== 'journal', JSON.stringify(jr));
