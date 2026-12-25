@@ -32,7 +32,7 @@ function strings(src, line0 = 1) {
 }
 // HTML 조각이면 태그 사이의 글과 aria-label·title·placeholder만
 const pieces = s => /<\/?[a-z]/i.test(s) ? [...s.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>|<meta[^>]*>|<!--[\s\S]*?-->/g, '').matchAll(/(?:aria-label|title|placeholder)="([^"]*)"|>([^<]+)</g)].map(m => (m[1] || m[2]).trim()) : [s];
-function load() { const w = { window: {}, navigator: { language: 'en', languages: ['en'] }, localStorage: { getItem: () => null, setItem() {} } }; w.window = w; vm.runInNewContext(fs.readFileSync(path.join(root, 'src/l10n.js'), 'utf8'), w); w.L10N.set('en'); return w.L10N; }
+function load() { const w = { window: {}, navigator: { language: 'en', languages: ['en'] }, localStorage: { getItem: () => null, setItem() {} } }; w.window = w; for (const f of fs.readdirSync(path.join(root, 'src')).filter(f => f !== 'l10n.js')) for (const m of fs.readFileSync(path.join(root, 'src', f), 'utf8').matchAll(/\(window\.MORE_EN \|\|= \[\]\)\.push\(\{[\s\S]*?\n\s*\}\);/g)) vm.runInNewContext(m[0], w); vm.runInNewContext(fs.readFileSync(path.join(root, 'src/l10n.js'), 'utf8'), w); w.L10N.set('en'); return w.L10N; }
 function missing() {
   const L = load(), seen = new Set(), out = [];
   for (const f of [...fs.readdirSync(path.join(root, 'src')).filter(f => f.endsWith('.js') && f !== 'l10n.js').map(f => 'src/' + f), 'index.html']) {

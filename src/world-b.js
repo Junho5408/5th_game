@@ -383,7 +383,7 @@
     function swing(box) {
       let up = false; const once = o => { if (P.swingHits.has(o)) return false; P.swingHits.add(o); return true; };
       for (const b of E.room.bellows || []) if (overlap(box, { x: b.x * T - 6, y: b.y * T - 4, w: 36, h: 28 }) && once(b)) { pump(b); E.slashSpark(b.x * T + 12, b.y * T + 8); up = true; }
-      for (const l of B.levers) if (overlap(box, { x: l.x * T - 4, y: l.y * T - 10, w: 32, h: 34 }) && once(l)) { if (!l.on) { E.slashSpark(l.x * T + 12, l.y * T); pull(l); } }
+      for (const l of B.levers) if (overlap(box, { x: l.x * T - 4, y: l.y * T - 10, w: 32, h: 34 }) && once(l)) { if (!l.on) { E.slashSpark(l.x * T + 12, l.y * T); if (l.after && !E.S[l.after]) { snd('deny', l.x * T); continue; } pull(l); } }
       for (const p of B.pots) if (!p.gone && overlap(box, p) && once(p)) { E.slashSpark(cx(p), cy(p)); smash(p, P.atkDir === 'side' ? P.face : 0); up = true; }
       return up;
     }
@@ -684,7 +684,9 @@
       for (const f of R.falls || []) L.push({ x: (f.x0 + f.x1 + 1) / 2 * T, y: Math.max(f.y0 * T, Math.min((f.y1 + 1) * T, cy(P))), r: 120, i: 0.4, c: '#cfe0ff' });
       if (R.hall) { ORB.forEach((tx, i) => { if (E.S[FLAG[ECHO[RUSH[i]][0]]]) L.push({ x: tx * T + 12, y: 9 * T, r: 110, i: 0.7, c: RAGE[ECHO[RUSH[i]][0]].col }); }); L.push({ x: R.hall.x * T, y: (R.hall.y - 2) * T, r: 220, i: 0.85, c: '#b4ccff' }); }
     }
-    return { prep, build, flip, update, swing, clink, grip, wake, use, crystal, twin, scarf, sky, back, front, tone, hud, lights, emblem: id => EMBLEM[id](), still: frozen, soft: () => !!trial, foe: (e, dt, dx, dy, dist) => FOE[e.type](e, dt, dx, dy, dist),
+    // 두 열쇠의 문·물레·불숨·거울 그림자·달 웅덩이 (src/roads-b.js)
+    E.pull = pull; const RB = WD.attachRoads(E);
+    return { ...Object.fromEntries(Object.entries({ prep, build, update, back, front, hud, lights }).map(([k, f]) => [k, (...a) => { f(...a); RB[k](...a); }])), flip, swing: box => { const a = swing(box); return RB.swing(box) || a; }, roads: RB, clink, grip, wake, use, crystal, twin, scarf, sky, tone, emblem: id => EMBLEM[id](), still: frozen, soft: () => !!trial, foe: (e, dt, dx, dy, dist) => FOE[e.type](e, dt, dx, dy, dist),
       startRush, starList, footholds, RUSH, gradeOf, stamps, get B() { return B; }, get rush() { return rush; }, get trial() { return trial; } };
   };
 })();
