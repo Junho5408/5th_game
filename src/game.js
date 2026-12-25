@@ -111,7 +111,7 @@
     '기본': { left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'], jump: ['Space'], attack: ['KeyX', 'KeyJ', 'Mouse0'], dash: ['ShiftLeft', 'ShiftRight', 'Mouse2'], heal: ['KeyF'], skill: ['KeyE', 'KeyK'], shade: ['KeyQ', 'KeyL'] },
     '예전 (Z X C)': { left: ['ArrowLeft'], right: ['ArrowRight'], up: ['ArrowUp'], down: ['ArrowDown'], jump: ['KeyZ', 'Space'], attack: ['KeyX'], dash: ['KeyC', 'ShiftLeft'], heal: ['KeyA'], skill: ['KeyS'], shade: ['KeyD'] },
   };
-  const SYSKEYS = { Escape: 'pause', Enter: 'confirm', Tab: 'map', KeyM: 'map', KeyP: 'pause', KeyT: 'tune' };   // 겹치면 동작 키가 먼저
+  const SYSKEYS = { Escape: 'pause', Enter: 'confirm', Tab: 'map', KeyM: 'map', KeyP: 'pause', KeyT: 'tune', KeyN: 'journal' };   // 겹치면 동작 키가 먼저
   const BIND_KEY = 'sporewood-keys-v1', cloneKeys = o => JSON.parse(JSON.stringify(o));
   let binds = cloneKeys(KEYSETS['기본']);
   try { const b = JSON.parse(localStorage.getItem(BIND_KEY) || 'null'); if (b) {
@@ -487,7 +487,7 @@
     const saved = loadSave(), opts = saved ? ['continue', 'new'] : ['new'];
     const o = opts[Math.min(i, opts.length - 1)];
     snd('select');
-    startTransition(() => (o === 'continue' ? continueGame(saved) : newGame()));
+    startTransition(() => (o === 'continue' ? continueGame(saved) : (newGame(), ST.intro())));
   }
   function continueGame(saved) {
     S = saved;
@@ -2514,6 +2514,7 @@
     if (popup) { popup.t -= dt; if (popup.t <= 0) popup = null; }
     shake = Math.max(0, shake - dt * 30);
     hurtFlash = Math.max(0, hurtFlash - dt);
+    ST.step(dt);   // 이야기: 대화·기억·자막·뒷이야기 (story.js)
     if (mode === 'ending') { endT += dt; return; }
     if (mode !== 'play') return;
     if (freeze > 0) { freeze -= dt; return; }
@@ -2555,6 +2556,7 @@
   // 한 프레임마다 처리하는 메뉴 입력
   function handleMenus() {
     if (transition) return;
+    if (ST.menu()) return;
     if (mode === 'title') {
       if (consume('tune')) toggleTune();
       const saved = loadSave();
@@ -4520,6 +4522,7 @@
     for (const b of benches) drawRest(b, time); drawEcho(time);
     for (const b of bouncers) drawBouncer(b, time);
     for (const it of items) drawItem(it);
+    ST.drawWorld(time);
     // 잃어버린 결정(잔흔)
     if (S.lost && S.lost.room === room.id) {
       const lx = S.lost.x + 8, ly = S.lost.y + 14 + Math.sin(time * 2) * 4;
@@ -4593,6 +4596,7 @@
     for (const w of surges) if (w.t > 0) for (const y of [30, 100]) L.push({ x: w.x, y: w.fy - y, r: 170, i: 0.7, c: w.kind === 'swamp' ? '#8fe8c4' : '#ff9fb0' });
     if (haze) for (let y = 4; y < 21; y += 5) L.push({ x: haze.x, y: y * T, r: 150, i: 0.8, c: '#fff0b0' });
     if (bell) L.push({ x: BELL_X, y: BEAM_Y + 40, r: 120 + 60 * bell.swing, i: 0.45 + 0.4 * bell.swing, c: '#ffd59a' });
+    ST.lights(L);
     window.ART.lighting(ctx, art, L, cam, VW, VH);
     window.ART.post(ctx, art, VW, VH);
     if (flipFx > 0) { ctx.save(); const c = phase ? MOON : SUN, r = (1 - flipFx) * 900, x = cx(P) - cam.x, y = cy(P) - cam.y; ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = hexA(c, 0.5 * flipFx); ctx.lineWidth = 26 * flipFx; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke(); ctx.restore(); }   // 뒤집힐 때 번지는 고리
@@ -5117,18 +5121,19 @@
     });
     if (!TOUCH) hints([[nS > 4 ? '방향키' : '↑↓', '고르기'], [lab('jump'), '결정'], ['Esc', '닫기']], x + w / 2, y + h - 30);
   }
-  const PAUSE_OPTS = [['resume', '계속하기', 'Esc'], ['map', '지도', 'M'], ['tune', '설정', 'T'], ['title', '타이틀로', '']];
+  const PAUSE_OPTS = [['resume', '계속하기', 'Esc'], ['map', '지도', 'M'], ['journal', '기록장', 'N'], ['tune', '설정', 'T'], ['title', '타이틀로', '']];
   let pauseIdx = 0;
   function pauseAct(a) {
     snd('select');
     if (a === 'resume') mode = 'play';
     else if (a === 'map') { mode = 'map'; snd('map'); }
+    else if (a === 'journal') ST.openJournal();
     else if (a === 'tune') toggleTune(true);
     else if (a === 'title') startTransition(() => { mode = 'title'; titleIdx = 0; room = null; AU.music('title'); });
   }
   function drawPause() {
     ctx.fillStyle = 'rgba(2,6,8,0.62)'; ctx.fillRect(0, 0, VW, VH);
-    const w = 400, h = 340, x = VW / 2 - w / 2, y = VH / 2 - h / 2;
+    const w = 400, h = 156 + PAUSE_OPTS.length * 46, x = VW / 2 - w / 2, y = VH / 2 - h / 2;
     panel(x, y, w, h);
     ctx.textAlign = 'center'; ctx.fillStyle = UI.bone; ctx.font = `36px ${DISPLAY}`; ctx.fillText('잠시 멈춤', VW / 2, y + 58);
     flourish(VW / 2, y + 74, 80, UI.bone);
@@ -5399,9 +5404,9 @@
     if (skillBtn) skillBtn.style.visibility = S && (S.ember || S.vine) ? '' : 'hidden'; if (shadeBtn) shadeBtn.style.visibility = S && S.shade ? '' : 'hidden';
     if (mode === 'title' || !room) drawTitle(time);
     else {
-      const covered = mode === 'ending' && endT >= END_BLOOM + 1.3;   // 에필로그가 화면을 다 덮은 뒤에는 방을 그리지 않음
+      const covered = mode === 'ending' && endT >= END_BLOOM + 1.3 || ST.covers();   // 에필로그가 화면을 다 덮은 뒤에는 방을 그리지 않음
       if (!covered) {
-        const Z = rageZoom(); ctx.save(); if (Z) { ctx.translate(Z.x, Z.y); ctx.scale(Z.z, Z.z); ctx.translate(-Z.x, -Z.y); }
+        const Z = rageZoom() || ST.zoom(); ctx.save(); if (Z) { ctx.translate(Z.x, Z.y); ctx.scale(Z.z, Z.z); ctx.translate(-Z.x, -Z.y); }
         drawWorld(time); if (mode !== 'ending') { drawCome(time); drawRage(time); drawDying(time); } ctx.restore();
       }
       if (P.dead && mode === 'play') drawDeath();
@@ -5410,6 +5415,7 @@
       else if (mode === 'bench') drawBench();
       else if (mode === 'pause') drawPause();
       else if (mode === 'ending') drawEnding(time);
+      ST.drawUI(time);
     }
     if (transition) {
       const a = transition.phase === 'out' ? transition.t / 0.16 : 1 - transition.t / 0.2;
@@ -5570,6 +5576,15 @@
   const tuneBtn = document.getElementById('tune-btn'), dashBtn = document.querySelector('#touch [data-a="dash"]'), skillBtn = document.querySelector('#touch [data-a="skill"]'), shadeBtn = document.querySelector('#touch [data-a="shade"]');
   tuneBtn?.addEventListener('click', () => toggleTune());
 
+  // ───────────── 이야기 (story.js) ─────────────
+  // 인물·부탁·기억·도입·뒷이야기·기록장. 여기서는 상태와 그리기 도구만 건네줌. ctx는 그리는 중에 바뀌므로 늘 G.ctx로 읽음
+  const ST = window.STORY.create({
+    P, held, pressed, consume, snd, burst, cam, zone, hints, panel, knot, roundRect, wrap: wrapText, lab, shadow, FONT, DISPLAY, TOUCH, END_EPI, drawRest, stageGround, stageHero, stageShroom, coming, dying, dieQ, nearBench,
+    draw: { mass, limb, poly, ell, dots, strokes, halo, litSprite, hexA, rnd, toadstool, INK },
+    get S() { return S; }, get room() { return room; }, get ctx() { return ctx; }, get mode() { return mode; }, set mode(v) { mode = v; }, get endT() { return endT; }, set endT(v) { endT = v; }, get endInfo() { return endInfo; }, get transition() { return transition; }, get echo() { return echo; }, get fight() { return fight; }, get phase() { return phase; }, get embers() { return embers; }, get popupOn() { return !!popup; },
+    bosses: bossList, save: saveGame, popup: showPopup, banner: showBanner, flip(v) { lightFlip = v; }, on(g, f) { const was = ctx; ctx = g; try { f(); } finally { ctx = was; } },
+  });
+
   // ───────────── 루프 ─────────────
   let last = performance.now(), acc = 0;
   // 화면 한 프레임만큼 게임을 진행. 물리 단계가 한 번도 안 돈 프레임(120Hz 이상 모니터에서 생김)에는
@@ -5600,6 +5615,7 @@
 
   // 테스트·디버그용 훅
   window.__game = {
+    ST,
     P, held, pressed, lastSafe,
     get S() { return S; }, get mode() { return mode; }, set mode(v) { mode = v; }, startEnding, get endT() { return endT; }, set endT(v) { endT = v; }, get endInfo() { return endInfo; },
     get room() { return room; }, get grid() { return grid; }, get enemies() { return enemies; },

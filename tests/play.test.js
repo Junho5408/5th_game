@@ -835,11 +835,11 @@ function check(name, ok, info = '') {
     H.setup('start', 6, 19);
     tap('pause'); const m0 = g.mode;
     tap('down'); tap('confirm'); const m1 = g.mode;
-    tap('map'); tap('pause'); tap('down'); tap('down'); tap('down'); tap('confirm'); g.frames(80);
+    tap('map'); tap('pause'); tap('up'); tap('confirm'); g.frames(80);   // 맨 아래 칸이 타이틀 (칸이 늘어도 그대로)
     const m2 = g.mode;
     return { m0, m1, m2 };
   });
-  check('멈춤 메뉴: ↓+확인 → 지도, ↓↓↓+확인 → 타이틀', pauseNav.m0 === 'pause' && pauseNav.m1 === 'map' && pauseNav.m2 === 'title', JSON.stringify(pauseNav));
+  check('멈춤 메뉴: ↓+확인 → 지도, 맨 아래 칸(↑)+확인 → 타이틀', pauseNav.m0 === 'pause' && pauseNav.m1 === 'map' && pauseNav.m2 === 'title', JSON.stringify(pauseNav));
 
   // 엔딩: 빛 번짐 → 에필로그(건너뛰기 가능) → 결과 카드(보스 인장, 완료율) → 계속 탐험하기
   const endRun = await page.evaluate(() => {
