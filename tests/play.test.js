@@ -550,7 +550,7 @@ function check(name, ok, info = '') {
         const allow = (o.phase === 1 ? ['swoop', 'tele_feathers', 'tele_toll'].every(k => seen.has(k)) : seen.has('plunge')) || i > 9000;
         if (allow && Math.abs(dx) < 60 && Math.abs(dy) < 80 && p.atkCd <= 0) { H.hold('up', dy < -25); p.face = Math.sign(dx) || 1; g.press('attack'); }
       } else {
-        H.hold('up', false);
+        H.hold('up', false); H.hold('left', false); H.hold('right', false);   // 문양이 나올 때까지 제자리 (열린 구멍으로 떨어지지 않게)
         const it = g.items.find(x => x.type === '5');
         if (it) { const dx = it.x - g.P.x; H.hold('right', dx > 4); H.hold('left', dx < -4); }
         if (g.S.owned.includes('5')) { got5 = true; break; }
@@ -1078,7 +1078,7 @@ function check(name, ok, info = '') {
     out.frost8up = (() => { g.loadRoom('frost8', { x: 3, y: 19 }); g.cancelTransition(); g.clearEnemies(); g.frames(3); return [hop(6.5, 16), hop(12.5, 13), hop(18, 10), hop(13.5, 7), hop(18, 4), (g.press('jump'), g.frames(70), H.reset(), g.room.id === 'frost5')]; })();
     return out;
   });
-  const NEXT = { ember1: 'ember2', ember2: 'ember5', ember5: 'ember3', ember3: 'ember6', ember7: 'ember4', frost1: 'frost2', frost2: 'frost5', frost5: 'frost3', frost3: 'frost6', frost7: 'frost4' };
+  const NEXT = { ember1: 'ember2', ember2: 'ember9', ember5: 'ember3', ember3: 'ember6', ember7: 'ember4', frost1: 'frost2', frost2: 'frost9', frost5: 'frost3', frost3: 'frost10', frost7: 'frost4' };
   check('2·3스테이지 방: 이단 점프 없이 다치지 않고 통과', Object.entries(NEXT).every(([k, to]) => routes[k].slice(0, -1).every(Boolean) && routes[k][routes[k].length - 1] === to), JSON.stringify(routes));
   check('2·3스테이지 보물: 이단 점프 없이 닿음', ['e1top', 'e2top', 'e3H', 'f1top', 'f2top', 'ember8', 'ember8up', 'frost8', 'frost8up'].every(k => routes[k].every(Boolean)), JSON.stringify(routes));
 
@@ -1168,7 +1168,7 @@ function check(name, ok, info = '') {
     return { n: r.length, shown: r.every(([, p]) => p.width > 40), bad };
   });
   await phone.close();
-  check('터치 단추 여덟 개가 좁은 화면에서도 겹치지 않음', pads.n === 8 && pads.shown && !pads.bad.length, JSON.stringify(pads));
+  check('터치 단추 열 개가 좁은 화면에서도 겹치지 않음', pads.n === 10 && pads.shown && !pads.bad.length, JSON.stringify(pads));
 
   // 60. 흔들리는 풀: 지나가면 가는 쪽으로 눌렸다가 되돌아오고, 바람 구역에서는 바람 쪽으로 누우며, 판정에는 영향이 없음
   const grass = await page.evaluate(() => {
@@ -1196,7 +1196,7 @@ function check(name, ok, info = '') {
     g.rebind('jump', 'ShiftLeft'); o.swap = g.actOf('ShiftLeft') === 'jump' && Object.values(g.binds).every(b => b.length > 0); o.menu = !g.rebind('jump', 'Escape') && !g.rebind('jump', 'Enter');
     o.saved = JSON.parse(localStorage.getItem('sporewood-keys-v1')).jump.join() === 'ShiftLeft'; g.toggleTune(true); o.rows = document.querySelectorAll('[data-bind]').length; g.toggleTune(false); g.binds = g.KEYSETS['기본']; o.back = g.actOf('Space') === 'jump' && g.actOf('ShiftLeft') === 'dash'; return o;
   });
-  check('키 바꾸기: 저장·맞바꾸기·메뉴 키 보호·되돌리기', re.set && re.label && re.swap && re.menu && re.saved && re.rows === 8 && re.back, JSON.stringify(re));
+  check('키 바꾸기: 저장·맞바꾸기·메뉴 키 보호·되돌리기', re.set && re.label && re.swap && re.menu && re.saved && re.rows === 10 && re.back, JSON.stringify(re));
 
   // 62. 매복 방: 들어서면 문이 잠기고, 적이 예고 뒤에 나오고, 모두 이기면 열리고, 다시 가면 조용함
   const amb = await page.evaluate(() => {
@@ -1260,6 +1260,66 @@ function check(name, ok, info = '') {
   await page.waitForTimeout(1600);
   await page.screenshot({ path: path.join(__dirname, 'shot-boss.png') });
 
+  // 66. 기술이 필요한 방: 얻은 기술로 다치지 않고 끝까지 갈 수 있음
+  const trek = await page.evaluate(() => {
+    const g = window.__game, out = {}, P = g.P, tx = () => (P.x + 8) / 24, row = () => (P.y + P.h) / 24 - 1, steer = x => { const d = x - tx(); g.held.right = d > 0.2; g.held.left = d < -0.2; };
+    const tap = (k, n = 1) => { g.press(k); g.frames(n); g.release(k); };
+    const go = (room, x = 2, y = window.WORLD.rooms[room].h > 30 ? window.WORLD.rooms[room].h - 3 : 19, o = {}) => { H.setup(room, x, y, { claw: true, dash: true, djump: false, maxHp: 99, bossDead: true, crabDead: true, ...o }); P.hp = 99; g.frames(2); };
+    const walk = x => { let n = 0; while (Math.abs(tx() - x) > 0.25 && n++ < 400) { steer(x); g.frames(1); } H.reset(); g.frames(4); return Math.abs(tx() - x) < 0.8; };
+    const land = (x, r, max = 300) => { let n = 0; while (n++ < max) { steer(x); g.frames(1); if (P.onGround && Math.abs(row() - r) < 0.2 && Math.abs(tx() - x) < 0.7) break; } H.reset(); g.frames(2); return P.onGround && Math.abs(row() - r) < 0.2; };
+    const hop = (x, r, o = {}) => { let n = 0; g.press('jump'); while (n++ < 200) { steer(x); if (o.dash && n === 14) tap('dash'); if (o.flip === n) tap('shade'); g.frames(1); if (n > 5 && P.onGround && Math.abs(row() - r) < 0.2 && Math.abs(tx() - x) < 0.7) break; } H.reset(); g.frames(2); return P.onGround && Math.abs(row() - r) < 0.2; };
+    // 갓을 펴고 [x, 이 높이까지 오르면 다음] 을 차례로
+    const glide = (pts, x, r, jump = true) => { let n = 0; if (jump) { tap('jump', 12); } g.press('jump'); for (const [px, pr] of pts) { n = 0; while (n++ < 420 && row() > pr) { steer(px); g.frames(1); } } n = 0; while (n++ < 420) { steer(x); g.frames(1); if (P.onGround) break; } H.reset(); g.frames(2); return P.onGround && Math.abs(row() - r) < 0.2; };
+    const face = d => { H.hold(d); g.frames(1); H.reset(); g.frames(1); };
+    const cast = (d, up) => { let n = 0; while (P.skillCd > 0 && n++ < 90) g.frames(1); face(d); if (up) H.hold('up'); tap('skill'); H.reset(); g.frames(60); };
+    const zip = (i, o = {}) => { const h = g.room.hooks[i]; let n = 0; while (g.ringTarget() !== h && n++ < 90) { if (o.x != null) steer(o.x); g.frames(1); } if (g.ringTarget() !== h) return false; H.reset(); tap('skill'); n = 0; while (P.hook && n++ < 90) g.frames(1); return true; };
+    const leave = (d = 'right') => { const id = g.room.id; let n = 0; H.hold(d); while (g.room.id === id && n++ < 900) g.frames(1); H.reset(); g.frames(50); return g.room.id; };
+    const ok = () => P.hp === 99;
+    go('ember9'); out.ember9 = [walk(14), !!g.S.ember, walk(18), (cast('right'), g.frames(80), g.grid[19][21] === '.'), walk(25), (cast('right'), g.braz[0].lit > 0), walk(31), (cast('right', 1), g.braz[1].lit > 0), g.grid[19][40] === '.', ok(), leave()];
+    go('ember10'); out.ember10 = [walk(15), !!g.S.glide, walk(17), glide([[25, 7.5]], 30.5, 6), glide([[37, 9]], 48, 19), ok(), leave()];
+    go('ember11', 2, 43, { ember: true, glide: true }); out.ember11 = [walk(7.5), glide([[13, 27]], 19, 29), (cast('right'), g.frames(60), g.grid[29][21] === '.'), walk(27), glide([[31, 15.5]], 26, 17), walk(21), (cast('left'), g.braz[0].lit > 0), walk(17.5), (cast('left', 1), [g.braz[1].lit > 0, P.x / 24 | 0]), walk(27), glide([[31, 5]], 34.5, 6), ok(), leave()];
+    go('frost9', 2, 19, { ember: true, glide: true }); out.frost9 = [walk(13), !!g.S.vine, zip(0), zip(1), land(32.5, 16), zip(2), zip(3), land(52, 19), ok(), leave()];
+    go('frost10', 2, 19, { ember: true, glide: true, vine: true }); out.frost10 = [walk(12.4), !!g.S.shade, hop(15.5, 16), hop(19.5, 15, { flip: 16 }), hop(24, 16, { flip: 16 }), hop(28, 19), walk(33.4), (tap('shade'), g.frames(20), walk(38)), (tap('shade'), g.frames(20), walk(44)), hop(47, 16, { flip: 1 }), hop(51.5, 15, { flip: 16 }), hop(56, 19), ok(), leave()];
+    go('frost11', 2, 47, { ember: true, glide: true, vine: true, shade: true }); out.frost11 = [walk(8), zip(0), land(20, 41), walk(23), hop(27.5, 38), hop(32.5, 35, { flip: 16 }), hop(27.5, 32, { flip: 16 }), hop(21.5, 29, { flip: 16 }), hop(15.5, 26), (cast('left'), g.frames(90), g.grid[26][11] === '.'), walk(6.8), glide([[4, 14]], 9, 15), zip(1), zip(2), zip(3), land(32, 8), walk(35.6), (tap('shade'), g.frames(20), true), ok(), leave()];
+    // 샛길 둘과 돌아오는 금고: 보상까지
+    const all = { ember: true, glide: true, vine: true, shade: true };
+    go('ember11', 19, 17, all); out.up1 = [walk(20), (g.press('jump'), g.frames(12), g.release('jump'), g.press('jump'), (() => { let n = 0; while (g.room.id === 'ember11' && n++ < 400) { steer(23); g.frames(1); } H.reset(); g.frames(60); return g.room.id === 'ember12'; })())];
+    go('ember12', 14, 19, all); out.ember12 = [walk(12), hop(10, 15), (cast('left', 1), g.braz[0].lit > 0), (() => { const a = hop(17, 12); cast('right', 1); return a && g.braz[1].lit > 0; })(), hop(23, 19), (cast('right'), g.braz[2].lit === Infinity), g.grid[19][34] === '.', walk(36), g.S.wick === 1, ok()];
+    go('frost10', 29, 19, all); out.up2 = [zip(0), zip(1), (g.frames(60), g.room.id === 'frost12')];
+    go('frost12', 14, 19, all); out.frost12 = [walk(16), hop(23, 19), zip(0), (tap('shade'), zip(1)), land(36.5, 11), walk(37), g.S.wick === 1, ok()];
+    go('start', 4, 19, all); out.vault = [(cast('left'), g.frames(60), g.grid[19][0] === '.'), leave('left') === 'vault', walk(43.5), zip(0), zip(1), land(28.8, 19), (tap('shade'), g.frames(20), walk(25)), (tap('shade'), g.frames(20), walk(20.5)), glide([[14.5, 6]], 18.4, 7), walk(19), (cast('left'), g.grid[19][7] === '.'), walk(17.3), glide([], 8.5, 19), walk(2.5), g.S.wick === 1, P.hp === 100];
+    return out;
+  });
+  if (process.env.TREK) console.log(JSON.stringify(trek));
+  const NEXT66 = { ember9: 'ember5', ember10: 'ember11', ember11: 'ember7', frost9: 'frost5', frost10: 'frost11', frost11: 'frost6' };
+  check('기술이 필요한 방 여섯: 그 방까지 얻은 기술로 다치지 않고 통과', Object.entries(NEXT66).every(([k, to]) => trek[k].slice(0, -1).every(v => Array.isArray(v) ? v[0] : v) && trek[k][trek[k].length - 1] === to), JSON.stringify(trek));
+  check('샛길 둘과 뿌리 금고: 네 기술로 보상까지', ['up1', 'ember12', 'up2', 'frost12', 'vault'].every(k => trek[k].every(Boolean)), JSON.stringify(trek));
+
+  // 67. 기술의 규칙: 얻기 전에는 막혀 있고, 얻으면 열림. 예전 저장도 막히지 않음
+  const art67 = await page.evaluate(() => {
+    const g = window.__game, out = {}, P = g.P, base = { claw: true, dash: true, djump: true, maxHp: 9, bossDead: true, crabDead: true }; let n;
+    const all = { ember: true, glide: true, vine: true, shade: true };
+    // 낮은 문: 점프와 대시로 뛰어넘으려 해도 기술을 얻게 됨
+    out.gate = [['ember9', 'ember'], ['ember10', 'glide'], ['frost9', 'vine'], ['frost10', 'shade']].map(([r, k]) => { H.setup(r, 2, 19, { ...base, claw: false, djump: false }); const w = window.WORLD.rooms[r].ents.find(e => 'elys'.includes(e.type)).x + 3; n = 0; H.hold('right'); while ((P.x + 8) / 24 < w && n++ < 300) { if (n % 24 === 0) g.press('jump'); if (n % 24 === 9) g.press('dash'); g.frames(1); g.release('dash'); if (n % 24 === 20) g.release('jump'); } H.reset(); return (P.x + 8) / 24 >= w && g.S[k] || [P.x / 24, P.y / 24, g.S[k], w]; });
+    // 기술이 없으면: 칼로는 뿌리벽이 안 부서지고, 고리에 안 걸리고, 키를 눌러도 아무 일 없음
+    H.setup('ember9', 19, 19, base); P.x = 21 * 24 - P.w - 2; for (let i = 0; i < 6; i++) { P.face = 1; g.press('attack'); g.frames(24); g.release('attack'); } g.press('skill'); g.frames(30); g.release('skill'); out.locked = [g.grid[19][21] === 'b', !g.embers.length, (H.setup('frost9', 13, 19, base), g.ringTarget() === null), (H.setup('frost10', 12, 19, base), g.press('shade'), g.frames(3), g.release('shade'), g.phase === 0)];
+    // 불씨: 적과 보스가 다치고, 다시 던지려면 잠깐 기다림
+    H.setup('ember9', 14, 19, { ...base, ...all, noEnemies: false }); const e = g.enemies.find(v => v.type === 'A'); g.enemies.splice(0, 99, e); e.hp = 9; e.x = 18 * 24; P.x = e.x - 90; P.face = 1; g.press('skill'); g.frames(2); g.release('skill'); g.press('skill'); g.frames(2); g.release('skill'); const once = g.embers.length; n = 0; while (e.hp === 9 && n++ < 60) { P.inv = 1; g.frames(1); } out.foe = [once === 1, e.hp === 7];
+    H.setup('ember4', 5, 19, { ...base, ...all }); g.S.crabDead = false; g.loadRoom('ember4', { x: 5, y: 19 }); g.cancelTransition(); H.hold('right'); g.frames(40); H.reset(); n = 0; while (['sleep', 'wake'].includes(g.crab.state) && n++ < 600) { P.inv = 1; g.frames(1); } const h0 = g.crab.hp; for (let i = 0; i < 6 && g.crab.hp === h0; i++) { P.inv = 1; P.x = g.crab.x - 110; P.face = 1; P.skillCd = 0; g.press('skill'); g.frames(2); g.release('skill'); for (let k = 0; k < 40; k++) { P.inv = 1; g.frames(1); } } out.boss = h0 - g.crab.hp;
+    // 활공: 갓을 펴면 천천히, 놓으면 다시 빠르게
+    const fall = hold => { H.setup('frost11', 2, 47, { ...base, ...all }); P.x = 36 * 24; P.y = 14 * 24; P.vy = 0; g.frames(6); if (hold) g.press('jump'); if (hold && P.airJumps) { g.release('jump'); g.press('jump'); } g.frames(30); const v = P.vy; g.release('jump'); return Math.round(v); }; g.S.djump = false; base.djump = false; out.glide = [fall(false), fall(true)];
+    // 달그림자: 0.4초쯤 맞지 않고, 끝나면 다시 맞음. 벽이 생길 자리에서는 뒤집히지 않음
+    const shot = () => { g.projs.push({ x: P.x - 20, y: P.y - 10, w: 80, h: 60, vx: 0, vy: 0, g: 0, life: 0.05, color: '#fff' }); g.frames(2); return P.hp; };
+    H.setup('ember1', 10, 19, { ...base, ...all }); P.hp = 5; P.inv = 0; g.press('shade'); g.frames(2); g.release('shade'); const safe = shot(); g.frames(40); P.inv = 0; out.shade = [safe, shot()];
+    H.setup('frost10', 38, 19, { ...base, ...all }); P.x = 40 * 24 + 8; g.frames(2); g.press('shade'); g.frames(3); g.release('shade'); out.inWall = g.phase === 0;
+    // 예전 저장: 지나온 방 뒤의 새 방은 기술을 받고 길도 열려 있음. 아직 안 간 곳은 그대로
+    const old = v => { const s = g.newSave(); for (const k in all) delete s[k]; s.visited = v; return g.migrate(Object.assign(g.newSave(), s)); }; const a = old({ ember5: 1, ember7: 1, frost1: 1 }), b = old({ ember1: 1 }), c = old({ frost6: 1 });
+    out.old = [a.ember && a.glide && !a.vine && !a.shade, a.got['ember11:gate:1'] && a.got['ember9:b:21,19'], !b.ember && !b.gift, c.vine && c.shade && !!c.gift];
+    return out;
+  });
+  check('기술은 지나가면 반드시 얻고, 없으면 길이 열리지 않음', art67.gate.every(v => v === true) && art67.locked.every(Boolean), JSON.stringify(art67));
+  check('불씨는 적과 보스를, 활공은 낙하를, 달그림자는 피격을 바꿈', art67.foe.every(Boolean) && art67.boss === 2 && art67.glide[0] > 300 && art67.glide[1] < 120 && art67.shade[0] === 5 && art67.shade[1] === 4 && art67.inWall, JSON.stringify(art67));
+  check('예전 저장: 새 방 뒤까지 갔던 사람은 기술을 받고 이어 감', art67.old.every(Boolean), JSON.stringify(art67.old));
   check('페이지 오류 없음', errors.length === 0, errors.join(' | '));
   await browser.close();
   console.log(failed ? `\n${failed}개 실패` : '\n모두 통과');

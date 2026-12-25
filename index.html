@@ -17,7 +17,7 @@ canvas{display:block;width:min(100vw,calc(100vh * 16 / 9));height:auto;aspect-ra
 @media (pointer:coarse){#touch{display:flex}}
 .pad,.acts{display:grid;gap:8px;pointer-events:auto}
 .pad{grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,52px)}
-.acts{grid-template-columns:repeat(2,58px);grid-template-rows:repeat(2,58px)}
+.acts{grid-template-columns:repeat(2,58px);grid-template-rows:repeat(3,58px)}
 #touch button{border:1.5px solid rgba(236,228,204,.45);background:rgba(9,18,20,.28);text-shadow:0 1px 3px #000;color:#ece4cc;border-radius:50%;font:700 14px "Gowun Dodum","Noto Sans KR",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
 #touch button.on{background:rgba(242,195,91,.35);border-color:#f2c35b}
 .sys{position:fixed;top:10px;right:10px;display:none;gap:8px;pointer-events:auto}
@@ -70,6 +70,7 @@ body:not([data-mode="play"]) #touch,body:not([data-mode="play"]) .sys{display:no
     <button data-a="left" aria-label="왼쪽">←</button><button data-a="down" aria-label="아래">↓</button><button data-a="right" aria-label="오른쪽">→</button>
   </div>
   <div class="acts">
+    <button data-a="shade">그림자</button><button data-a="skill">기술</button>
     <button data-a="heal">회복</button><button data-a="dash">대시</button>
     <button data-a="attack">공격</button><button data-a="jump">점프</button>
   </div>

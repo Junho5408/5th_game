@@ -27,7 +27,7 @@
     start: 'forest', hall: 'forest', cave: 'fungus', shrine: 'fungus', chasm: 'dusk', belfry: 'dusk', sky1: 'sky', sky2: 'sky', sky3: 'sky', sky4: 'sky', shaft: 'stone',
     grotto: 'grove', sanctum: 'royal', throne: 'royal', mine1: 'mine', mine2: 'mine', mine3: 'crystal', mine4: 'mine',
     fen1: 'fen', fen2: 'fen', fen3: 'fen', fen4: 'fen',
-    ember1: 'ember', ember2: 'ember', ember3: 'ember', ember4: 'ember', ember5: 'ember', ember6: 'ember', ember7: 'ember', ember8: 'ember', frost1: 'frost', frost2: 'frost', frost3: 'frost', frost4: 'frost', frost5: 'frost', frost6: 'frost', frost7: 'frost', frost8: 'frost',
+    ember1: 'ember', ember2: 'ember', ember3: 'ember', ember4: 'ember', ember5: 'ember', ember6: 'ember', ember7: 'ember', ember8: 'ember', frost1: 'frost', frost2: 'frost', frost3: 'frost', frost4: 'frost', frost5: 'frost', frost6: 'frost', frost7: 'frost', frost8: 'frost', ember9: 'ember', ember10: 'ember', ember11: 'ember', ember12: 'ember', frost9: 'frost', frost10: 'frost', frost11: 'frost', frost12: 'frost', vault: 'forest',
   };
   const themeOf = id => THEMES[ROOM_THEME[id] || id] || THEMES.forest;
 

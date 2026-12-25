@@ -17,6 +17,11 @@
 //   A 숯덩이벌레(쓰러지면 달아올랐다 터짐), T 불티 잠자리(위에서 불씨를 떨어뜨림), c 화로지기(2스테이지 보스)
 //   g 서리 고슴도치(가시를 세운 동안은 베이지 않음), i 별똥 요정(별을 쏘고 자리를 옮김), h 월식의 흰 사슴(3스테이지 보스)
 //   9 0 문양 (2·3스테이지)
+//   e 불씨 던지기, l 갓 활공(2스테이지)   y 별 덩굴, s 달그림자(3스테이지)   * 포자 심지(기술 강화)
+// 기술로 여는 것
+//   'b' 마른 뿌리벽(불씨로 태움)      'q' 화로 문(같은 g의 화로를 모두 켜면 열림: r.braz {x, y, g, hold(초, 없으면 계속)}, r.gates {x0,y0,x1,y1,g})
+//   r.hooks 별 고리 {x, y}: 별 덩굴로 날아감    r.flips 빛(s:0)/그림자(s:1) 발판·벽 {x0, x1, y0, y1, s}: 달그림자로 뒤집음
+//   r.wind의 glide: true 뜨거운 바람(갓을 펴야만 떠오름)
 // 'v' 용암(가시처럼 되돌려 보냄)
 // r.jets    불기둥 {x, y(바닥 줄), h(칸), on, off, ph}      r.moon 달빛 발판 {x0, x1, y, on, off, ph}
 // r.ambush  매복 {x(이 열을 넘으면 시작), waves:[[[종류, x, y, 우두머리?]...]...]}: 양쪽 문이 닫히고, 다 물리치면 열림
@@ -55,6 +60,8 @@
   // 1. 숲 입구 — 시작 지점
   {
     const r = makeRoom('start', '숲 입구', 40, 22).border();
+    r.fill(0, 17, 0, 19, 'b');                   // 왼쪽: 마른 뿌리로 막힌 옛 금고 (2스테이지의 불씨로 엶)
+    r.links.left = { to: 'vault', at: 'a' }; r.mark('v', 2, 19);
     r.fill(39, 17, 39, 19, '.');                 // 오른쪽 출구
     r.fill(10, 16, 15, 16, '=');
     r.fill(19, 13, 24, 13, '=');
@@ -513,7 +520,7 @@
     r.mark('a', 2, 19).mark('b', 61, 19);
     r.text(35, 13, '숯덩이벌레는 쓰러뜨린 뒤 물러서기');
     r.links.left = { to: 'ember1', at: 'b' };
-    r.links.right = { to: 'ember5', at: 'a' };
+    r.links.right = { to: 'ember9', at: 'a' };
     rooms.ember2 = r;
   }
 
@@ -560,7 +567,7 @@
     r.mark('a', 2, 19).mark('b', 73, 19).mark('c', 43, 19);
     r.text(3, 14, '돌판이 식기 전에 다음 돌판으로');
     r.text(36, 13, '↓ 식은 재 냄새가 올라온다');
-    r.links.left = { to: 'ember2', at: 'b' };
+    r.links.left = { to: 'ember9', at: 'b' };
     r.links.right = { to: 'ember3', at: 'a' };
     r.links.down = { to: 'ember8', at: 'a' };
     rooms.ember5 = r;
@@ -594,7 +601,7 @@
     ] };
     r.mark('a', 2, 19).mark('b', 37, 19);
     r.links.left = { to: 'ember3', at: 'b' };
-    r.links.right = { to: 'ember7', at: 'a' };
+    r.links.right = { to: 'ember10', at: 'a' };
     rooms.ember6 = r;
   }
 
@@ -608,7 +615,7 @@
     r.ent('R', 25, 6).ent('G', 28, 35);
     r.mark('a', 2, 59).mark('b', 29, 6);
     r.text(2, 55, '땅이 떨린다. 멈추지 말고 위로');
-    r.links.left = { to: 'ember6', at: 'b' };
+    r.links.left = { to: 'ember11', at: 'b' };
     r.links.right = { to: 'ember4', at: 'a' };
     rooms.ember7 = r;
   }
@@ -663,7 +670,7 @@
     r.mark('a', 2, 19).mark('b', 61, 19);
     r.text(33, 13, '별똥 요정은 쏘고 나면 자리를 옮긴다');
     r.links.left = { to: 'frost1', at: 'b' };
-    r.links.right = { to: 'frost5', at: 'a' };
+    r.links.right = { to: 'frost9', at: 'a' };
     rooms.frost2 = r;
   }
 
@@ -688,7 +695,7 @@
     r.mark('a', 2, 41).mark('b', 29, 6);
     r.text(2, 34, '달이 켜질 때 한 칸씩 위로');
     r.links.left = { to: 'frost5', at: 'b' };
-    r.links.right = { to: 'frost6', at: 'a' };
+    r.links.right = { to: 'frost10', at: 'a' };
     rooms.frost3 = r;
   }
 
@@ -709,7 +716,7 @@
     r.mark('a', 2, 19).mark('b', 73, 19).mark('c', 43, 19);
     r.text(35, 15, '↓ 얼어붙은 종소리가 들린다');
     r.text(44, 8, '바람이 등 뒤로 돌 때 뛰기');
-    r.links.left = { to: 'frost2', at: 'b' };
+    r.links.left = { to: 'frost9', at: 'b' };
     r.links.right = { to: 'frost3', at: 'a' };
     r.links.down = { to: 'frost8', at: 'a' };
     rooms.frost5 = r;
@@ -741,7 +748,7 @@
       [['g', 31, 19, 1], ['i', 20, 8], ['V', 8, 7]],
     ] };
     r.mark('a', 2, 19).mark('b', 37, 19);
-    r.links.left = { to: 'frost3', at: 'b' };
+    r.links.left = { to: 'frost11', at: 'b' };
     r.links.right = { to: 'frost7', at: 'a' };
     rooms.frost6 = r;
   }
@@ -778,9 +785,194 @@
     rooms.frost4 = r;
   }
 
+  // ═════════════ 기술을 얻고 쓰는 방 ═════════════
+  // 40. 불씨 사당 — 불씨 던지기를 얻고, 마른 뿌리를 태우고, 화로 둘을 켜서 문을 엶
+  {
+    const r = makeRoom('ember9', '불씨 사당', 48, 22).border();
+    r.fill(0, 17, 0, 19, '.').fill(47, 17, 47, 19, '.');
+    r.fill(11, 2, 13, 17, '#'); r.ent('e', 12, 19);   // 낮은 문 아래: 지나가면 반드시 얻음
+    r.fill(21, 2, 22, 19, 'b');
+    r.fill(33, 13, 35, 14, '#');                 // 높은 화로의 받침
+    r.braz = [{ x: 28, y: 19, g: 1 }, { x: 34, y: 12, g: 1 }];
+    r.fill(40, 2, 41, 19, 'q'); r.gates = [{ x0: 40, y0: 2, x1: 41, y1: 19, g: 1 }];
+    r.ent('A', 31, 19);
+    r.mark('a', 2, 19).mark('b', 44, 19);
+    r.text(4, 14, '꺼지지 않은 불씨 하나가 남아 있다');
+    r.text(14, 12, '[skill] 불씨 던지기 — 마른 뿌리는 잘 탄다');
+    r.text(24, 9, '화로를 모두 켜기. [up] 누른 채 던지면 위로');
+    r.links.left = { to: 'ember2', at: 'b' };
+    r.links.right = { to: 'ember5', at: 'a' };
+    rooms.ember9 = r;
+  }
+
+  // 41. 뜨거운 숨골 — 휴식처, 갓 활공을 얻고 열기를 타고 용암 호수를 건넘
+  {
+    const r = makeRoom('ember10', '뜨거운 숨골', 60, 22).border();
+    r.fill(0, 17, 0, 19, '.').fill(59, 17, 59, 19, '.');
+    r.fill(10, 2, 12, 17, '#'); r.ent('R', 5, 19).ent('l', 11, 19);   // 낮은 문 아래: 지나가면 반드시 얻음
+    r.fill(18, 20, 45, 20, 'v');
+    r.wind = [{ x0: 23, x1: 26, y0: 5, y1: 19, fy: -280, glide: true }, { x0: 35, x1: 38, y0: 5, y1: 19, fy: -280, glide: true }];
+    r.fill(29, 7, 32, 7, '=');
+    r.ent('G', 31, 6);
+    r.ent('T', 51, 11).ent('A', 54, 19);
+    r.mark('a', 2, 19).mark('b', 57, 19);
+    r.text(8, 13, '공중에서 [jump] 한 번 더 누르고 있기 — 갓 활공');
+    r.text(19, 11, '열기 위에서 갓을 펴면 떠오른다');
+    r.links.left = { to: 'ember6', at: 'b' };
+    r.links.right = { to: 'ember11', at: 'a' };
+    rooms.ember10 = r;
+  }
+
+  // 42. 재의 협곡 — 활공으로 오르고, 뿌리를 태우고, 멀리 떨어진 화로 둘을 켜는 높은 방. 천장 구멍 위에 숨은 풀무
+  {
+    const r = makeRoom('ember11', '재의 협곡', 40, 46).border();
+    r.fill(0, 41, 0, 43, '.').fill(39, 4, 39, 6, '.').fill(21, 0, 25, 1, '.');
+    r.fill(9, 44, 38, 44, 'v');
+    r.fill(17, 30, 27, 31, '#');                 // 선반 1 (서는 높이 29)
+    r.fill(17, 18, 27, 19, '#');                 // 선반 2 (서는 높이 17)
+    r.fill(21, 20, 22, 29, 'b');
+    r.fill(3, 12, 7, 13, '#');                   // 왼쪽 화로 받침
+    r.fill(34, 7, 38, 8, '#').fill(39, 7, 39, 8, '#');
+    r.fill(35, 2, 35, 6, 'q'); r.gates = [{ x0: 35, y0: 2, x1: 35, y1: 6, g: 1 }];
+    r.braz = [{ x: 18, y: 17, g: 1 }, { x: 5, y: 11, g: 1 }];
+    r.wind = [{ x0: 11, x1: 14, y0: 26, y1: 43, fy: -300, glide: true }, { x0: 29, x1: 32, y0: 5, y1: 43, fy: -300, glide: true }, { x0: 21, x1: 25, y0: 0, y1: 17, fy: -300, glide: true }];
+    r.ent('A', 25, 29).ent('T', 8, 22).ent('G', 26, 17);
+    r.mark('a', 2, 43).mark('b', 37, 6).mark('c', 19, 17);
+    r.text(2, 38, '열기가 길이다. 갓을 펴고 위로');
+    r.text(14, 14, '화로가 하나 더. 왼쪽 절벽 위에');
+    r.links.left = { to: 'ember10', at: 'b' };
+    r.links.right = { to: 'ember7', at: 'a' };
+    r.links.up = { to: 'ember12', at: 'a' };
+    rooms.ember11 = r;
+  }
+
+  // 43. 숨은 풀무 — 샛길. 금세 식는 화로 셋을 잇달아 켜면 포자 심지
+  {
+    const r = makeRoom('ember12', '숨은 풀무', 40, 22).border();
+    r.fill(17, 20, 21, 21, '.');
+    r.fill(2, 11, 4, 11, '#').fill(24, 8, 26, 8, '#');
+    r.fill(8, 16, 12, 16, '=').fill(15, 13, 19, 13, '=');
+    r.braz = [{ x: 3, y: 10, g: 1, hold: 9 }, { x: 25, y: 7, g: 1, hold: 9 }, { x: 30, y: 19, g: 1, hold: 9 }];
+    r.fill(34, 15, 38, 15, '#').fill(34, 16, 34, 19, 'q'); r.gates = [{ x0: 34, y0: 16, x1: 34, y1: 19, g: 1 }];
+    r.ent('*', 36, 19);
+    r.mark('a', 14, 19);
+    r.text(5, 13, '이 화로는 금세 식는다. 셋을 잇달아 켜기');
+    r.links.down = { to: 'ember11', at: 'c' };
+    rooms.ember12 = r;
+  }
+
+  // 44. 별 덩굴 온실 — 별 덩굴을 얻고 별 고리를 이어 골짜기를 건넘
+  {
+    const r = makeRoom('frost9', '별 덩굴 온실', 64, 22).border();
+    r.fill(0, 17, 0, 19, '.').fill(63, 17, 63, 19, '.');
+    r.fill(7, 2, 9, 17, '#'); r.ent('y', 8, 19);   // 낮은 문 아래: 지나가면 반드시 얻음
+    r.fill(14, 20, 50, 20, '.').fill(14, 21, 50, 21, '^');
+    r.hooks = [{ x: 20, y: 13 }, { x: 28, y: 12 }, { x: 38, y: 12 }, { x: 46, y: 12 }];
+    r.fill(31, 17, 34, 17, '=').fill(31, 6, 34, 6, '=');
+    r.ent('G', 33, 5);
+    r.ent('g', 56, 19).ent('V', 57, 8);
+    r.mark('a', 2, 19).mark('b', 61, 19);
+    r.text(5, 13, '별 고리가 빛날 때 [skill] — 별 덩굴');
+    r.text(30, 14, '날아가는 중에 [jump] 누르면 더 높이');
+    r.links.left = { to: 'frost2', at: 'b' };
+    r.links.right = { to: 'frost5', at: 'a' };
+    rooms.frost9 = r;
+  }
+
+  // 45. 뒤집힌 연못 — 달그림자를 얻고 빛 발판과 그림자 발판을 번갈아 밟음. 천장 구멍 위에 별자리 시험
+  {
+    const r = makeRoom('frost10', '뒤집힌 연못', 64, 22).border();
+    r.fill(0, 17, 0, 19, '.').fill(63, 17, 63, 19, '.').fill(28, 0, 32, 1, '.');
+    r.fill(7, 2, 9, 17, '#'); r.ent('s', 8, 19);   // 낮은 문 아래: 지나가면 반드시 얻음
+    r.fill(13, 20, 26, 20, '.').fill(13, 21, 26, 21, '^');
+    r.fill(45, 20, 54, 20, '.').fill(45, 21, 54, 21, '^');
+    r.flips = [
+      { x0: 14, x1: 16, y0: 17, y1: 17, s: 0 }, { x0: 18, x1: 21, y0: 16, y1: 16, s: 1 }, { x0: 23, x1: 25, y0: 17, y1: 17, s: 0 },
+      { x0: 35, x1: 36, y0: 2, y1: 19, s: 0 }, { x0: 40, x1: 41, y0: 2, y1: 19, s: 1 },
+      { x0: 46, x1: 48, y0: 17, y1: 17, s: 1 }, { x0: 50, x1: 53, y0: 16, y1: 16, s: 0 },
+    ];
+    r.hooks = [{ x: 30, y: 11 }, { x: 30, y: 1 }];
+    r.ent('g', 58, 19);
+    r.mark('a', 2, 19).mark('b', 61, 19).mark('c', 29, 19);
+    r.text(5, 13, '[shade] 달그림자 — 빛과 그림자가 자리를 바꾼다');
+    r.text(15, 9, '뛰어오른 다음 공중에서 뒤집기');
+    r.links.left = { to: 'frost3', at: 'b' };
+    r.links.right = { to: 'frost11', at: 'a' };
+    r.links.up = { to: 'frost12', at: 'a' };
+    rooms.frost10 = r;
+  }
+
+  // 46. 두 달의 탑 — 별 덩굴, 달그림자, 불씨, 활공을 모두 쓰는 높은 방. 꼭대기에 휴식처
+  {
+    const r = makeRoom('frost11', '두 달의 탑', 40, 50).border();
+    r.fill(0, 45, 0, 47, '.').fill(39, 6, 39, 8, '.');
+    r.fill(9, 48, 38, 48, '.').fill(9, 49, 38, 49, '^');
+    r.fill(18, 42, 23, 43, '#');                 // 선반 1 (서는 높이 41)
+    r.fill(1, 27, 16, 28, '#');                  // 선반 2 (서는 높이 26)
+    r.fill(7, 16, 16, 17, '#').fill(11, 18, 12, 26, 'b');
+    r.fill(30, 9, 39, 10, '#');                  // 꼭대기 (서는 높이 8)
+    r.hooks = [{ x: 14, y: 41 }, { x: 13, y: 8 }, { x: 20, y: 6 }, { x: 27, y: 7 }];
+    r.flips = [
+      { x0: 26, x1: 29, y0: 39, y1: 39, s: 0 }, { x0: 31, x1: 34, y0: 36, y1: 36, s: 1 }, { x0: 26, x1: 29, y0: 33, y1: 33, s: 0 }, { x0: 20, x1: 23, y0: 30, y1: 30, s: 1 },
+      { x0: 34, x1: 34, y0: 2, y1: 8, s: 0 }, { x0: 37, x1: 37, y0: 2, y1: 8, s: 1 },
+    ];
+    r.wind = [{ x0: 2, x1: 5, y0: 7, y1: 26, fy: -300, glide: true }];
+    r.ent('R', 31, 8).ent('i', 9, 22).ent('G', 9, 15);
+    r.mark('a', 2, 47).mark('b', 38, 8);
+    r.text(2, 42, '두 달이 함께 뜨는 곳. 배운 것을 모두 쓰기');
+    r.links.left = { to: 'frost10', at: 'b' };
+    r.links.right = { to: 'frost6', at: 'a' };
+    rooms.frost11 = r;
+  }
+
+  // 47. 별자리 시험 — 샛길. 별 덩굴로 날아가는 중에 벽을 뒤집음. 포자 심지
+  {
+    const r = makeRoom('frost12', '별자리 시험', 40, 22).border();
+    r.fill(17, 20, 21, 21, '.');
+    r.fill(24, 20, 38, 20, '.').fill(24, 21, 38, 21, '^');
+    r.hooks = [{ x: 26, y: 12 }, { x: 33, y: 9 }];
+    r.flips = [{ x0: 29, x1: 29, y0: 2, y1: 20, s: 0 }];
+    r.fill(35, 12, 38, 13, '#');
+    r.ent('*', 37, 11);
+    r.fill(5, 16, 9, 16, '=');
+    r.ent('G', 7, 15);
+    r.mark('a', 14, 19);
+    r.text(11, 13, '첫 고리에서 튕겨 나갈 때 벽을 뒤집기');
+    r.links.down = { to: 'frost10', at: 'c' };
+    rooms.frost12 = r;
+  }
+
+  // 48. 뿌리 금고 — 숲 입구 왼쪽. 네 기술을 모두 얻은 뒤 돌아오는 곳. 오른쪽에서 들어옴
+  {
+    const r = makeRoom('vault', '뿌리 금고', 48, 22).border();
+    r.fill(47, 17, 47, 19, '.');
+    r.fill(30, 20, 42, 20, '.').fill(30, 21, 42, 21, '^');
+    r.hooks = [{ x: 38, y: 13 }, { x: 31, y: 13 }];
+    r.flips = [{ x0: 27, x1: 27, y0: 2, y1: 19, s: 0 }, { x0: 23, x1: 23, y0: 2, y1: 19, s: 1 }];
+    r.fill(10, 20, 19, 20, '.').fill(10, 21, 19, 21, '^');
+    r.wind = [{ x0: 13, x1: 16, y0: 4, y1: 19, fy: -280, glide: true }];
+    r.fill(17, 8, 19, 8, '#');
+    r.braz = [{ x: 18, y: 7, g: 1 }];
+    r.fill(7, 2, 7, 19, 'q'); r.gates = [{ x0: 7, y0: 2, x1: 7, y1: 19, g: 1 }];
+    r.ent('*', 5, 19).ent('H', 2, 19);
+    r.mark('a', 45, 19);
+    r.text(40, 10, '숲이 처음 묻어 둔 것. 네 가지 기술을 기다린다');
+    r.links.right = { to: 'start', at: 'v' };
+    rooms.vault = r;
+  }
+
   // 지도 배치 (지도 화면용, 단위: 칸)
   const mapLayout = {
     start: { x: 0, y: 2, w: 4, h: 2 },
+    vault: { x: -4, y: 2, w: 4, h: 2 },
+    ember9: { x: 32, y: -4, w: 4, h: 2 },
+    ember10: { x: 50, y: -7, w: 5, h: 2 },
+    ember11: { x: 55, y: -10, w: 4, h: 5 },
+    ember12: { x: 55, y: -12, w: 4, h: 2 },
+    frost9: { x: 77, y: -15, w: 6, h: 2 },
+    frost10: { x: 93, y: -18, w: 5, h: 2 },
+    frost11: { x: 98, y: -21, w: 4, h: 5 },
+    frost12: { x: 94, y: -20, w: 4, h: 2 },
     hall: { x: 4, y: 2, w: 5, h: 2 },
     cave: { x: 5, y: 4, w: 4, h: 2 },
     shrine: { x: 2, y: 4, w: 3, h: 2 },
@@ -804,20 +996,20 @@
     fen4: { x: -11, y: 7, w: 5, h: 2 },
     ember1: { x: 21, y: -4, w: 5, h: 2 },
     ember2: { x: 26, y: -4, w: 6, h: 2 },
-    ember5: { x: 32, y: -4, w: 7, h: 2 },
-    ember8: { x: 34, y: -2, w: 4, h: 2 },
-    ember3: { x: 39, y: -7, w: 3, h: 5 },
-    ember6: { x: 42, y: -7, w: 4, h: 2 },
-    ember7: { x: 46, y: -12, w: 3, h: 7 },
-    ember4: { x: 49, y: -12, w: 4, h: 2 },
-    frost1: { x: 53, y: -12, w: 5, h: 2 },
-    frost2: { x: 58, y: -12, w: 6, h: 2 },
-    frost5: { x: 64, y: -12, w: 7, h: 2 },
-    frost8: { x: 66, y: -10, w: 4, h: 2 },
-    frost3: { x: 71, y: -15, w: 3, h: 5 },
-    frost6: { x: 74, y: -15, w: 4, h: 2 },
-    frost7: { x: 78, y: -15, w: 11, h: 2 },
-    frost4: { x: 89, y: -15, w: 4, h: 2 },
+    ember5: { x: 36, y: -4, w: 7, h: 2 },
+    ember8: { x: 38, y: -2, w: 4, h: 2 },
+    ember3: { x: 43, y: -7, w: 3, h: 5 },
+    ember6: { x: 46, y: -7, w: 4, h: 2 },
+    ember7: { x: 59, y: -15, w: 3, h: 7 },
+    ember4: { x: 62, y: -15, w: 4, h: 2 },
+    frost1: { x: 66, y: -15, w: 5, h: 2 },
+    frost2: { x: 71, y: -15, w: 6, h: 2 },
+    frost5: { x: 83, y: -15, w: 7, h: 2 },
+    frost8: { x: 85, y: -13, w: 4, h: 2 },
+    frost3: { x: 90, y: -18, w: 3, h: 5 },
+    frost6: { x: 102, y: -21, w: 4, h: 2 },
+    frost7: { x: 106, y: -21, w: 11, h: 2 },
+    frost4: { x: 117, y: -21, w: 4, h: 2 },
   };
 
   // 문양(장착 강화) — 슬롯 3칸
