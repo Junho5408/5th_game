@@ -6006,7 +6006,7 @@
     cancelTransition() { transition = null; freeze = 0; slowT = 0; banner = null; popup = null; },
     frames(n) { for (let i = 0; i < n; i++) { handleMenus(); step(STEP); step(STEP); for (const k in pressed) pressed[k] = false; } },
     get embers() { return embers; }, get braz() { return braz; }, get phase() { return phase; }, ringTarget, SKILLS, migrate, newSave, BIG, get tide() { return tide; }, get twist() { return twist; }, get cheer() { return cheer; }, get echo() { return echo; }, echoSpot, slotCap, get popup() { return popup; }, get haze() { return haze; }, get surges() { return surges; }, get tip() { return tip; }, get sky() { return sky; },
-    get art() { return art; }, busyRects, get wisps() { return wisps; },
+    get art() { return art; }, windAt, busyRects, get wisps() { return wisps; },
     get hums() { return hums; }, get rings() { return rings; }, get sleeps() { return sleeps; }, get humGates() { return humGates; }, get fakes() { return fakes; }, laterMarks, threadStops, threadView, threadRide, threadOpen, drawMon: MON,
     press, release, rebind, lab, setAim, mouseUser, get aim() { return { on: aimOn, at: aimAt, by: atkBy }; }, set aim(v) { aimAt = v.at; atkBy = v.by; }, actOf, KEYSETS, get binds() { return binds; }, set binds(v) { binds = cloneKeys(v); },
   };
