@@ -42,7 +42,7 @@
   const DIRS = { 12: 'up', 13: 'down', 14: 'left', 15: 'right', 100: 'up', 101: 'down', 102: 'left', 103: 'right' };
   let device = COARSE ? 'touch' : 'key', padIx = -1, padId = '', padCap = null;
   const down = {}, acts = {}, rep = {};   // 눌린 단추 · 그 단추가 누른 동작 · 메뉴에서 꾹 눌러 넘기기
-  const style = () => opt.glyph !== 'auto' ? opt.glyph : /054c|dualshock|dualsense|playstation|wireless controller/i.test(padId) ? 'ps' : /057e|nintendo|joy-?con|pro controller/i.test(padId) ? 'nin' : 'xbox';
+  const style = () => opt.glyph !== 'auto' ? opt.glyph : /xbox|xinput|045e/i.test(padId) ? 'xbox' : /054c|dualshock|dualsense|playstation|wireless controller/i.test(padId) ? 'ps' : /057e|nintendo|joy-?con|pro controller/i.test(padId) ? 'nin' : 'xbox';
   const okBtn = () => style() === 'nin' ? 1 : 0;   // 확인 단추: 닌텐도 배치는 오른쪽(A)
   function setDevice(d) {
     if (device === d) return; device = d;
@@ -337,7 +337,7 @@
   function head(x, y, w, title) {
     const c = G.ctx; G.panel(x, y, w, G.VH - y * 2); c.textAlign = 'left'; c.fillStyle = G.UI.bone; c.font = `32px ${G.DISPLAY}`; c.fillText(title, x + 32, y + 48);
     G.thread(x + 28, y + 66, x + w - 28, 1.5, 'rgba(236,228,204,0.2)', 1);
-    const bw = 96, bx = x + w - bw - 26, by = y + 22; c.font = `13px ${G.FONT}`; G.zone(bx, by - 4, bw, 38, close);
+    const bw = 96, bx = x + w - bw - 26, by = y + 22; c.font = `13px ${G.FONT}`; G.zone(bx - 6, by - 14, bw + 12, 58, close);
     c.strokeStyle = 'rgba(236,228,204,0.22)'; c.lineWidth = 1; G.roundRect(bx, by, bw, 30, 8); c.stroke(); if (!G.touch) G.keycap(bx + 8, by + 16, sys('back')); c.font = `13px ${G.FONT}`; c.textAlign = 'right'; c.fillStyle = G.UI.bone; c.fillText('닫기', bx + bw - (G.touch ? 34 : 12), by + 20);
   }
   function drawSlots() {

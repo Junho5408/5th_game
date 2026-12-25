@@ -4864,7 +4864,7 @@
       ctx.font = `${banner.card ? 66 : 48}px ${DISPLAY}`; ctx.fillStyle = UI.bone;
       if (banner.card) {   // 보스 이름 카드: 글자가 하나씩 내려꽂힘
         const e = banner.max - banner.t, chars = [...TR(banner.text)], gap = 5, W = chars.map(c => ctx.measureText(c).width + gap); let x = VW / 2 - (W.reduce((a, v) => a + v, 0) - gap) / 2;
-        ctx.textAlign = 'left'; chars.forEach((c, i) => { const u = Math.max(0, Math.min(1, (e - i * 0.05) / 0.18)); ctx.globalAlpha = a * u; ctx.shadowColor = u < 1 ? banner.card : 'rgba(0,0,0,0.85)'; ctx.fillText(c, x, by - 22 * (1 - u) ** 2); x += W[i]; }); ctx.globalAlpha = a; ctx.textAlign = 'center';
+        ctx.textAlign = 'left'; chars.forEach((c, i) => { const u = Math.max(0, Math.min(1, (e - i * Math.min(0.05, 0.5 / chars.length)) / 0.18)); ctx.globalAlpha = a * u; ctx.shadowColor = u < 1 ? banner.card : 'rgba(0,0,0,0.85)'; ctx.fillText(c, x, by - 22 * (1 - u) ** 2); x += W[i]; }); ctx.globalAlpha = a; ctx.textAlign = 'center';
       } else ctx.fillText(banner.text, VW / 2, by);
       if (banner.top) { ctx.font = `20px ${DISPLAY}`; ctx.fillStyle = banner.card || UI.gold; ctx.fillText(banner.top, VW / 2, by - 66); ctx.font = `66px ${DISPLAY}`; }
       ctx.shadowBlur = 0;
@@ -5639,7 +5639,7 @@
     newGame, loadRoom, saveGame, loadSave, resetPlayer, drawCrab, drawHart, openDoor,
     clearEnemies() { enemies = []; },
     get plants() { return art.plants; }, benchLayout, pose, enrage, RAGE, defeat, DIE, COME, comeQ, drawShot: { proj: drawProj, wave: drawWave }, drawProp: { item: drawItem, rest: drawRest, bouncer: drawBouncer, amulet }, drawFoe: { boss: drawBoss, warden: drawWardenBody, owl: drawOwlBody, keeper: drawKeeperBody, crab: drawCrabBody, hart: drawHartBody }, get banner() { return banner; }, spitPump, drawEnemy, cam, canvas: cv, get RS() { return RS; }, set rsCap(v) { rsCap = v; },
-    PF, L10N: window.L10N, PAUSE_OPTS, get titleIdx() { return titleIdx; }, get pauseIdx() { return pauseIdx; }, get clickZones() { return clickZones; },
+    PF, L10N: window.L10N, PAUSE_OPTS, get titleIdx() { return titleIdx; }, get pauseIdx() { return pauseIdx; }, get clickZones() { return clickZones; }, get shake() { return shake; }, set shake(v) { shake = v; },
     TUNE, TUNE_PRESETS, tuneDefaults, simulateJump, toggleTune, AU, setDifficulty, DIFFS, get difficulty() { return diffName; },
     cancelTransition() { transition = null; freeze = 0; slowT = 0; banner = null; popup = null; },
     frames(n) { for (let i = 0; i < n; i++) { handleMenus(); step(STEP); step(STEP); for (const k in pressed) pressed[k] = false; } },
