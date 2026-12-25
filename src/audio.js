@@ -104,7 +104,7 @@
       // 두드림
       frame(m, R) { const sr = 32000, x = new F32(0.8 * sr | 0), f = 88 * (0.97 + R() * 0.06); thump(x, sr, 0, f * 1.5, f, 0.42, 1); modes(x, sr, 0, f, [[1.59, 0.5, 0.26], [2.14, 0.4, 0.2], [2.65, 0.28, 0.15], [3.5, 0.2, 0.1], [4.6, 0.14, 0.07]], 1, R, 0.03); wind(x, sr, 0, 0.03, u => 1400 - 900 * u, 0.8, 1, u => (1 - u) ** 2, R); return [sr, x]; },
       rim(m, R) { const sr = 32000, x = new F32(0.25 * sr | 0); modes(x, sr, 0, 410 * (0.96 + R() * 0.08), [[1, 0.7, 0.09], [1.72, 0.7, 0.07], [2.9, 0.5, 0.05], [4.3, 0.4, 0.035]], 1, R, 0.02); wind(x, sr, 0, 0.018, () => 2600, 0.9, 1, u => (1 - u) ** 2, R); return [sr, x]; },
-      taiko(m, R) { const sr = 32000, x = new F32(1.5 * sr | 0), f = 58 * (0.97 + R() * 0.06); thump(x, sr, 0, f * 1.8, f, 0.95, 1.2, 0.12); modes(x, sr, 0, f, [[1.6, 0.55, 0.5], [2.3, 0.4, 0.35], [3.1, 0.3, 0.22], [4.4, 0.2, 0.14], [6.1, 0.14, 0.09]], 1, R, 0.03); wind(x, sr, 0, 0.05, u => 1700 - 1200 * u, 0.7, 1.4, u => (1 - u) ** 3, R); for (let i = 0; i < x.length; i++) x[i] = Math.tanh(x[i] * 1.3); return [sr, x]; },
+      taiko(m, R) { const sr = 32000, x = new F32(1.05 * sr | 0), f = 58 * (0.97 + R() * 0.06); thump(x, sr, 0, f * 1.8, f, 0.62, 1.05, 0.12); modes(x, sr, 0, f, [[1.6, 0.6, 0.4], [2.3, 0.5, 0.3], [3.1, 0.42, 0.22], [4.4, 0.32, 0.15], [6.1, 0.25, 0.1], [9.3, 0.18, 0.06]], 1.1, R, 0.03); wind(x, sr, 0, 0.06, u => 2100 - 1500 * u, 0.6, 2.4, u => (1 - u) ** 3, R); for (let i = 0; i < x.length; i++) x[i] = Math.tanh(x[i] * 1.3); return [sr, x]; },
       tom(m, R) { const sr = 32000, x = new F32(0.9 * sr | 0), f = mtof(m); thump(x, sr, 0, f * 1.45, f, 0.5, 1, 0.15); modes(x, sr, 0, f, [[1.6, 0.4, 0.25], [2.2, 0.25, 0.18], [3.3, 0.16, 0.1]], 1, R, 0.02); wind(x, sr, 0, 0.03, () => 1500, 0.8, 0.9, u => (1 - u) ** 2, R); return [sr, x]; },
       shaker(m, R) { const sr = 44100, x = new F32(0.16 * sr | 0), pk = 0.35 + R() * 0.2; wind(x, sr, 0, 0.13, u => 5200 + 1800 * u, 0.9, 0.6, u => u < pk ? (u / pk) ** 2 : ((1 - u) / (1 - pk)) ** 2, R); for (let k = 0; k < 14; k++) modes(x, sr, (pk * 0.6 + R() * 0.5) * 0.13, 5200 + R() * 4200, [[1, 0.35, 0.008]], R(), R); return [sr, x]; },
       wood(m, R) { const sr = 32000, x = new F32(0.22 * sr | 0); modes(x, sr, 0, mtof(m || 79) * (0.985 + R() * 0.03), [[1, 1, 0.07], [2.57, 0.4, 0.035], [4.2, 0.2, 0.02]], 1, R, 0.01); wind(x, sr, 0, 0.008, () => 2200, 1, 0.6, u => 1 - u, R); return [sr, x]; },
@@ -139,7 +139,7 @@
             if (idx !== last && play) { const prev = V[idx - 1]; if (!prev || N.t - prev.t - prev.d > 0.03) pit = N.m - 0.4 * R(); on = N.t; last = idx; }
             drift += (R() - 0.5) * 0.9 - drift * 0.04; dv += (R() - 0.5) * 0.12 - dv * 0.05;
             pit += (N.m - pit) * (1 - Math.exp(-dt / C.glide)); wob = clamp((u - 0.18) / 0.35, 0, 1); vp += TAU * vr * dt * (1 + dv * 0.3);
-            const sw = N.d > 0.7 ? 0.86 + 0.2 * Math.sin(Math.PI * clamp(u / N.d, 0, 1)) : 1, bow = u < 0.05 && idx > 0 ? 0.72 : 1, tg = play ? N.v * sw * bow * (1 + dv * 0.25 + Math.sin(vp) * 0.05 * wob) : 0;
+            const sw = N.d > 0.7 ? 0.74 + 0.34 * Math.sin(Math.PI * clamp(u / N.d, 0, 1)) : 1, bow = u < 0.05 && idx > 0 ? 0.72 : 1, tg = play ? N.v * sw * bow * (1 + dv * 0.25 + Math.sin(vp) * 0.05 * wob) : 0;
             const e0 = env; env += (tg - env) * (1 - Math.exp(-dt / ((tg > env ? C.att : C.rel) * 0.45)));
             const e1 = b + B >= n ? 0 : env; envs[b / B] += env / C.n;
             const cents = det + drift + Math.sin(vp) * C.vib * wob, inc = mtof(pit + cents / 100) / sr, pw = C.pulse;
@@ -392,7 +392,7 @@
       norm(X.ch, X.sr, 0.12); for (const c of X.ch) { biq(c, 'hp', 32, 0.7, X.sr); const a = 0.0008 * X.sr | 0; for (let i = 0; i < a; i++) c[i] *= i / a; tail(c, X.sr, Math.min(0.12, c.length / X.sr * 0.25)); }
       return X;
     }
-    const API = { hit, line, fx, bed, space };
+    const API = { hit, line, fx, bed, space, simple() { for (const k in VOX) VOX[k].n = Math.min(2, VOX[k].n); } };
     API.info = { fx: Object.fromEntries([...Object.keys(FX), 'step', 'roar'].map(k => [k, FX[k] ? [FX[k][3], FX[k][4]] : k === 'step' ? [6, 0.04] : [2, 0.4]])), floors: Object.keys(FLOOR), roars: Object.keys(ROAR), beds: Object.keys(BED), inst: Object.keys(HIT), voices: [...Object.keys(VOX), ...Object.keys(PIPE)], spaces: Object.keys(SPACE) };
     API.info.fx.land[0] = 4;
     return API;
@@ -415,7 +415,7 @@
     // 휴식처: 주제를 칼림바 오르골로, 세 박자 자장가처럼
     rest: { bpm: 72, meter: 6, key: 'F major', sp: 'wood', form: 'I A B A', mi: ['kalimba', 'ocarina', 'kalimba'], mv: 0.62,
       S: { I: { c: 'Bbmaj7|C|Fmaj7|Fmaj7' }, A: { c: 'Bbmaj7|C|F/A|Am7|Bbmaj7|C|Dm7|Bb', m: 'D5:3 E5:1 A4|C5:3 D5:1 G4|A4 C5 F5|E5:5 -:1|D5:3 E5:1 A4|C5:3 D5:1 G5|F5:3 D5:1 C5|D5:5 -:1' }, B: { c: 'Gm7|Am7|C|F|Gm7|F/A|Bb|C', m: 'F5:3 G5:1 D5|E5:3 F5:1 C5|D5 E5 G5|F5:5 -:1|D5:3 F5:1 Bb5|A5:3 G5:1 F5|G5:3 F5:1 D5|E5:5 -:1', v: 0.9 } },
-      parts: [{ i: 'harp', p: ['. . 2 3 4 3', '. . 3 2 4 2'], lo: 50, v: 0.32, pan: -0.3 }, { i: 'harp', b: 'R:6', lo: 38, v: 0.4 }, { i: 'strings', pad: 3, lo: 53, hi: 69, v: 0.34 }, { i: 'glass', p: ['. . . . 7 .', '. . . . . .'], lo: 65, v: 0.15, pan: 0.4 }] },
+      parts: [{ i: 'harp', p: ['. . 2 3 4 3', '. . 3 2 4 2'], lo: 50, v: 0.32, pan: -0.3 }, { i: 'harp', b: 'R:6', lo: 38, v: 0.4 }, { i: 'strings', pad: 3, lo: 53, hi: 69, v: 0.22 }, { i: 'glass', p: ['. . . . 7 .', '. . . . . .'], lo: 65, v: 0.15, pan: 0.4 }] },
     // 엔딩: 주제가 장조로 밝아짐. 피리 → 바이올린 → 다 함께
     ending: { bpm: 76, meter: 8, key: 'D major', sp: 'hall', form: 'I A B A C', mi: ['pipe', 'violin', 'strings', 'pipe', 'horn'], mv: 0.6, swell: 1,
       S: { I: { c: 'D|G/D|D|A' }, A: { c: 'D|Bm7|G|A|D/F#|G|Bm7|Gmaj7', m: 'D5:3 E5:1 A4:4|B4:3 C#5:1 F#4:4|A4 B4 D5 F#5|E5:7 -:1|D5:3 E5:1 A4:4|B4:3 D5:1 G5:4|F#5:3 E5:1 D5 C#5|D5:7 -:1' },
@@ -494,7 +494,7 @@
     frost: { bpm: 66, meter: 8, key: 'B aeolian', sp: 'frost', form: 'I A B A R', mi: ['celesta', 'pipe', 'glass', 'violin'], mv: 0.56,
       S: { I: { c: 'Bm|G|Bm|A' }, A: { c: 'Bm|G|D|A/C#|Bm|G|Em7|F#m7', m: 'D6:3 C#6:1 F#5:4|B5:6 A5|F#5:3 A5:1 D6:4|C#6:7 -:1|D6:3 E6:1 F#6:4|D6:4 B5:4|G5:3 B5:1 D6:4|C#6:4 A5:3 -:1' },
         B: { c: 'G|A|F#m7|Bm|G|A|D|F#m7', m: 'B5:4 D6:4|C#6:6 E6|A5:4 C#6:4|B5:7 -:1|D6:3 B5:1 G5:4|E6:4 C#6:4|A5:3 D6:1 F#6:4|C#6:7 -:1' }, R: { c: 'Bm|G|Bm|A', v: 0.62 } },
-      parts: [{ i: 'harp', p: ['0 . 2 . 4 . 3 .', '0 . 3 . 5 . 4 .', '. 2 . 4 . 3 . 5'], lo: 50, v: 0.36, pan: -0.28 }, { i: 'strings', pad: 3, lo: 59, hi: 76, v: 0.25 }, { i: 'choir', pad: 3, lo: 54, hi: 71, v: 0.2, in: 'B A2' }, { i: 'bass', b: 'R:8', lo: 35, v: 0.36, in: 'A B' }, { i: 'glass', p: ['. . . . . 7 . .', '. . 8 . . . . .', '. . . . . . . 6'], lo: 62, v: 0.18, pan: 0.5 }, { i: 'cello', harm: 1, v: 0.26, pan: 0.25, in: 'A2 B' },
+      parts: [{ i: 'harp', p: ['0 . 2 . 4 . 3 .', '0 . 3 . 5 . 4 .', '. 2 . 4 . 3 . 5'], lo: 50, v: 0.36, pan: -0.28 }, { i: 'strings', pad: 3, lo: 59, hi: 76, v: 0.2 }, { i: 'choir', pad: 3, lo: 54, hi: 71, v: 0.2, in: 'B A2' }, { i: 'bass', b: 'R:8', lo: 35, v: 0.36, in: 'A B' }, { i: 'glass', p: ['. . . . . 7 . .', '. . 8 . . . . .', '. . . . . . . 6'], lo: 62, v: 0.18, pan: 0.5 }, { i: 'cello', harm: 1, v: 0.26, pan: 0.25, in: 'A2 B' },
         { L: 'battle', i: 'taiko', d: 'X.......x.....x.', v: 0.34 }, { L: 'battle', i: 'jingle', d: '....o...x...o.o.', v: 0.09, pan: 0.35 }, { L: 'battle', i: 'spic', p: '0 1 0 2 0 1 2 1', lo: 54, v: 0.24, pan: 0.3 }] },
 
     // ── 보스 ──
@@ -566,9 +566,9 @@
     const note = (st, role, u, d, m, v) => song.notes.push({ st, role, u, d, m, v, L: song.strips[st].L });
     // 정해진 악기로 음 하나를 침 (사람 손처럼 살짝 이르거나 늦음)
     const human = D.fight ? 0.005 : 0.011;
-    const strike = (st, inst, u, m, v, sig = human, lag = 0) => {
+    const strike = (st, inst, u, m, v, sig = human, lag = 0, len = 0) => {
       const acc = u % U === 0 ? 1.08 : u % 2 ? 0.9 : 1, vel = clampN(v * acc * (1 + gauss() * 0.13), 0.05, 1.2), zone = m ? 2 * Math.round((m + (R() - 0.5) * 1.6) / 2) : 0;
-      song.hits.push({ t: Math.max(0, at(u) + gauss() * sig + lag), st, inst, m: zone, k: m ? 0 : R() * 3 | 0, rate: m ? Math.pow(2, (m - zone) / 12 + gauss() * 0.0018) : 1 + gauss() * 0.015, v: vel });
+      song.hits.push({ t: Math.max(0, at(u) + gauss() * sig + lag), st, inst, m: zone, k: m ? 0 : R() * 3 | 0, rate: m ? Math.pow(2, (m - zone) / 12 + gauss() * 0.0018) : 1 + gauss() * 0.015, v: vel, d: len ? at(Math.min(u + len, bars.length * U)) - at(u) : D.fight && m && inst === 'harp' ? 0.9 : 0 });
     };
     const active = (p, b) => !p.in || p.in.split(' ').some(x => x === b.s || (x[0] === b.s && b.occ >= +x.slice(1)));
     // 가락을 먼저 읽어 둠 (깔개가 가락과 반음으로 부딪히지 않게)
@@ -626,7 +626,7 @@
             const [x, l] = tk.split(':'), c = b.ch[b.ch.length > 1 && u - u0 >= U / 2 ? 1 : 0], r = base(c); let m = r;
             if (x === '5') { const f = c.pcs.includes(mod12(c.bass + 7)) ? 7 : c.pcs.includes(mod12(c.bass + 8)) ? 8 : c.pcs.includes(mod12(c.bass + 6)) ? 6 : 12; m = r + f > p.lo + 14 ? r + f - 12 : r + f; } else if (x === '8') m = r + 12;
             else if (x === 'a') { const nx = base((bars[bi + 1] || bars[0]).ch[0]); m = nx > r ? nx - 1 : nx + 1; while (!scale.includes(mod12(m))) m += nx > r ? -1 : 1; if (Math.abs(m - nx) > 2) m = r; }
-            note(st, 'bass', u, +l, m, dyn); if (blown) flow(st, 0, { u, d: +l, m, v: dyn * 0.8, leg: 1 }); else strike(st, p.i, u, m, dyn * (x === 'R' ? 0.95 : 0.8)); u += +l;
+            note(st, 'bass', u, +l, m, dyn); if (blown) flow(st, 0, { u, d: +l, m, v: dyn * 0.8, leg: 1 }); else strike(st, p.i, u, m, dyn * (x === 'R' ? 0.95 : 0.8), human, 0, p.i === 'bass' ? +l : 0); u += +l;   // 베이스는 다음 음이 나오면 손으로 줄을 막음
           }
         } else if (p.d) {
           const pats = [].concat(p.d), pat = pats.length > 1 ? pats[b.end || bi % 4 === 3 ? 1 : 0] : pats[0], g = 0.5, n = U / g, off = pat.length > n ? (bi % (pat.length / n)) * n : 0;
@@ -654,8 +654,8 @@
   }
 
   // ═════════════ 믹스 표 (tests/mix.js 측정으로 맞춘 값) ═════════════
-  const TRACK_LV = { title: 1.195, rest: 1.445, ending: 1.083, forest: 1.351, fungus: 2.021, dusk: 1.603, stone: 1.349, grove: 1.706, sky: 1.547, fen: 1.455, royal: 0.979, mine: 1.347, crystal: 1.833, ember: 1.372, frost: 1.584, boss: 1.466, warden: 1.591, owl: 1.646, keeper: 1.596, crab: 1.42, hart: 1.588 };
-  const SFX_LV = { step: 0.194, tick: 0.285, healCharge: 0.282, shard: 0.356, map: 0.264, select: 0.543, deny: 0.526, spit: 0.582, crumble: 0.514, jump: 0.749, walljump: 0.771, djump: 0.73, land: 0.736, pogo: 0.892, swing: 0.741, dash: 0.794, pop: 0.9, clink: 0.802, rock: 0.639, heal: 0.63, flame: 0.906, ice: 0.58, star: 0.535, feather: 0.597, swoop: 0.693, chirp: 0.404, gust: 0.341, hit: 1.306, crunch: 1.408, ready: 0.696, splash: 0.801, croak: 1.287, gather: 0.901, release: 1.356, toll: 1.39, hurt: 1.637, boom: 1.532, breakwall: 1.555, gate: 1.221, roar: 1.414, die: 1.418, item: 0.995, ability: 1.277, rest: 0.822, wake: 0.804, quest: 0.948, memory: 0.776, travel: 0.756, achieve: 0.992, secret: 0.855, talk1: 0.492, talk2: 0.51, talk3: 0.388, talk4: 0.444, talk5: 0.517, talk6: 0.478 };
+  const TRACK_LV = { title: 1.066, rest: 1.614, ending: 1.034, forest: 1.227, fungus: 1.762, dusk: 1.539, stone: 1.34, grove: 1.581, sky: 1.476, fen: 1.342, royal: 0.898, mine: 1.285, crystal: 1.643, ember: 1.287, frost: 1.732, boss: 1.305, warden: 1.427, owl: 1.473, keeper: 1.495, crab: 1.295, hart: 1.359 };
+  const SFX_LV = { step: 0.194, tick: 0.285, healCharge: 0.282, shard: 0.356, map: 0.264, select: 0.536, deny: 0.544, spit: 0.582, crumble: 0.514, jump: 0.749, walljump: 0.771, djump: 0.728, land: 0.735, pogo: 0.889, swing: 0.741, dash: 0.794, pop: 0.9, clink: 0.802, rock: 0.639, heal: 0.621, flame: 0.906, ice: 0.58, star: 0.483, feather: 0.597, swoop: 0.693, chirp: 0.404, gust: 0.341, hit: 1.302, crunch: 1.356, ready: 0.691, splash: 0.801, croak: 1.287, gather: 0.901, release: 1.352, toll: 1.39, hurt: 1.631, boom: 1.504, breakwall: 1.555, gate: 1.23, roar: 1.414, die: 1.409, item: 0.995, ability: 1.144, rest: 0.816, wake: 0.804, quest: 0.979, memory: 0.768, travel: 0.756, achieve: 0.997, secret: 0.855, talk1: 0.492, talk2: 0.51, talk3: 0.388, talk4: 0.442, talk5: 0.517, talk6: 0.478 };
   const AMB_LV = { forest: 0.121, grove: 0.123, dusk: 0.139, fungus: 0.129, stone: 0.164, royal: 0.138, sky: 0.135, mine: 0.133, crystal: 0.132, fen: 0.129, ember: 0.145, frost: 0.147 };
   // 음악 덕킹: [몇 dB 낮출지, 유지 시간(초)]
   const PUMP = { hurt: [5, 0.35], boom: [4, 0.4], breakwall: [4, 0.5], roar: [6, 0.9], gate: [3, 0.3], toll: [4, 0.6], item: [8, 1.1], ability: [9, 1.6], rest: [5, 0.8], quest: [8, 1.4], memory: [9, 2.6], achieve: [7, 1.2], secret: [8, 1.6], travel: [6, 1.2] };
@@ -699,7 +699,7 @@
   const seedOf = s => { let h = 7; for (let i = 0; i < s.length; i++) h = Math.imul(h, 31) + s.charCodeAt(i) | 0; return h; };
   const lineArgs = l => ({ inst: l.inst, voices: l.voices, dur: l.dur, seed: seedOf(l.key) });
   function toBuffer(r) { const b = new AudioBuffer({ length: r.ch[0].length, numberOfChannels: r.ch.length, sampleRate: r.sr }); r.ch.forEach((c, i) => b.copyToChannel(c, i)); return b; }
-  const CAP = 72e6, store = new Map(); let bytes = 0, worker = null, tried = false, busy = null, queue = [], slow = 0;
+  const CAP = navigator.maxTouchPoints > 1 ? 48e6 : 72e6, store = new Map(); let bytes = 0, worker = null, tried = false, busy = null, queue = [], slow = 0;
   function put(key, r) {
     let b; try { b = toBuffer(r); } catch (e) { return null; }
     b.used = performance.now(); store.set(key, b); bytes += b.length * b.numberOfChannels * 4;
@@ -721,7 +721,22 @@
     let bi = 0; for (let i = 1; i < queue.length; i++) if (queue[i].p < queue[bi].p) bi = i;
     busy = queue.splice(bi, 1)[0]; asked.delete(busy.key);
     if (worker) worker.postMessage({ key: busy.key, args: busy.args });
-    else { clearTimeout(slow); slow = setTimeout(() => { const j = busy; busy = null; if (j && !store.has(j.key)) try { put(j.key, make(L, j.key, j.args)); } catch (e) { /* 다음 소리로 */ } pumpQueue(); }, 18); }   // 워커가 없으면 한 번에 하나씩 나눠서
+    else { clearTimeout(slow); slow = setTimeout(slowStep, 18); }
+  }
+  // 워커를 못 쓰는 곳: 본문에서 한 번에 하나씩, 여러 성부는 성부마다 나눠서 만듦
+  function slowStep() {
+    const j = busy; if (!j) return;
+    try {
+      if (!L.lite) { L.lite = true; L.simple(); }
+      const a = j.args;
+      if (a && a.voices && a.voices.length > 1) {
+        const k = j.part = (j.part ?? -1) + 1, r = L.line(a.inst, [a.voices[k]], a.dur, a.seed + k);
+        if (!j.acc) j.acc = r; else r.ch.forEach((c, i) => { const o = j.acc.ch[i]; for (let n = 0; n < o.length; n++) o[n] += c[n]; });
+        if (k + 1 < a.voices.length) { slow = setTimeout(slowStep, 24); return; }
+        put(j.key, j.acc);
+      } else if (!store.has(j.key)) put(j.key, make(L, j.key, a));
+    } catch (e) { /* 다음 소리로 */ }
+    busy = null; pumpQueue();
   }
   const asked = new Map();
   // 있으면 돌려주고, 없으면 만들어 달라고 줄을 세움 (p가 작을수록 먼저)
@@ -766,15 +781,16 @@
   }
 
   // ───────────── 음악 재생기 (게임과 측정이 같은 코드를 씀) ─────────────
-  const LAYER_ON = 0.02, LAYER = { base: 1, battle: 2.4, rage: 0.78 };
+  const AIRY = { shaker: 2.2, rim: 1.7, jingle: 2, anvil: 1.3, wood: 1.3 };   // 높은 두드림은 조금 크게 (북에 묻히지 않게)
+  const LAYER_ON = 0.02, LAYER = { base: 1, battle: 2.4, rage: 0.6 };
   class Player {
     constructor(E, id, o = {}) {
       this.E = E; this.id = id; this.pass = o.pass || 0; this.song = compile(id, this.pass); this.get = o.get; this.rate = 1; this.lv = { base: 1, battle: 0, rage: 0 }; this.near = 0; this.solo = o.solo; this.s0 = o.from || 0; this.t0 = null; this.born = o.born || 0; this.pend = []; this.live = new Set(); this.nodes = 0;
       const { ctx, g } = E; this.lp = ctx.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.Q.value = 0.3; this.lp.frequency.value = 19000;
-      this.out = [ctx.createGain(), ctx.createGain()]; this.lp.connect(this.out[0]); this.out.forEach((x, i) => { x.gain.value = o.fade ? 0.0001 : TRACK_LV[id] ?? 1; x.connect(g.musicIn[i]); }); this.strips = new Map(); this.seek(this.s0);
+      this.out = [ctx.createGain(), ctx.createGain()]; const air = ctx.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 2600; air.gain.value = 4; this.lp.connect(air).connect(this.out[0]); this.out.forEach((x, i) => { x.gain.value = o.fade ? 0.0001 : TRACK_LV[id] ?? 1; x.connect(g.musicIn[i]); }); this.strips = new Map(); this.seek(this.s0);
     }
     seek(s) { this.hi = this.song.hits.findIndex(h => h.t >= s - 0.01); if (this.hi < 0) this.hi = this.song.hits.length; this.li = 0; while (this.li < this.song.lines.length && this.song.lines[this.li].t < s - 0.05) this.li++; }
-    level(z) { const r = this.near; return z.v * LAYER[z.L] * this.lv[z.L] * (z.role === 'drum' ? (1 - 0.8 * r) * (z.L === 'battle' ? 1 : this.song.fight ? 1.9 : 1.6) : z.role === 'bass' ? 1 - 0.45 * r : z.role === 'mel' ? 1 - 0.3 * r : 1); }
+    level(z) { const r = this.near; return z.v * LAYER[z.L] * this.lv[z.L] * (z.role === 'drum' ? (1 - 0.8 * r) * (z.L === 'battle' ? 1 : this.song.fight ? 1.65 : 1.6) * (AIRY[z.inst] || 1) : z.role === 'bass' ? 1 - 0.45 * r : z.role === 'mel' ? 1 - 0.3 * r : 1); }
     strip(i) {
       const z = this.song.strips[i]; let st = this.strips.get(z.k); if (st) return st;
       const { ctx } = this.E, g = ctx.createGain(), p = ctx.createStereoPanner(), w = ctx.createGain(); g.gain.value = this.level(z); p.pan.value = z.pan; w.gain.value = WET[z.inst] ?? 0.4; g.connect(p); p.connect(this.lp); p.connect(w); w.connect(this.out[1]);
@@ -809,8 +825,9 @@
     hit(h, now) {
       const z = this.song.strips[h.st], t = this.when(h.t); if (t < now - 0.03 || !this.on(z.L) || (this.solo && this.solo !== z.role && this.solo !== z.inst && this.solo !== z.L)) return;
       const b = this.get(`H:${h.inst}:${h.m}:${h.k}`, 1) || (h.m && (this.get(`H:${h.inst}:${h.m - 2}:0`, 9, 0, 1) || this.get(`H:${h.inst}:${h.m + 2}:0`, 9, 0, 1))); if (!b) return;
-      const v = h.v * this.vel(z.L), tone = TONE[h.inst]; this.nodes++;
-      shoot(this.E, b, Math.max(now, t), { rate: h.rate * this.rate, gain: Math.pow(v, 1.35), tone: tone && tone * Math.pow(2, (v - 0.62) * 2.6) * Math.pow(2, Math.max(0, h.m - 60) / 18) }, [this.strip(h.st).g]);
+      const v = h.v * this.vel(z.L), tone = TONE[h.inst], at = Math.max(now, t); this.nodes++;
+      const n = shoot(this.E, b, Math.max(now, t), { rate: h.rate * this.rate, gain: Math.pow(v, 1.35), tone: tone && tone * Math.pow(2, (v - 0.62) * 2.6) * Math.pow(2, Math.max(0, h.m - 60) / 18) }, [this.strip(h.st).g]);
+      if (h.d) { const e = at + h.d / this.rate + 0.03; n.g.gain.setTargetAtTime(0, e, 0.045); n.s.stop(e + 0.3); }
     }
     vel(L) { return L === 'base' && this.near ? 1 - 0.18 * this.near : 1; }
     play(x, now) {
@@ -951,9 +968,9 @@
     },
     duck(on) { ducked = on; if (!AC) return; for (const { gain: g } of G.musicIn) { g.cancelScheduledValues(AC.currentTime); g.setTargetAtTime(on ? 0.25 : 1, AC.currentTime, 0.3); } },
     length: (id, pass) => compile(id, pass).dur,
-    // ── 측정용: 게임과 같은 재생기·그래프·크기로 오프라인 렌더. opt = {comp, battle, rage, rest, pass, from, solo, track, events, k, dry} ──
+    // ── 측정용: 게임과 같은 재생기·그래프·크기로 오프라인 렌더. opt = {comp, battle, rage, rest, pass, from, solo, track, events, k, dry, bank(만든 소리를 다시 쓸 Map)} ──
     async render(kind, id, sec = 4, opt = {}) {
-      const SR = 48000, ctx = new OfflineAudioContext(2, Math.ceil(SR * sec), SR), g = buildGraph(ctx, opt.comp !== false), E2 = { ctx, g }, own2 = new Map(); let syn = 0;
+      const SR = 48000, ctx = new OfflineAudioContext(2, Math.ceil(SR * sec), SR), g = buildGraph(ctx, opt.comp !== false), E2 = { ctx, g }, own2 = opt.bank || new Map(); let syn = 0;
       const get = (key, p, args, peek) => { let b = own2.get(key) || store.get(key); if (!b && !peek) { const t = performance.now(); b = toBuffer(make(L, key, args)); own2.set(key, b); syn += performance.now() - t; } return b; };
       const tid = kind === 'music' ? id : kind === 'mix' ? opt.track : null, sp = tid ? SCORE[tid].sp : kind === 'amb' && SCORE[id] ? SCORE[id].sp : 'wood'; if (!opt.dry) setSpace(E2, sp, get(`S:${sp}:${SR}`));
       let pl = null, peak = 0;
