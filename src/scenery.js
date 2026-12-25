@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   const A = window.ART, { THEMES, mix, hexA, rng, canvas } = A, T = window.WORLD.T, TAU = Math.PI * 2;
-  const VW = 960, VH = 540, MID_F = 0.42, MID_RS = 0.5, BACK_RS = 0.5, FRONT_F = 1.25;
+  const VW = 960, VH = 540, MID_F = 0.42, MID_RS = 1, BACK_RS = 1, FRONT_F = 1.25;
   const cl = (v, a, b) => Math.max(a, Math.min(b, v));
 
   // ───────────── 공용 무늬 ─────────────
@@ -65,12 +65,11 @@
     t = canvas(1024, 576); const c = t.getContext('2d'); c.fillStyle = mix(col, hi, 0.3); c.fillRect(0, 0, 1024, 576); A.paintTexture(c, 0, 0, 1023, 575, 0.4, 0.85, 'multiply'); A.paintTexture(c, 0, 0, 1023, 575, 0.4, 0.5, 'overlay'); rocks.set(col, t); return t;
   }
   // 층 하나를 통째로 칠한 느낌으로: 붓자국 + 바위결 + 위쪽 가장자리의 역광
-  let rimCv = null;   // 테두리 빛을 뜨는 데 돌려 쓰는 종이
   function paintLayer(cv, rs, th, o = {}) {
     const c = cv.getContext('2d'), W = cv.width, H = cv.height; c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
     if (o.rim) {
-      const t = rimCv ||= canvas(8, 8), g = t.getContext('2d'); if (t.width < W || t.height < H) { t.width = Math.max(t.width, W); t.height = Math.max(t.height, H); } g.globalCompositeOperation = 'copy'; g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'destination-out'; g.drawImage(cv, 1.2 * rs, 2.2 * rs); g.globalCompositeOperation = 'source-in'; g.fillStyle = o.rimCol || th.edge; g.fillRect(0, 0, W, H);
-      c.globalCompositeOperation = 'source-atop'; c.globalAlpha = o.rim; c.drawImage(t, 0, 0, W, H, 0, 0, W, H); c.globalAlpha = 1;
+      const t = canvas(W, H), g = t.getContext('2d'); g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'destination-out'; g.drawImage(cv, 1.2 * rs, 2.2 * rs); g.globalCompositeOperation = 'source-in'; g.fillStyle = o.rimCol || th.edge; g.fillRect(0, 0, W, H);
+      c.globalCompositeOperation = 'source-atop'; c.globalAlpha = o.rim; c.drawImage(t, 0, 0); c.globalAlpha = 1; t.width = 0;
     }
     if (o.tex && A.terrain()) { const t = rock(o.col || th.mid, th.hi), k = (o.ts || 1) * rs, w = t.width * k, h = t.height * k; c.globalCompositeOperation = 'source-atop'; c.globalAlpha = o.tex; for (let y = 0; y < H; y += h) for (let x = -(o.tx || 0) % w; x < W; x += w) c.drawImage(t, x, y, w, h); c.globalAlpha = 1; }   // 땅과 같은 바위결
     c.globalCompositeOperation = 'source-atop'; const d = dabs(), z = (o.z || 1.5) * rs; c.globalAlpha = o.dab ?? 0.7; for (let y = 0; y < H; y += 512 * z) for (let x = 0; x < W; x += 512 * z) c.drawImage(d, x, y, 512 * z, 512 * z);
@@ -159,6 +158,7 @@
     crownRoots(c, K) { F(c, K.b, [[-120, 8], [-90, -50, -84, -92], [84, -92], [90, -50, 120, 8]]); F(c, K.d, [[20, 8], [30, -60, 26, -92], [84, -92], [90, -50, 120, 8]]); for (const [x, h, t] of [[-74, 150, -34], [-38, 200, -14], [0, 240, 4], [38, 200, 20], [74, 150, 38]]) { rootStr(c, K, 15, [[x, -88], [x + t * 0.1, -h * 0.7, x + t, -h]]); E(c, K.g, x + t, -h - 6, 8, 10); G(c, K, x + t, -h - 6, 38, 0.55); } for (const x of [-60, -20, 20, 60]) E(c, K.l2, x, -58, 9, 13); },
     stools(c, K) { shroom(c, K, -120, 4, 70, 130, 0); shroom(c, K, 126, 4, 84, 146, 4); shroom(c, K, 0, 4, 168, 210, 0); F(c, K.b, [[-46, -196], [-60, -290, 0, -306], [60, -290, 46, -196]]); F(c, K.l2, [[-34, -200], [-44, -276, 0, -290], [-14, -250, -12, -200]]); E(c, K.g, 0, -260, 8, 11); G(c, K, 0, -260, 60, 0.5); },
   };
+  Object.assign(LAND, A.shapes.lands({ G, win, brick, crystal }));
   const FADE = new Set(['hollowTree', 'webCurtain', 'curtainArch', 'spiralStair']);   // 화면 위로 이어지는 것: 꼭대기가 잘린 듯 보이지 않게 흐려짐
   const KIT = {
     forest: ['bigShroom', 'hollowTree', 'stoneRing', 'rootArch', 'fallenLog'], fungus: ['podTower', 'coral', 'webCurtain', 'bigShroom'], dusk: ['bellTower', 'archBridge', 'halfBell', 'columns'], stone: ['spiralStair', 'falls', 'columns', 'bellTower'],
@@ -166,7 +166,7 @@
     sky: ['windmill', 'floatRocks', 'pennants', 'nestSpire'], fen: ['stiltHut', 'droopTree', 'boat', 'rootArch'], ember: ['kiln', 'chimneys', 'bellows', 'charTree'], frost: ['observatory', 'fountain', 'moonPoles', 'iceArch'],
   };
   // 뒤에 이어질 지역들도 저마다 다른 풍경을 씀 (이름이 없는 새 지역은 빌려 쓰는 그림이나 모양에 맞춰 고름)
-  Object.assign(KIT, { echo: ['podTower', 'columns', 'rootArch', 'bigShroom', 'spiralStair'], nest: ['nestSpire', 'charTree', 'moonPoles', 'floatRocks'], kiln: ['kiln', 'archBridge', 'chimneys', 'halfBell'], kilnIn: ['bellows', 'chimneys', 'kiln', 'gears'], rime: ['iceArch', 'crystalArch', 'falls', 'crystalGiant'], moon: ['moonPoles', 'observatory', 'coral', 'podTower'], memory: ['curtainArch', 'fountain', 'columns', 'stoneRing', 'spiralStair'] });
+Object.assign(KIT, { echo: ['ringRoot', 'echoHorn', 'rootArch', 'podTower'], nest: ['hangNest', 'nestEggs', 'charTree', 'nestSpire'], kiln: ['kilnRow', 'jarTower', 'chimneys', 'archBridge'], kilnIn: ['fireMouth', 'shelfStack', 'bellows'], rime: ['frozenBell', 'iceArch', 'falls', 'crystalGiant'], moon: ['moonGate', 'shadowDial', 'moonPoles', 'observatory'], memory: ['sixPillar', 'frames', 'fountain', 'spiralStair'] });
   const AVOID = { ember4: 'kiln' };   // 보스와 닮은 풍경은 그 보스 방에 두지 않음
   const paintOf = (key, th) => A.painted[key] || A.painted[th.paint];
   const kitOf = (key, th) => th.land || KIT[key] || KIT[th.paint] || KIT[{ mushroom: 'forest', pillar: 'stone', crystal: 'crystal', cloud: 'sky' }[th.motif] || 'forest'];
@@ -183,21 +183,20 @@
   // ───────────── 방의 풍경 만들기 ─────────────
   // 같은 그림을 쓰는 방들의 시간대·날씨: [덮는 색, 방식, 세기, 해·달빛 색 세기, 안개]
   const HOURS = [['#8fb0c0', 'soft-light', 0.12, 0.1, 0.7], ['#ffb070', 'soft-light', 0.34, 0.2, 0.8], ['#22307a', 'soft-light', 0.5, 0.08, 1], ['#c8d8e8', 'screen', 0.09, 0.14, 1.5], ['#3a8a7a', 'soft-light', 0.36, 0.14, 1.1]];
-  function backdrop(room, key, th, r, v) {
-    const RW = room.w * T, RH = room.h * T, W = Math.ceil(VW + Math.max(0, RW - VW) * 0.12), H = Math.ceil(VH + Math.min(150, Math.max(0, RH - VH) * 0.12)), cv = canvas(W, H), c = cv.getContext('2d');
+  function backdrop(room, key, th, r, v, RS = 1) {
+    const RW = room.w * T, RH = room.h * T, W = Math.ceil(VW + Math.max(0, RW - VW) * 0.12), H = Math.ceil(VH + Math.min(150, Math.max(0, RH - VH) * 0.12)), cv = canvas(W * RS, H * RS), c = cv.getContext('2d'); c.scale(RS, RS); cv.lw = W; cv.lh = H;
     let g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, th.sky[0]); g.addColorStop(1, th.sky[1]); c.fillStyle = g; c.fillRect(0, 0, W, H);
     const art = paintOf(key, th), hr = v.hour;
     if (art) {
       const z = Math.max(v.zoom, H / 648), aw = art.width * z, ah = 648 * z, half = aw / 2, ox = -((v.side ? half : 0) + v.off * Math.max(0, half - W)), oy = -(ah - H) * v.up; c.imageSmoothingQuality = 'high';
-      for (let x = ox; x < W; x += aw) c.drawImage(art, x, oy, aw, ah);
-      c.globalCompositeOperation = 'soft-light'; c.globalAlpha = 0.5; for (let x = ox; x < W; x += aw) c.drawImage(art, x, oy, aw, ah); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';   // 물감 색을 한 번 더 겹쳐 진하게
-      if (th.lift) { c.globalCompositeOperation = 'color-dodge'; c.globalAlpha = th.lift; c.fillStyle = '#9fa8c8'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
+      for (let x = ox; x < W; x += aw) A.strip(c, art, x, oy, aw, ah, W);
     }
-    c.globalCompositeOperation = hr[1]; c.globalAlpha = hr[2]; c.fillStyle = hr[0]; c.fillRect(0, 0, W, H); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    c.globalCompositeOperation = hr[1]; c.globalAlpha = hr[2]; c.fillStyle = mix(hr[0], th.grade, 0.55);   // 시간대 빛은 지역의 물감과 섞어 씀 (따뜻한 곳이 푸르죽죽해지지 않게)
+     c.fillRect(0, 0, W, H); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     // 하늘 빛이 번지는 자리도 방마다 다름
     c.globalCompositeOperation = 'lighter'; c.globalAlpha = hr[3] * (key === 'sky' ? 0.5 : 1); const gx = W * v.sun, gr = 420; c.drawImage(glowSprite(th.glow), gx - gr, H * 0.16 - gr, gr * 2, gr * 2); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     if (v.stars) stars(c, th, W * (0.25 + r() * 0.5), H * 0.27, r);
-    if (art) { c.fillStyle = hexA(mix(th.sky[1], '#04060c', 0.3), (th.paintDim ?? 0.22) * 0.7 + 0.03); c.fillRect(0, 0, W, H); g = c.createLinearGradient(0, H * 0.3, 0, H); g.addColorStop(0, hexA(th.sky[1], 0)); g.addColorStop(1, hexA(th.sky[1], 0.64)); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+    if (art) { c.fillStyle = hexA(mix(th.sky[1], '#04060c', 0.3), Math.min(0.1, (th.paintDim ?? 0.22) * 0.4)); c.fillRect(0, 0, W, H); g = c.createLinearGradient(0, H * 0.3, 0, H); g.addColorStop(0, hexA(th.sky[1], 0)); g.addColorStop(1, hexA(th.sky[1], 0.5)); c.fillStyle = g; c.fillRect(0, 0, W, H); }
     return cv;
   }
   function stars(c, th, x, y, r) {   // 방마다 다른 별자리: 버섯 · 물고기 · 등롱 · 나뭇잎
@@ -206,49 +205,55 @@
     for (const [a, b] of Z) { E(c, hexA(th.glow, 0.95), a, b, 2.4); c.globalAlpha = 0.5; c.drawImage(glowSprite(th.glow), a - 14, b - 14, 28, 28); c.globalAlpha = 1; }
     for (let i = 0; i < 40; i++) E(c, hexA(th.glow, 0.2 + r() * 0.5), (r() - 0.5) * 700, (r() - 0.5) * 260, 0.5 + r()); c.restore();
   }
+  // 붓으로 두른 먹선: 그림 뒤에 먹빛 그림자를 조금씩 밀어 깔아 윤곽만 남김
+  function inked(t, g, Z, col, w = 1.7) {
+    const q = canvas(t.width, t.height), c = q.getContext('2d'); c.drawImage(t, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = col; c.fillRect(0, 0, t.width, t.height);   // 종이는 그림 크기에 꼭 맞게 새로 (큰 종이를 돌려 쓰면 통째로 베끼느라 느림)
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-over'; for (const [x, y] of [[-0.9, -0.8], [1, 1]]) g.drawImage(q, x * w * Z, y * w * Z); g.restore(); q.width = 0;
+  }
   const palette = (th, k) => { const b = mix(mix(th.mid, th.grade, 0.34), th.sky[0], 0.3); return { b: mix(b, th.sky[1], k), d: mix(mix(b, th.sky[1], 0.6), th.sky[1], k), l: mix(b, th.edge, 0.46), l2: mix(b, th.edge, 0.25), g: mix('#ffbe6e', th.glow, 0.35), s: hexA(mix(b, th.edge, 0.3), 0.16) }; };
-  function midLayer(room, key, th, r, v) {
-    const RW = room.w * T, RH = room.h * T, W = VW + Math.max(0, RW - VW) * MID_F, H = VH + Math.max(0, RH - VH) * MID_F, cv = canvas(W * MID_RS, H * MID_RS), c = cv.getContext('2d'); c.scale(MID_RS, MID_RS);
+  function midLayer(room, key, th, r, v, RS = 1, steps) {   // 표지물마다 한 걸음씩 steps에 쌓아 두고 나눠 그림
+    const RW = room.w * T, RH = room.h * T, W = VW + Math.max(0, RW - VW) * MID_F, H = VH + Math.max(0, RH - VH) * MID_F, set = [], Z = Math.min(RS, MID_RS);
     const K = palette(th, 0), kit = kitOf(key, th).filter(k => k !== AVOID[room.id]), base = H - 52, n = Math.max(1, Math.round(W / 620)); let k = v.land;
     // 뒤쪽: 옅은 풍경 하나 더 (멀어서 하늘빛에 잠김)
-    const put = (name, x, y, s, f, KK, haze) => {   // 하나씩 따로 칠해 붙임: 꼭대기는 하늘빛, 발치는 안개빛
-      const w = 540 * s, h = 410 * s, t = canvas(w * MID_RS, h * MID_RS), g = t.getContext('2d'), Q = g.createLinearGradient(0, 0, 0, h * MID_RS); g.scale(MID_RS, MID_RS); g.translate(w / 2, h * 0.92); g.scale(s * f, s); KK = { ...KK, q: [] }; LAND[name](g, KK, r);
-      paintLayer(t, MID_RS, th, { rim: haze ? 0.22 : 0.4, z: 1.5, tex: haze ? 0.2 : 0.42, tx: x * MID_RS, col: KK.b }); if (FADE.has(name)) { const q = g.createLinearGradient(0, 0, 0, h * 0.42); g.save(); g.setTransform(MID_RS, 0, 0, MID_RS, 0, 0); q.addColorStop(0, '#000'); q.addColorStop(0.35, '#000'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.globalCompositeOperation = 'destination-out'; g.fillStyle = q; g.fillRect(0, 0, w, h * 0.42); g.restore(); } g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; const m = mix(th.sky[0], th.grade, 0.22);
-      Q.addColorStop(0, hexA(th.sky[1], 0.34)); Q.addColorStop(0.45, hexA(m, 0.02)); Q.addColorStop(1, hexA(m, 0.5)); g.fillStyle = Q; g.fillRect(0, 0, t.width, t.height); g.globalCompositeOperation = 'source-over'; for (const [M, ...q] of KK.q) { g.setTransform(M); G(g, KK, ...q, true); } c.globalAlpha = haze ? 0.75 : 0.94; c.drawImage(t, x - w / 2, y - h * 0.92, w, h); c.globalAlpha = 1; t.width = 0;
-    };
+    const put = (name, x, y, s, f, KK, haze) => steps.push(() => {   // 하나씩 따로 칠해 붙임: 꼭대기는 하늘빛, 발치는 안개빛
+      const w = 540 * s, h = 410 * s, t = canvas(w * Z, h * Z), g = t.getContext('2d'), Q = g.createLinearGradient(0, 0, 0, h * Z); g.scale(Z, Z); g.translate(w / 2, h * 0.92); g.scale(s * f, s); KK = { ...KK, q: [] }; LAND[name](g, KK, r); inked(t, g, Z, mix(KK.d, inkOf(th), haze ? 0.35 : 0.75));
+      paintLayer(t, Z, th, { rim: haze ? 0.3 : 0.55, z: 1.5, tex: haze ? 0.1 : 0.2, tx: x * Z, col: KK.b }); if (FADE.has(name)) { const q = g.createLinearGradient(0, 0, 0, h * 0.42); g.save(); g.setTransform(Z, 0, 0, Z, 0, 0); q.addColorStop(0, '#000'); q.addColorStop(0.35, '#000'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.globalCompositeOperation = 'destination-out'; g.fillStyle = q; g.fillRect(0, 0, w, h * 0.42); g.restore(); } g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; const m = mix(th.sky[0], th.grade, 0.22);
+      Q.addColorStop(0, hexA(th.sky[1], 0.34)); Q.addColorStop(0.45, hexA(m, 0.02)); Q.addColorStop(1, hexA(m, 0.5)); g.fillStyle = Q; g.fillRect(0, 0, t.width, t.height); g.globalCompositeOperation = 'source-over'; for (const [M, ...q] of KK.q) { g.setTransform(M); G(g, KK, ...q, true); } set.push({ cv: t, x: Math.round(x - w / 2), y: Math.round(y - h * 0.92), w: t.width / Z, h: t.height / Z, a: haze ? 0.75 : 0.97 });
+    });
     const far = { ...K, b: mix(K.b, th.sky[0], 0.5), d: mix(K.d, th.sky[0], 0.4), l: mix(K.l, th.sky[0], 0.5), l2: mix(K.l2, th.sky[0], 0.5) };
     const L = []; for (let i = 0; i < n; i++) { const x = (i + (v.side ? 0.26 : 0.74) + (r() - 0.5) * 0.12) / n * W; L.push([kit[(k + i) % kit.length], x, base + 6, (0.9 + r() * 0.26) * (RH < 700 ? 1 : 1.15), r() < 0.5 ? -1 : 1, K]); if (n > 1 || r() < 0.75) put(kit[(k + i + 1 + Math.floor(r() * (kit.length - 1))) % kit.length], (x + W / n * (0.42 + r() * 0.16)) % W, base - 6, 0.5 + r() * 0.14, 1, far, true); } for (const q of L) put(...q);
     // 높은 방: 벽에서 튀어나온 턱마다 하나씩
     for (let y = base - 430, i = 0; y > 190; y -= 330, i++) { const d = (i + v.land) % 2 ? 1 : -1, x = d > 0 ? W - 130 - r() * 110 : 130 + r() * 110; put('ledge', d > 0 ? W - 120 : 120, y + 270, 1, -d, K); put(kit[(k + i + 1) % kit.length], x, y, 0.62 + r() * 0.16, -d, K); }
-    const under = canvas(W * MID_RS, H * MID_RS), main = c; { const c = under.getContext('2d'); c.scale(MID_RS, MID_RS); for (let x = -20; x < W + 60; x += 70 + r() * 120) brush(c, K, th, x, base + 8, r);
-    c.fillStyle = K.b; c.beginPath(); c.moveTo(-10, H + 10); c.lineTo(-10, base); for (let x = 0; x <= W + 40; x += 40) c.quadraticCurveTo(x - 20, base - 7 + Math.sin(x * 0.031 + k) * 9, x, base + Math.sin(x * 0.017 + k) * 6); c.lineTo(W + 10, H + 10); c.fill(); }
-    paintLayer(under, MID_RS, th, { z: 1.7, tex: 0.5, col: K.b }); main.drawImage(under, 0, 0, W, H); under.width = 0;
+    steps.push(() => { const BH = 132, under = canvas(W * MID_RS, BH * MID_RS), c = under.getContext('2d'); c.scale(MID_RS, MID_RS); c.translate(0, BH - H); for (let x = -20; x < W + 60; x += 70 + r() * 120) brush(c, K, th, x, base + 8, r);
+    c.fillStyle = K.b; c.beginPath(); c.moveTo(-10, H + 10); c.lineTo(-10, base); for (let x = 0; x <= W + 40; x += 40) c.quadraticCurveTo(x - 20, base - 7 + Math.sin(x * 0.031 + k) * 9, x, base + Math.sin(x * 0.017 + k) * 6); c.lineTo(W + 10, H + 10); c.fill();
+    paintLayer(under, MID_RS, th, { z: 1.7, tex: 0.5, col: K.b });
     // 아래로 갈수록 안개에 잠김
-    c.save(); c.globalCompositeOperation = 'source-atop'; const g = c.createLinearGradient(0, H - 330, 0, H); g.addColorStop(0, hexA(th.sky[0], 0)); g.addColorStop(0.75, hexA(mix(th.sky[0], th.grade, 0.4), 0.34)); g.addColorStop(1, hexA(mix(th.sky[1], th.grade, 0.14), 0.66)); c.fillStyle = g; c.fillRect(0, 0, W, H); c.restore();
-    return { cv, W, H };
+    c.globalCompositeOperation = 'source-atop'; const g = c.createLinearGradient(0, H - BH, 0, H); g.addColorStop(0, hexA(mix(th.sky[0], th.grade, 0.3), 0.2)); g.addColorStop(0.6, hexA(mix(th.sky[0], th.grade, 0.4), 0.36)); g.addColorStop(1, hexA(mix(th.sky[1], th.grade, 0.14), 0.66)); c.fillStyle = g; c.fillRect(0, H - BH, W, BH); set.push({ cv: under, x: 0, y: H - BH, w: under.width / MID_RS, h: BH, a: 1 }); });
+    return { set, W, H };
   }
   // 뒷벽과 발판 받침 (방 좌표)
-  function backLayer(room, grid, th, r, px, py) {
+  function backLayer(room, grid, th, r, px, py, key) {
     const W = (room.w + px * 2) * T, H = (room.h + py * 2) * T, cv = canvas(W * BACK_RS, H * BACK_RS), c = cv.getContext('2d'); c.scale(BACK_RS, BACK_RS); c.translate(px * T, py * T);
     const solid = (x, y) => grid[cl(y, 0, room.h - 1)][cl(x, 0, room.w - 1)] === '#', K = palette(th, 0.38), wall = mix(mix(th.dk, th.mid, 0.4), th.sky[1], 0.25), wK = { ...K, b: wall, d: mix(wall, th.sky[1], 0.5), l2: mix(wall, th.hi, 0.16), l: mix(wall, th.hi, 0.3) };
     // 발판 받침: 밟는 면 아래에서 시작해 안개 속으로 사라짐
     for (let y = 0; y < room.h; y++) for (let x = 0; x < room.w; x++) if (grid[y][x] === '=' && (x === 0 || grid[y][x - 1] !== '=')) { let e = x; while (grid[y][e + 1] === '=') e++; support(c, K, th, x * T, (e + 1) * T, y * T, r, room, grid); }
     // 벽·천장에서 번져 나온 바위: 땅보다 어둡고 흐릿해서 밟을 곳과 헷갈리지 않음
     const v0 = r() * 9, N = (x, y, f) => Math.sin(x * 0.031 * f + y * 0.017 * f + v0) * 0.5 + Math.sin(x * 0.073 * f - y * 0.061 * f + v0 * 2) * 0.3 + Math.sin(x * 0.19 * f + y * 0.17 * f + v0 * 3) * 0.2;
+    const rag = A.shapes.rag(key), sky = key === 'sky', body = sky ? (x, y) => solid(x, y) && !(y < 2 && x > 0 && x < room.w - 1 && !solid(x, 2)) : solid; A.shapes.ceil(c, wK, th, key, room, solid, r);
     for (const [col, k] of [[hexA(wall, 0.55), 1.5], [wall, 1]]) {   // 옅은 겹 하나 뒤, 짙은 겹 하나 앞
       c.fillStyle = col; c.beginPath();
-      for (const L of A.traceLoops(solid, -px, -py, room.w + px - 1, room.h + py - 1)) {
-        const P = []; for (let i = 0; i < L.length; i++) { const a = L[i], b = L[(i + 1) % L.length], dx = b[0] - a[0], dy = b[1] - a[1], nx = dy, ny = -dx; for (const t of [0.17, 0.5, 0.83]) { const x = (a[0] + dx * t) * T, y = (a[1] + dy * t) * T, n = 0.5 + 0.5 * N(x, y, k); const d = ny < 0 ? -2 : ny > 0 ? (9 + 44 * n * n + 7 * N(x, y, 4)) * k : (4 + 30 * n * n + 5 * N(x, y, 4)) * k * (solid((x + nx * 4) / T | 0, (y / T | 0) + 1) ? 0.5 : 1); P.push([x + nx * d, y + ny * d]); } }
+      for (const L of A.traceLoops(body, -px, -py, room.w + px - 1, room.h + py - 1)) {
+        const P = []; for (let i = 0; i < L.length; i++) { const a = L[i], b = L[(i + 1) % L.length], dx = b[0] - a[0], dy = b[1] - a[1], nx = dy, ny = -dx; for (const t of [0.17, 0.5, 0.83]) { const x = (a[0] + dx * t) * T, y = (a[1] + dy * t) * T, n = 0.5 + 0.5 * N(x, y, k); const d = ny < 0 ? -2 : ny > 0 ? (5 + (4 + 44 * n * n + 7 * N(x, y, 4)) * rag) * k : (3 + (1 + 30 * n * n + 5 * N(x, y, 4)) * Math.max(rag, 0.25)) * k * (solid((x + nx * 4) / T | 0, (y / T | 0) + 1) ? 0.5 : 1); P.push([x + nx * d, y + ny * d]); } }
         P.forEach((p, i) => { const q = P[(i + 1) % P.length], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; i ? c.quadraticCurveTo(p[0], p[1], m[0], m[1]) : c.moveTo(m[0], m[1]); }); c.closePath();
       }
       c.fill();
     }
     // 늘어진 덩굴·실: 가늘고 끝이 둥글어 고드름·가시와 구별됨
-    for (let y = 0; y < room.h - 3; y++) for (let x = 0; x < room.w; x++) if (solid(x, y) && !solid(x, y + 1) && !solid(x, y + 3) && r() < (th.hang || th.under === 'roots' ? 0.2 : 0.08)) {
+    for (let y = 0; y < room.h - 3; y++) for (let x = 0; x < room.w; x++) if (rag >= 0.5 && solid(x, y) && !solid(x, y + 1) && !solid(x, y + 3) && r() < (th.hang || th.under === 'roots' ? 0.2 : 0.08)) {
       const X = x * T + r() * T, Y = (y + 1) * T, l = 34 + r() * r() * 110, s = (r() - 0.5) * 22; S(c, wK.l2, 1.8, [[X, Y - 4], [X + s, Y + l * 0.5, X + s * 0.4, Y + l]]);
       if (th.under === 'roots') for (let q = 0.3; q < 1; q += 13 / l) { const d = Math.round(q * 9) % 2 ? 1 : -1; E(c, wK.l, X + s * q * (1.4 - q) + d * 4, Y + l * q, 4.4, 2, d * 0.6); } else E(c, wK.l, X + s * 0.4, Y + l, 2.6);
     }
-    paintLayer(cv, BACK_RS, th, { z: 1.4, tex: 0.5, col: wall });
+    inked(cv, c, BACK_RS, mix(wall, inkOf(th), 0.8)); paintLayer(cv, BACK_RS, th, { z: 1.4, tex: 0.26, col: wall, rim: 0.3 });
     return cv;
   }
   function support(c, K, th, x0, x1, y, r, room, grid) {
@@ -278,12 +283,13 @@
 
   function floorsOf(room, grid) { const out = [], top = (x, y) => y > 0 && grid[y][x] === '#' && grid[y - 1][x] !== '#'; for (let y = 1; y < room.h; y++) for (let x = 0; x < room.w; x++) if (top(x, y)) { let e = x; while (e + 1 < room.w && top(e + 1, y)) e++; out.push([x * T, y * T - 20, (e - x + 1) * T, 26]); x = e; } return out; }
   const RECENT = [];   // 방금 지나온 방들의 풍경은 들고 있다가 되돌아갈 때 다시 씀
-  function scene(room, grid, th, key) {
-    const old = RECENT.find(s => s.id === room.id && s.th === th && s.painted === !!paintOf(key, th) && s.w === room.w); if (old) { RECENT.splice(RECENT.indexOf(old), 1); RECENT.push(old); return old; }
+  function scene(room, grid, th, key, RS = 1) {   // 먼 그림만 바로 만들고 뒷벽과 표지물은 steps에 쌓아, 방이 밝아지는 동안 한 장면에 하나씩
+    const old = RECENT.find(s => s.id === room.id && s.th === th && s.painted === !!paintOf(key, th) && s.w === room.w && s.RS === RS && !s.dead); if (old) { RECENT.splice(RECENT.indexOf(old), 1); RECENT.push(old); return old; }
     const r = rng('scene-' + room.id), ids = Object.keys(window.WORLD.rooms).filter(k => A.keyOf(k) === key), i = Math.max(0, ids.indexOf(room.id));   // 같은 지역 안에서 차례로 돌려 이웃끼리 겹치지 않게
     const first = i === 0, v = { hour: HOURS[i % HOURS.length], zoom: first ? 1 : 1.02 + ((i * 0.37) % 1) * 0.42, off: first ? 0 : (i * 0.618) % 1, up: 0.3 + ((i * 0.41) % 1) * 0.6, sun: 0.18 + ((i * 0.53) % 1) * 0.64, land: i, side: i % 2, stars: th === THEMES.frost || key === 'sky' && i % 2 === 1 };
     const px = Math.max(2, Math.ceil((40 - room.w) / 2) + 2), py = 2;
-    const s = { id: room.id, w: room.w, th, key, v, painted: !!paintOf(key, th), refresh() { this.painted = true; this.far = backdrop(room, key, th, rng('scene-' + room.id), v); }, far: backdrop(room, key, th, r, v), mid: midLayer(room, key, th, r, v), back: backLayer(room, grid, th, r, px, py), px, py, RW: room.w * T, RH: room.h * T, fronts: [] };
+    const steps = [], sub = k => rng(k + '-' + room.id);
+    const s = { RS, steps, step() { const f = steps.shift(); if (f) f(); return steps.length; }, id: room.id, w: room.w, th, key, v, painted: !!paintOf(key, th), refresh() { this.painted = true; this.far = backdrop(room, key, th, rng('scene-' + room.id), v, RS); }, far: backdrop(room, key, th, r, v, RS), mid: null, back: canvas(1, 1), px, py, RW: room.w * T, RH: room.h * T, fronts: [] }; steps.push(() => { s.back = backLayer(room, grid, th, sub('back'), px, py, key); }); s.mid = midLayer(room, key, th, sub('mid'), v, RS, steps);
     // 앞 실루엣 자리: 바닥 쪽과 천장 쪽 (시차 좌표)
     // 겹치면 안 되는 붙박이들
     s.block = []; for (let y = 0; y < room.h; y++) for (let x = 0; x < room.w; x++) if ('=~^vXqbdG'.includes(grid[y][x])) { let e = x; while (grid[y][e + 1] === grid[y][x]) e++; s.block.push([x * T, y * T - 4, (e - x + 1) * T, T]); x = e; }
@@ -295,7 +301,7 @@
     const F0 = frontSprites(key, th), W = VW + Math.max(0, s.RW - VW) * FRONT_F, cams = []; for (let i = 0; i < 9; i++) for (const y of new Set([0, Math.max(0, s.RH - VH)])) cams.push({ x: Math.max(0, s.RW - VW) * i / 8, y });
     const cand = []; for (let x = 20; x < W; x += 74) for (const dy of [4, 34, 62, 'low']) { const f = { x: x + r() * 50, s: F0[Math.floor(r() * F0.length)], f: r() < 0.5 ? -1 : 1, z: 0.95 + r() * 0.45, dy }; if (dy === 'low') f.dy = Math.max(4, f.s.h * f.z - 30); let on = 0, n = 0; for (const cam of cams) { const q = frontAlpha(s, f, cam, []); if (q) { n++; on += q.a; } } if (n && on / n > 0.2) cand.push([on / n * (f.s.h * f.z - f.dy), f]); }
     cand.sort((a, b) => b[0] - a[0]); for (const [, f] of cand) if (s.fronts.length < W / 330 && s.fronts.every(o => Math.abs(o.x - f.x) > (o.s.up === f.s.up ? 330 : 170))) s.fronts.push(f);
-    RECENT.push(s); if (RECENT.length > 3) { const o = RECENT.shift(); o.far.width = o.mid.cv.width = o.back.width = 0; }
+    RECENT.push(s); if (RECENT.length > 3) { const o = RECENT.shift(); o.dead = true; o.steps.length = 0; o.far.width = o.back.width = 0; for (const q of o.mid.set) q.cv.width = 0; }
     return s;
   }
 
@@ -315,11 +321,11 @@
   }
   function drawFog(ctx, col, x, y, w, h, a) { const f = tinted('fog', fog(), col), W = 1024; ctx.globalAlpha = a; let q = -(((x % W) + W) % W); for (; q < w; q += W) ctx.drawImage(f, q, y, W, h); ctx.globalAlpha = 1; }
   function drawFar(ctx, s, cam, time) {
-    if (!s.painted && paintOf(s.key, s.th)) s.refresh(); const { th, key } = s, over = Math.max(0, s.RW - VW), overY = Math.max(0, s.RH - VH), ux = over ? cl(cam.x / over, 0, 1) : 0.5, uy = overY ? cl(cam.y / overY, 0, 1) : 0.5;
-    ctx.drawImage(s.far, -(s.far.width - VW) * ux, -(s.far.height - VH) * uy);
+    s.step(); if (!s.painted && paintOf(s.key, s.th)) s.refresh(); const { th, key } = s, over = Math.max(0, s.RW - VW), overY = Math.max(0, s.RH - VH), ux = over ? cl(cam.x / over, 0, 1) : 0.5, uy = overY ? cl(cam.y / overY, 0, 1) : 0.5;
+    const snap = q => Math.round(q * s.RS) / s.RS; ctx.drawImage(s.far, snap(-(s.far.lw - VW) * ux), snap(-(s.far.lh - VH) * uy), s.far.width / s.RS, s.far.height / s.RS);
     if (th.rays) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const b = tinted('beam', beam(), th.glow); for (let i = 0; i < 3; i++) { const x = ((i * 430 + 90 + s.v.sun * 400 - cam.x * (0.13 + i * 0.05)) % (VW + 520) + VW + 520) % (VW + 520) - 330; ctx.globalAlpha = (th.rayA || 0.26) * (0.6 + 0.4 * Math.sin(time * 0.4 + i * 1.7)); ctx.drawImage(b, x, -10, 520, 520 + i * 20); } ctx.restore(); }
     const fogC = mix(th.edge, th.sky[0], 0.45), fa = s.v.hour[4]; drawFog(ctx, fogC, cam.x * 0.24 + time * 5, VH - 330 - 60 * (1 - uy), VW, 250, 0.2 * fa);
-    ctx.drawImage(s.mid.cv, -(s.mid.W - VW) * ux, -(s.mid.H - VH) * uy, s.mid.W, s.mid.H);
+    const mx = snap(-(s.mid.W - VW) * ux), my = snap(-(s.mid.H - VH) * uy); for (const q of s.mid.set) if (q.x + mx < VW && q.x + mx + q.w > 0 && q.y + my < VH && q.y + my + q.h > 0) { ctx.globalAlpha = q.a; ctx.drawImage(q.cv, q.x + mx, q.y + my, q.w, q.h); } ctx.globalAlpha = 1;
     drawFog(ctx, fogC, cam.x * 0.6 - time * 9 + 300, VH - 210, VW, 220, 0.24 * fa);
     drawAir(ctx, th, key, cam, time);
   }

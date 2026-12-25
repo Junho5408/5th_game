@@ -25,7 +25,7 @@
   const fresh = await page.evaluate(() => {
     const g = window.__game, A = window.ART, W = window.WORLD, o = {}, was = W.rooms.hall.theme;
     try { W.rooms.hall.theme = 'no-such-place'; o.unknown = A.keyOf('hall'); H.setup('hall', 8, 19); g.render(1); o.drawn = g.art.themeKey;
-      A.THEMES.zz = { ...A.THEMES.dusk, paint: 'dusk', edge: '#abcdef' }; W.rooms.hall.theme = 'zz'; H.setup('hall', 8, 19); g.render(1); o.fresh = g.art.themeKey; o.edge = g.art.theme.edge; o.land = g.art.scene.mid.cv.width > 0; }
+      A.THEMES.zz = { ...A.THEMES.dusk, paint: 'dusk', edge: '#abcdef' }; W.rooms.hall.theme = 'zz'; H.setup('hall', 8, 19); g.render(1); o.fresh = g.art.themeKey; o.edge = g.art.theme.edge; while (g.art.scene.step()); o.land = g.art.scene.mid.set.length > 1 && g.art.scene.mid.set.every(q => q.cv.width > 0); }
     finally { delete A.THEMES.zz; if (was === undefined) delete W.rooms.hall.theme; else W.rooms.hall.theme = was; }
     o.fns = ['themeOf', 'buildRoom', 'drawBackground', 'lighting', 'post', 'hexA', 'mix', 'keyart'].filter(k => typeof A[k] !== 'function'); return o;
   });
@@ -58,7 +58,7 @@
   // 195. 같은 방을 이어서 그릴 때 큰 그림을 새로 만들지 않음 (매 프레임 캔버스 생성 0)
   const cache = await page.evaluate(() => {
     const g = window.__game, o = {}, real = document.createElement; let n = 0, big = 0;
-    for (const id of ['hall', 'mine1', 'ember11', 'frost11']) { H.setup(id, 8, window.WORLD.rooms[id].h - 3); for (let i = 0; i < 6; i++) { H.run(1); g.render(40 + i / 60); }
+    for (const id of ['hall', 'mine1', 'ember11', 'frost11']) { H.setup(id, 8, window.WORLD.rooms[id].h - 3); while (g.art.scene.step()); for (let i = 0; i < 6; i++) { H.run(1); g.render(40 + i / 60); }
       document.createElement = function (t) { const e = real.apply(document, arguments); if (t === 'canvas') n++; return e; }; try { for (let i = 0; i < 20; i++) { H.run(1); g.render(41 + i / 60); } } finally { document.createElement = real; } big = Math.max(big, ...g.art.chunks.map(c => (c.cv || c.canvas || c).width || 0)); }
     o.made = n; o.big = big; return o;
   });

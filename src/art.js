@@ -112,23 +112,21 @@
   }
   // ───────────── 그린 배경 (assets/bg/<테마>.jpg) ─────────────
   // 먼 풍경은 손그림 한 장, 가까운 실루엣·안개·포자는 코드로 — 그림이 없으면 코드 배경만으로 그린다.
-  const PAINT_H = 648, painted = {};
+  const PAINT_H = 648, painted = {}, loading = {};
   let lastPainted = false;
   let keyartImg = null;
   function loadPainted(key) {
-    const im = new Image();
-    im.onload = () => {
-      // 좌우 뒤집은 그림을 이어 붙여 이음매 없는 띠를 만든다
-      const w = Math.round(PAINT_H * im.width / im.height), cv = canvas(w * 2, PAINT_H), c = cv.getContext('2d');
-      c.drawImage(im, 0, 0, w, PAINT_H);
-      c.save(); c.translate(w * 2, 0); c.scale(-1, 1); c.drawImage(im, 0, 0, w, PAINT_H); c.restore();
-      const tint = THEMES[key].tint; if (tint) { c.globalCompositeOperation = 'color'; c.globalAlpha = 0.86; c.fillStyle = tint; c.fillRect(0, 0, w * 2, PAINT_H); }
-      painted[key] = cv;
-    };
-    im.src = `assets/bg/${THEMES[key].paint || key}.jpg`;
+    const th = THEMES[key];     if (painted[key] || loading[key]) return; const im = loading[key] = new Image();
+    im.onload = () => { painted[key] = { width: Math.round(PAINT_H * im.width / im.height) * 2, im }; delete loading[key]; };   // 폭은 648 높이로 잰 논리 크기 (뒤집은 짝까지)
+    im.onerror = () => { delete loading[key]; if (!th.paint || im.triedPaint) return; const b = loading[key] = new Image(); b.triedPaint = true; b.onload = () => { painted[key] = { width: Math.round(PAINT_H * b.width / b.height) * 2, im: b }; delete loading[key]; }; b.src = `assets/bg/${th.paint}.jpg`; };
+    im.src = `assets/bg/${key}.jpg`;
+  }
+  // 그림 한 장과 뒤집은 짝을 나란히: 이음매 없는 띠. w는 두 장을 합친 폭. 화면(W) 밖이면 건너뜀
+  function strip(c, art, x, y, w, h, W = 1e9) {
+    const q = w / 2; if (x < W && x + q > 0) c.drawImage(art.im, x, y, q, h); if (x + q < W && x + w > 0) { c.save(); c.translate(x + w, y); c.scale(-1, 1); c.drawImage(art.im, 0, 0, q, h); c.restore(); }
   }
   function loadKeyart() { const im = new Image(); im.onload = () => { keyartImg = im; }; im.src = 'assets/keyart.jpg'; }
-  if (typeof document !== 'undefined') { for (const k in THEMES) if (!THEMES[k].paint || THEMES[k].tint) loadPainted(k); loadKeyart(); }
+  if (typeof document !== 'undefined') { loadPainted('forest'); loadPainted(keyOf('start')); loadKeyart(); window.addEventListener('load', () => { for (const k in THEMES) loadPainted(k); }); }
   const bgCache = {};
   const LAYER_W = 1400, LAYER_H = 700;
   function background(themeKey) {
@@ -179,11 +177,11 @@
       ctx.restore();
     }
     // 손그림 먼 풍경
-    const art = painted[th.paint || ROOM_THEME[themeKey] || themeKey];
+    const art = painted[ROOM_THEME[themeKey] || themeKey] || painted[th.paint];
     if (art) {
       const W = art.width, ox = -(((cam.x * 0.12) % W) + W) % W;
       const oy = Math.max(VH - PAINT_H, -Math.min(PAINT_H - VH, cam.y * 0.06));
-      ctx.drawImage(art, ox, oy); if (ox + W < VW) ctx.drawImage(art, ox + W, oy);
+      strip(ctx, art, ox, oy, W, PAINT_H, VW); if (ox + W < VW) strip(ctx, art, ox + W, oy, W, PAINT_H, VW);
       // 대기 원근: 먼 그림은 하늘색으로 살짝 눌러 앞쪽 지형이 또렷하게, 아래로 갈수록 더 어둡게
       if (th.lift) { ctx.save(); ctx.globalCompositeOperation = 'color-dodge'; ctx.globalAlpha = th.lift; ctx.fillStyle = '#9fa8c8'; ctx.fillRect(0, 0, VW, VH); ctx.restore(); }
       ctx.fillStyle = hexA(th.sky[1], th.paintDim ?? 0.22); ctx.fillRect(0, 0, VW, VH);
@@ -372,6 +370,7 @@
     lump(c, () => { c.beginPath(); c.moveTo(x - w, y + 2); c.bezierCurveTo(x - w * 1.05, y - h, x + w * 0.5, y - h * 1.5, x + w, y + 2); c.closePath(); }, mix(th.tile, th.hi, 0.4), y - h, h + 2, { s: 1.5, lw: 1.5 });
   }
   function platform(c, r, x0, x1, y, th) {
+    if (window.ART.shapes.plank(c, r, x0, x1, y, th, lump)) return;
     const w = x1 - x0, k = th.plank, top = (a, b, col = mix(th.edge, '#ffffff', 0.18)) => lines(c, col, 1.7, () => { c.moveTo(a, y + 1.3); c.lineTo(b, y + 1.3); });
     // 위를 덮은 이끼·눈: 아래 가장자리가 둥글게 흘러내림
     const cover = (a, b, col, d) => {
@@ -493,7 +492,8 @@
     const at = (x, y) => (x < 0 || y < 0 || x >= room.w || y >= room.h) ? '.' : grid[y][x];
     const solid = (x, y) => grid[cl(y, 0, room.h - 1)][cl(x, 0, room.w - 1)] === STATIC_SOLID;
     const X0 = -px, Y0 = -py, X1 = room.w + px - 1, Y1 = room.h + py - 1;
-    const loops = traceLoops(solid, X0, Y0, X1, Y1).map(organicLoop);
+    const key = keyOf(room.id), shape = window.ART.shapes, open = key === 'sky' || room.theme === 'sky', solidG = solid, bare = (x, y) => solidG(x, y) && !(open && y < 2 && x > 0 && x < room.w - 1 && !solidG(x, 2));   // 하늘 방: 맨 위 두 줄은 구름이 대신 덮음 (부딪히는 자리는 그대로)
+    const loops = traceLoops(bare, X0, Y0, X1, Y1).map(organicLoop);
 
     // 1) 바탕: 지역색 + 붓결 질감
     c.lineJoin = 'round'; pathLoops(c, loops); c.strokeStyle = hexA(INK, 0.5); c.lineWidth = 6.4; c.stroke(); pathLoops(c, loops); c.strokeStyle = INK; c.lineWidth = 2.6; c.stroke();   // 땅 바깥으로 번지는 먹빛 (굵은 선 대신 두 겹)
@@ -510,7 +510,7 @@
       dc.fillStyle = hexA(mix(th.dk, '#020406', 0.72), cl((best - 0.55) / 2.9, 0, 1) * 0.86); dc.fillRect(x, y, 1, 1);
     }
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(dm, X0 * T, Y0 * T, W, H);
-    buried(c, r, th, solid, X0, Y0, X1, Y1);
+    buried(c, r, th, solid, X0, Y0, X1, Y1); shape.skin(c, th, key, INK, rng('skin-' + room.id), [X0 * T, Y0 * T, (X1 + 1) * T, (Y1 + 1) * T]);
     // 가장자리 빛: 넓고 옅은 번짐 + 가는 선
     c.lineJoin = 'round';
     for (const [lw, a] of [[20, 0.07], [11, 0.1], [5, 0.16]]) { pathLoops(c, loops); c.strokeStyle = hexA(th.hi, a); c.lineWidth = lw; c.stroke(); }
@@ -535,6 +535,7 @@
         else if (roll > 0.94 && th.deco !== 'mushroom') { stamp(c, q - 18, y0 - 26, 36, 32, RS, th, g => pebble(g, r, q, y0, th)); free = q + 16; }
         else if (!icy && dense) { const tall = (th.deco === 'fern' ? 13 : 11.5) * (0.7 + r() * 0.5); plant(q, y0, 1, (g, k) => tuft(g, k, 0, 0, th, tall)); if (++gap % 3 === 0) free = q + 34 + r() * 30; }
       }
+      if (shape.floor(c, a + (L ? 0 : -2), b + (R ? 0 : 2), yy, th, key, rng(`floor-${room.id}-${x}-${y}`), lump)) { x = e; continue; }
       // 흘러내린 자락: 폭과 길이가 제각각인 둥근 물결 (같은 폭이면 차양처럼 보임). 오른쪽부터
       const drip = icy ? 3.4 : 5.4, sc = [], xl = a + (L ? 1 : -2); for (let q = b - (R ? 1 : -2); q > xl + 0.1;) { let w2 = 8 + r() * r() * 24; if (q - w2 < xl + 7) w2 = q - xl; q -= w2; sc.push([q, w2, drip * (0.5 + r() * 0.6 + w2 / 40 + (r() < 0.12 ? 0.8 : 0))]); }
       const cap = extra => { c.beginPath(); c.moveTo(a + (L ? 1 : -2), yy + (L ? 3 : 0)); if (L) c.quadraticCurveTo(a + 1, yy - 1, a + 6, yy - 1); else c.lineTo(a, yy - 1);
@@ -550,7 +551,7 @@ for (const [q, w2, d] of sc) c.bezierCurveTo(q + w2 * 0.94, yy + 2.6 + d * extra
       x = e;
     }
     for (let y = Y0; y < Y1; y++) for (let x = X0; x <= X1; x++) {
-      if (!solid(x, y) || solid(x, y + 1)) continue;
+      if (!bare(x, y) || solid(x, y + 1)) continue;
       const bx = x * T, by = (y + 1) * T;
       const col = mix(th.tile, '#0a0810', 0.42);
       if (th.under === 'roots' && r() < 0.42) for (let i = 0, n = 1 + Math.floor(r() * 2); i < n; i++) {   // 굵은 뿌리
@@ -585,7 +586,7 @@ for (const [q, w2, d] of sc) c.bezierCurveTo(q + w2 * 0.94, yy + 2.6 + d * extra
       const w = Math.min(CH, X1 + 1 - x), h = Math.min(CH, Y1 + 1 - y); let any = false; for (let j = y - 3; j < y + h + 1 && !any; j++) for (let i = x - 1; i <= x + w; i++) if (solid(i, j) || '=^'.includes(at(i, j))) { any = true; break; } if (!any) continue;
       const k = canvas(w * T * RS, h * T * RS); k.getContext('2d').drawImage(cv, (x - X0) * T * RS, (y - Y0) * T * RS, k.width, k.height, 0, 0, k.width, k.height); chunks.push({ cv: k, x: x * T, y: y * T, w: w * T, h: h * T });
     }
-    cv.width = cv.height = 0; const themeKey = keyOf(room.id), scene = window.ART.scene(room, grid, th, themeKey); window.ART.enter(scene);
+    cv.width = cv.height = 0; const themeKey = keyOf(room.id), scene = window.ART.scene(room, grid, th, themeKey, RS); window.ART.enter(scene);
     return { plants, sprites, theme: th, themeKey, scene, chunks, ink: INK, lights, ox: -px * T, oy: -py * T, RS, textured: !!terrainImg };
   }
   // 가시덤불: 붙어 있는 면(바닥·왼벽·오른벽)에서 바깥으로 돋음. dir 0 위로, 1 오른쪽으로, -1 왼쪽으로
@@ -664,5 +665,5 @@ for (const [q, w2, d] of sc) c.bezierCurveTo(q + w2 * 0.94, yy + 2.6 + d * extra
     ctx.drawImage(vignette, 0, 0);
   }
 
-  window.ART = { canvas, rng, keyOf, PLANT, traceLoops, paintTexture, terrain: () => terrainImg, THEMES, ROOM_THEME, themeOf, buildRoom, drawBackground, lighting, post, hexA, mix, keyart: () => keyartImg, painted, boulder, terrainReady: () => !!terrainImg };
+  window.ART = { strip, canvas, rng, keyOf, PLANT, traceLoops, paintTexture, terrain: () => terrainImg, THEMES, ROOM_THEME, themeOf, buildRoom, drawBackground, lighting, post, hexA, mix, keyart: () => keyartImg, painted, boulder, terrainReady: () => !!terrainImg };
 })();
