@@ -2657,7 +2657,7 @@
       if (!on) { ctx.globalAlpha = 0.55; ctx.setLineDash([6, 6]); ctx.lineDashOffset = -time * 8; ctx.strokeStyle = c; ctx.lineWidth = 1.7; ctx.strokeRect(x + 2, y + 2, w - 4, h - 4); ctx.setLineDash([]); }
       else {
         if (flat) { const g = ctx.createLinearGradient(0, y + 6, 0, y + 44); g.addColorStop(0, hexA(c, 0.34)); g.addColorStop(1, hexA(c, 0)); ctx.fillStyle = g; ctx.fillRect(x + 6, y + 6, w - 12, 38); mass(poly([[x, y + 1], [mx, y - 1.6, x + w, y + 1], [x + w - 3, y + 8, x + w - 11, y + 9], [x + 11, y + 9], [x + 3, y + 8, x, y + 1]]), c, x, y - 1, w, 10, { lw: 1.8, s: 2.2, light: 'rgba(255,255,255,0.8)', shade: 'rgba(80,40,140,0.32)' }); }
-        else { ctx.globalAlpha = 0.9; mass(poly([[x + 1, y], [x + w - 1, y], [x + w - 1, y + h], [x + 1, y + h]]), f.s ? window.ART.mix(c, '#3a2a66', 0.4) : window.ART.mix(c, '#e07f30', 0.45), x, y, w, h, { lw: 2, s: 3.4, light: hexA('#ffffff', 0.55) }); strokes(hexA('#ffffff', 0.34), 2, () => { for (let q = 14; q < h - 20; q += 46) { ctx.moveTo(x + 5, y + q + 16); ctx.lineTo(x + w - 5, y + q); } }); }
+        else { ctx.globalAlpha = 0.9; mass(poly([[x + 1, y], [x + w - 1, y], [x + w - 1, y + h], [x + 1, y + h]]), f.s ? window.ART.mix(c, '#3a2a66', 0.4) : window.ART.mix(c, '#e07f30', 0.45), x, y, w, h, { lw: 2, s: 3.4, light: hexA('#ffffff', 0.55) }); strokes(hexA('#ffffff', 0.34), 2, () => { for (let q = 14; q < h - 20; q += 46) { ctx.moveTo(x + 5, y + q + 16); ctx.lineTo(x + w - 5, y + q); } }); window.ART.daub(ctx, x + 1.5, y, w - 3, h); }
       }
       // 어느 쪽인지 보이는 표식: 해 / 초승달
       const marks = flat ? [y + 4] : [y + h * 0.3, y + h - 60]; ctx.globalAlpha = on ? 1 : 0.6;
@@ -2692,10 +2692,8 @@
   function drawTiles() {
     // 해상도가 바뀌었거나 지형 질감이 늦게 도착했으면 방 그림을 다시 만듦
     if (art.RS !== RS || (!art.textured && window.ART.terrainReady())) art = window.ART.buildRoom(room, grid, RS);
-    drawPlants();   // 뿌리는 땅 그림이 덮음
-    const aw = art.canvas.width / RS, ah = art.canvas.height / RS;
-    const sx = Math.max(0, cam.x - art.ox - 12), sy = Math.max(0, cam.y - art.oy - 12), sw = Math.min(aw - sx, VW + 24), sh = Math.min(ah - sy, VH + 24);
-    if (sw > 0 && sh > 0) ctx.drawImage(art.canvas, sx * RS, sy * RS, sw * RS, sh * RS, sx + art.ox, sy + art.oy, sw, sh);
+    INK = art.ink; RIM = window.ART.rimOf(art.theme); window.ART.drawBack(ctx, art, cam); drawPlants();   // 뿌리는 땅 그림이 덮음
+    window.ART.drawGround(ctx, art, cam);
     const th = art.theme;
     const x0 = Math.max(0, Math.floor(cam.x / T) - 1), x1 = Math.min(room.w - 1, Math.floor((cam.x + VW) / T) + 1);
     const y0 = Math.max(0, Math.floor(cam.y / T) - 1), y1 = Math.min(room.h - 1, Math.floor((cam.y + VH) / T) + 1);
@@ -2707,7 +2705,7 @@
         // 맞물린 돌판: 옆 칸과 붙여 그려 한 장의 금 간 발판으로 읽히게 하고, 끝 칸만 둥글게 깎음
         const on = (q) => grid[y][q] === '~', L = on(x - 1) ? 0 : 2, R = on(x + 1) ? 0 : 2, h = (x * 7 + y * 3) % 5, d = 10 + h % 3;
         mass(poly([[qx + L, py + 1], [qx + T - R, py + 1], [qx + T - R * 1.6, py + 7, qx + T - R * 2, py + 10], [qx + 17 + h % 3, py + d + 1.5], [qx + 9 + h % 4, py + 10.6], [qx + 5, py + d + 1], [qx + L * 1.6, py + 10]]), col, qx, py, T, 13, { lw: 1.7, s: 1.6 });
-        strokes(hexA(th.edge, 0.95), 1.8, () => { ctx.moveTo(qx + L + 1, py + 1); ctx.lineTo(qx + T - R - 1, py + 1); });
+        window.ART.daub(ctx, qx + L + 1, py + 1, T - R - L - 2, 8.5); strokes(hexA(th.edge, 0.95), 1.8, () => { ctx.moveTo(qx + L + 1, py + 1); ctx.lineTo(qx + T - R - 1, py + 1); });
         const m = qx + 7 + h * 2; strokes('rgba(12,8,24,0.7)', 1.1, () => { ctx.moveTo(m, py + 2); ctx.lineTo(m + 2.4, py + 5); ctx.lineTo(m + 0.6, py + 9); });
       } else if (t === 'b') {   // 마른 뿌리벽: 이어진 칸을 따라 뒤엉켜 내려옴
         const up = tileAt(x, y - 1) === 'b', dn = tileAt(x, y + 1) === 'b', h = (x * 13 + y * 7) % 5; ctx.fillStyle = 'rgba(14,8,10,0.86)'; ctx.fillRect(px, py, T, T);
@@ -2721,7 +2719,7 @@
         ctx.restore(); const f = burns.find(o => o.x === x && o.y === y); if (f && f.t > 0) { ctx.globalAlpha = Math.min(1, f.t * 6); flameAt(px + 12, py + T + 2, 13, 34, uiT + x + y * 0.7); ctx.globalAlpha = 1; }
       } else if (t === 'q') {   // 화로 문: 그을린 가마 벽돌, 틈에서 새는 붉은 빛
         mass(poly([[px + 1, py + 1], [px + T / 2, py, px + T - 1, py + 1], [px + T, py + T / 2, px + T - 1, py + T - 1], [px + T / 2, py + T, px + 1, py + T - 1], [px, py + T / 2, px + 1, py + 1]]), (x + y) % 2 ? '#7e5350' : '#8d6058', px, py, T, T, { lw: 1.8, s: 2.2 });
-        const gl = 0.45 + 0.3 * Math.sin(uiT * 2 + y * 0.6); strokes(`rgba(255,150,80,${gl})`, 1.6, () => { ctx.moveTo(px + 5, py + 8 + (x * 5 + y * 3) % 7); ctx.lineTo(px + 11, py + 12); ctx.lineTo(px + 18, py + 9 + (y * 5) % 6); });
+        window.ART.daub(ctx, px + 1, py + 1, T - 2, T - 2); const gl = 0.45 + 0.3 * Math.sin(uiT * 2 + y * 0.6); strokes(`rgba(255,150,80,${gl})`, 1.6, () => { ctx.moveTo(px + 5, py + 8 + (x * 5 + y * 3) % 7); ctx.lineTo(px + 11, py + 12); ctx.lineTo(px + 18, py + 9 + (y * 5) % 6); });
       } else if (t === 'X') {
         const hp = xHp[x + ',' + y] || 0;
         window.ART.boulder(ctx, px, py, T, th, x * 3 + y, hp);
@@ -2751,13 +2749,14 @@
     }
     return null;
   }
+  // 닿는 그림자: 넓고 옅은 것 + 발밑의 짙은 것. 떠오르면 작아지고 옅어짐
   function shadow(x, y, w) {
     const gy = groundY(x, y);
     if (gy == null) return;
     const d = Math.max(0, gy - y), a = Math.max(0, 0.35 - d / 300);
     if (a <= 0) return;
-    ctx.fillStyle = `rgba(0,0,0,${a})`;
-    ctx.beginPath(); ctx.ellipse(x, gy + 1, w * (1 - d / 400), 3, 0, 0, 7); ctx.fill();
+    const k = 1 - d / 400; ctx.fillStyle = hexA(INK, a * 1.15); ctx.beginPath(); ctx.ellipse(x + 2, gy + 1.6, w * 1.35 * k, 4, 0, 0, 7); ctx.fill();
+    if (d < 40) { ctx.fillStyle = hexA(INK, 0.6 * (1 - d / 40)); ctx.beginPath(); ctx.ellipse(x + 0.6, gy + 0.8, w * 0.92, 2.2, 0, 0, 7); ctx.fill(); }
   }
   // 주인공: 버섯 갓 + 참나무 잎 판초 + 바람에 날리는 청록 목도리
   function updateScarf(dt) {
@@ -2775,7 +2774,15 @@
   }
   // ───────────── 캐릭터: 한 가지 그리기 규칙 ─────────────
   // 빛은 왼쪽 위에서. 모든 형태 = 바탕색 + 오른쪽 아래 그림자 면 + 왼쪽 위 빛 + 짙은 외곽선.
-  const INK = '#17110f';
+  // 외곽선은 새까만 색이 아니라 지금 방의 어두운 색(art.ink)이고, 면마다 그 면의 색이 섞인다. 그늘진 쪽(오른쪽 아래)이 굵고 빛 받는 쪽이 가늘다
+  let INK = '#17110f', RIM = '#c8e6da', onSprite = false;   // onSprite: 따로 그린 한 장 위라서 겉 테두리만 굵게 덧댈 수 있음
+  const lineOf = base => window.ART.lineCol(base, INK);
+  function outline(path, base, lw) {
+    ctx.lineJoin = 'round'; if (!onSprite || lw < 1.25) { path(); ctx.strokeStyle = lineOf(base); ctx.lineWidth = lw * 0.86; ctx.stroke(); return; }
+    ctx.save(); ctx.globalCompositeOperation = 'destination-over'; ctx.translate(0.4 * lightFlip, 0.55); path(); ctx.strokeStyle = INK; ctx.lineWidth = lw * 1.05; ctx.stroke();
+    ctx.translate(-0.85 * lightFlip, -1.25); path(); ctx.strokeStyle = RIM; ctx.lineWidth = lw * 0.72; ctx.stroke(); ctx.restore();   // 왼쪽 위 바깥으로만 비치는 테두리 빛
+    path(); ctx.strokeStyle = lineOf(base); ctx.lineWidth = lw * 0.62; ctx.stroke();
+  }
   let lightFlip = 1;   // 좌우로 뒤집어 그리는 동안에도 빛은 왼쪽 위에서
   function form(path, base, bx, by, bw, bh, o = {}) {
     path(); ctx.fillStyle = base; ctx.fill();
@@ -2787,7 +2794,7 @@
       ctx.beginPath(); ctx.ellipse(bx + bw * (0.5 - 0.22 * lightFlip), by + bh * 0.1, bw * 0.42, bh * 0.3, -0.3 * lightFlip, 0, 7); ctx.fill();
       ctx.restore();
     }
-    if (o.line !== false) { path(); ctx.strokeStyle = INK; ctx.lineWidth = o.lw || 1.3; ctx.lineJoin = 'round'; ctx.stroke(); }
+    if (o.line !== false) outline(path, base, o.lw || 1.3);
   }
   const ell = (x, y, rx, ry, a = 0) => () => { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, a, 0, 7); };
   const dome = (x, y, rx, ry) => () => { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, Math.PI, 0); ctx.closePath(); };
@@ -2796,25 +2803,25 @@
     ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
   }
   // 잎칼: 덩굴 감은 손잡이 + 톱니 진 잎 칼날 + 잎맥 (+x 방향으로 뻗음). 벼린 칼은 잎맥과 날이 금빛
-  function leafBlade(hx, hy, ang, len, gold = false) {
+  function leafBlade(hx, hy, ang, len, gold = false, bend = 0) {   // bend: 휘두르는 힘에 잎끝이 뒤로 휨
     ctx.save(); ctx.translate(hx, hy); ctx.rotate(ang);
-    const L = len, u = (L - 4) / 4;
+    const L = len, u = (L - 4) / 4, B = x => bend * Math.max(0, (x - 6) / (L - 6)) ** 2;
     ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-3, 0); ctx.lineTo(4, 0); ctx.stroke();
     ctx.strokeStyle = '#b98455'; ctx.lineWidth = 2.1; ctx.beginPath(); ctx.moveTo(-3, 0); ctx.lineTo(4, 0); ctx.stroke();
-    const side = s => [[4 + u * 0.5, 3.6 * s, 4 + u * 1.3, 3.7 * s], [4 + u * 1.45, 3 * s], [4 + u * 2, 3.7 * s, 4 + u * 2.5, 2.8 * s], [4 + u * 2.65, 2.1 * s]];
+    const V = (...a) => a.map((v, i) => i % 2 ? v + B(a[i - 1]) : v), side = s => [V(4 + u * 0.5, 3.6 * s, 4 + u * 1.3, 3.7 * s), V(4 + u * 1.45, 3 * s), V(4 + u * 2, 3.7 * s, 4 + u * 2.5, 2.8 * s), V(4 + u * 2.65, 2.1 * s)];
     const p = side(-1), q = side(1);
     const leaf = () => { ctx.beginPath(); ctx.moveTo(3.5, 0);
-      ctx.quadraticCurveTo(...p[0]); ctx.lineTo(...p[1]); ctx.quadraticCurveTo(...p[2]); ctx.lineTo(...p[3]); ctx.quadraticCurveTo(4 + u * 3.3, -1.8, L, 0);
-      ctx.quadraticCurveTo(4 + u * 3.3, 1.8, ...q[3]); ctx.lineTo(q[2][2], q[2][3]); ctx.quadraticCurveTo(q[2][0], q[2][1], ...q[1]); ctx.lineTo(q[0][2], q[0][3]); ctx.quadraticCurveTo(q[0][0], q[0][1], 3.5, 0); ctx.closePath(); };
+      ctx.quadraticCurveTo(...p[0]); ctx.lineTo(...p[1]); ctx.quadraticCurveTo(...p[2]); ctx.lineTo(...p[3]); ctx.quadraticCurveTo(...V(4 + u * 3.3, -1.8, L, 0));
+      ctx.quadraticCurveTo(...V(4 + u * 3.3, 1.8), ...q[3]); ctx.lineTo(q[2][2], q[2][3]); ctx.quadraticCurveTo(q[2][0], q[2][1], ...q[1]); ctx.lineTo(q[0][2], q[0][3]); ctx.quadraticCurveTo(q[0][0], q[0][1], 3.5, 0); ctx.closePath(); };
     mass(leaf, gold ? '#d6e86a' : '#a6e06e', 4, -4, L - 4, 8, { s: 1.5, light: 'rgba(250,255,220,0.75)', shade: 'rgba(16,80,60,0.36)', lw: 1.3 });
-    ctx.strokeStyle = gold ? '#fff0a0' : 'rgba(240,255,215,0.9)'; ctx.lineWidth = gold ? 1.2 : 0.8; ctx.beginPath(); ctx.moveTo(4.5, 0); ctx.lineTo(L - 2, 0); ctx.stroke();
-    ctx.lineWidth = 0.55; ctx.beginPath(); for (const k of [0.8, 1.6, 2.4]) for (const s of [-1, 1]) { ctx.moveTo(4 + u * k, 0); ctx.lineTo(4 + u * (k + 0.45), 1.9 * s); } ctx.stroke();
+    ctx.strokeStyle = gold ? '#fff0a0' : 'rgba(240,255,215,0.9)'; ctx.lineWidth = gold ? 1.2 : 0.8; ctx.beginPath(); ctx.moveTo(4.5, 0); ctx.quadraticCurveTo(4 + u * 2, 0, L - 2, B(L - 2)); ctx.stroke();
+    ctx.lineWidth = 0.55; ctx.beginPath(); for (const k of [0.8, 1.6, 2.4]) for (const s of [-1, 1]) { ctx.moveTo(4 + u * k, B(4 + u * k)); ctx.lineTo(4 + u * (k + 0.45), 1.9 * s + B(4 + u * k)); } ctx.stroke();
     mass(ell(4, 0, 1.4, 2.7), gold ? '#ffd05a' : '#6fa552', 2.6, -2.7, 2.8, 5.4, { lw: 1, s: 1 });
     ctx.restore();
   }
   // ───────────── 애니메이션 상태 (그리기 전용, 물리와 무관) ─────────────
   // 게임 상태(속도·땅·벽·대시·회복·피격·공격)에서 목표 자세를 정하고 부드럽게 따라간다.
-  const pose = { lean: 0, crouch: 0, capLift: 0, idleT: 0, turn: 1, capA: 0, capV: 0, swing: null, alt: 1, dx: 0, dy: 0 };
+  const pose = { flow: 0, flowV: 0, bend: 0, lean: 0, crouch: 0, capLift: 0, idleT: 0, turn: 1, capA: 0, capV: 0, swing: null, alt: 1, dx: 0, dy: 0 };
   const ghosts = [], healMotes = [];
   let rdt = 1 / 60, lastRT = 0;
   const lerp = (a, b, k) => a + (b - a) * Math.min(1, k);
@@ -2837,10 +2844,13 @@
     const want = Math.max(-0.2, Math.min(0.2, -p.vx * 0.0005)) + (air ? Math.max(-0.1, Math.min(0.1, p.vy * 0.0002)) * -f : 0);
     pose.capV += ((want - pose.capA) * 260 - pose.capV * 17) * Math.min(dt, 0.03); pose.capA = Math.max(-0.35, Math.min(0.35, pose.capA + pose.capV * Math.min(dt, 0.03)));
     if (p.swingHits !== pose.swing) { pose.swing = p.swingHits; pose.alt = -pose.alt; }   // 연속 베기: 내려 베고 올려 벰
+    // 천은 속도를 한 박자 늦게 따라와, 멈추거나 돌아서면 앞으로 한 번 쓸렸다가 가라앉음. 잎칼 끝은 휘두르는 반대쪽으로 휨
+    { const h = Math.min(dt, 0.03); pose.flowV += ((-p.vx * 0.012 - pose.flow) * 150 - pose.flowV * 11) * h; pose.flow = Math.max(-5, Math.min(5, pose.flow + pose.flowV * h)); const e = atk ? Math.max(0, 1 - (1 - p.atkT / ATK_LIFE) / 0.6) : 0; pose.bend = lerp(pose.bend, atk ? -8 * e * pose.alt : Math.sin(lastRT * (moving ? 11 : 2.2)) * (moving ? 1.1 : 0.4) - Math.max(-2, Math.min(3, p.vy * 0.004)), dt * 30); }
+    flourishes(p, { moving, air, atk }, dt);
     const idle = p.onGround && !moving && !atk && p.healT <= 0 && p.dashT <= 0 && !hurt;
     pose.idleT = idle ? pose.idleT + dt : 0;
     // 대시 잔상
-    if (p.dashT > 0 && (!ghosts.length || Math.abs(ghosts[ghosts.length - 1].x - p.x) > 9)) ghosts.push({ x: p.x, y: p.y, f, a: 0.5 });
+    if (p.dashT > 0 && (!ghosts.length || Math.abs(ghosts[ghosts.length - 1].x - p.x) > 9)) ghosts.push({ x: p.x, y: p.y, f, a: 0.36 });
     for (const g of ghosts) g.a -= dt * 2.6;
     while (ghosts.length && ghosts[0].a <= 0) ghosts.shift();
     // 회복 중 피어오르는 포자
@@ -2852,6 +2862,31 @@
     pose.dx = lerp(pose.dx, sit ? seat.x + 13 - cx(p) : 0, dt * 14); pose.dy = lerp(pose.dy, sit ? -10 : 0, dt * 14); if (!sit && Math.abs(pose.dy) < 0.3) pose.dx = pose.dy = 0;
     if (mode === 'bench') updateScarf(dt);
     return { moving, air, hurt, idle, atk, sit };
+  }
+  // ── 흩날림(그리기 전용): 달릴 때 뒤로 끌리는 잎·눈·불티, 뛰고 내려앉고 돌아설 때 이는 먼지, 벨 때 튀는 잎조각 ──
+  const wisps = [], fly = { air: 0, face: 1, step: 0, swing: null, dash: 0, wall: 0 };
+  function wisp(kind, x, y, vx, vy, life, s) { if (wisps.length > (CALM ? 24 : 70)) wisps.shift(); wisps.push({ kind, x, y, vx, vy, t: 0, life, s, a: Math.random() * 6.3, va: (Math.random() - 0.5) * 9, c: Math.random() < 0.5 }); }
+  function flourishes(p, st, dt) {
+    if (p.dead || mode !== 'play') { fly.air = 0; return; }
+    const R = Math.random, gy = p.y + p.h, f = p.face, mid = p.x + p.w / 2, puff = (n, spread, v) => { for (let i = 0; i < n; i++) { const d = i % 2 ? 1 : -1; wisp('dust', mid + d * spread * R(), gy - 1 - R() * 3, d * v * (0.4 + R()), -8 - R() * 16, 0.32 + R() * 0.28, 5 + R() * 6); } };
+    if (p.onGround && fly.air > 260) { const k = Math.min(1, fly.air / 760); puff(Math.round(3 + 7 * k), 9, 34 + 80 * k); for (let i = 0; i < 4 * k; i++) wisp('leaf', mid + (R() - 0.5) * 22, gy - 3, (R() - 0.5) * 130, -50 - R() * 80 * k, 0.7 + R() * 0.5, 1); }
+    fly.air = p.onGround ? 0 : Math.max(0, p.vy);
+    if (p.onGround && f !== fly.face && Math.abs(p.vx) > 40) puff(4, 5, 46); fly.face = f;
+    const fast = p.dashT > 0, sp = Math.abs(p.vx); if ((st.moving && p.onGround) || fast) { fly.step -= dt * (fast ? 5 : sp / 200); if (fly.step <= 0) { fly.step = 0.13; wisp('leaf', mid - f * (6 + R() * 6), gy - 3 - R() * (fast ? 22 : 9), -p.vx * 0.12 - f * 18 * R(), -16 - R() * 34, 0.6 + R() * 0.5, 0.75 + R() * 0.5); if (!fast && R() < 0.7) wisp('dust', mid - f * 5, gy - 1, -f * (12 + R() * 18), -5 - R() * 8, 0.35, 3.4 + R() * 3); } }
+    if (p.wall && p.vy > 40) { fly.wall -= dt; if (fly.wall <= 0) { fly.wall = 0.05; wisp('dust', p.wall > 0 ? p.x + p.w : p.x, gy - 6 - R() * 8, -p.wall * (8 + R() * 14), -14 * R(), 0.34, 3 + R() * 3); } }
+    if (st.atk && p.swingHits !== fly.swing) { fly.swing = p.swingHits; const b = swingBox(), up = p.atkDir === 'up' ? -1 : p.atkDir === 'down' ? 1 : 0; for (let i = 0; i < 4; i++) wisp('leaf', b.x + b.w * (up ? R() : f > 0 ? 0.55 + R() * 0.45 : R() * 0.45), b.y + b.h * (up ? (up < 0 ? R() * 0.4 : 0.6 + R() * 0.4) : R()), up ? (R() - 0.5) * 90 : f * (50 + R() * 90), up ? up * 60 : (R() - 0.5) * 90, 0.35 + R() * 0.3, 0.8); }
+  }
+  const LITTER = { spark: ['#ffb35a', '#ff7a3c'], snow: ['#f4f7ff', '#c4d2ff'] };
+  function drawWisps() {
+    const dt = rdt, th = art.theme, kind = th.deco === 'crystal' ? 'snow' : art.themeKey === 'ember' ? 'spark' : 'leaf', cols = LITTER[kind] || [window.ART.mix(th.edge, th.hi, 0.35), window.ART.mix(th.hi, th.dk, 0.2)], dust = window.ART.glowSprite(window.ART.mix(th.hi, th.edge, 0.35));
+    for (let i = wisps.length - 1; i >= 0; i--) {
+      const w = wisps[i]; w.t += dt; if (w.t >= w.life) { wisps.splice(i, 1); continue; } const k = 1 - w.t / w.life, d = Math.exp(-dt * (w.kind === 'dust' ? 5 : 2.4)); w.vx *= d; w.vy = w.vy * d + (w.kind === 'dust' ? -6 : kind === 'spark' ? -40 : 46) * dt; w.x += (w.vx + (w.kind === 'dust' ? 0 : Math.sin(w.a + w.t * 7) * 16)) * dt; w.y += w.vy * dt;
+      if (w.kind === 'dust') { const r = w.s * (1.7 - k * 0.8); ctx.globalAlpha = 0.34 * k; ctx.drawImage(dust, w.x - r, w.y - r * 0.8, r * 2, r * 1.6); continue; }
+      ctx.globalAlpha = Math.min(1, k * 2.2); ctx.fillStyle = cols[w.c ? 1 : 0]; ctx.beginPath();
+      if (kind === 'leaf') { const a = w.a + w.va * w.t, c = Math.cos(a) * 3.8 * w.s, s = Math.sin(a) * 3.8 * w.s, b = 0.55 * Math.cos(w.a + w.t * 9); ctx.moveTo(w.x - c, w.y - s); ctx.quadraticCurveTo(w.x - s * b, w.y + c * b, w.x + c, w.y + s); ctx.quadraticCurveTo(w.x + s * 0.6, w.y - c * 0.6, w.x - c, w.y - s); } else ctx.arc(w.x, w.y, (kind === 'snow' ? 1.5 : 1.2) * w.s * (0.5 + k * 0.7), 0, 7);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
   }
   function drawGhost(g) {
     ctx.save(); ctx.globalAlpha = Math.max(0, g.a); ctx.translate(g.x + 8, g.y + 30); ctx.scale(g.f, 1); ctx.rotate(0.3); ctx.fillStyle = '#62dcc4';
@@ -2895,13 +2930,13 @@
     return P2;
   }
   // 목도리: 끝이 갈라진 띠. 물리 점을 따라 폭이 변함
-  function drawScarf(pts, time, v = P) {
+  function drawScarf(pts, time, v = P, thick = 1) {
     // 바람결: 끝으로 갈수록 크게 물결침
     const n = pts.length, wind = Math.min(1, Math.hypot(v.vx, v.vy) / 240), sc = pts.map((q, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], l = Math.hypot(b.x - a.x, b.y - a.y) || 1, w = Math.sin(time * (3 + wind * 15) - i * 1.15) * i / (n - 1) * (0.8 + wind * 3.4); return { x: q.x - (b.y - a.y) / l * w, y: q.y + (b.x - a.x) / l * w }; });
     const up = [], dn = [];
-    for (let i = 0; i < n; i++) { const a = sc[Math.max(0, i - 1)], b = sc[Math.min(n - 1, i + 1)], l = Math.hypot(b.x - a.x, b.y - a.y) || 1, w = 1.6 + 1.2 * Math.sin(i / (n - 1) * 2.4), nx = -(b.y - a.y) / l * w, ny = (b.x - a.x) / l * w; up.push([sc[i].x + nx, sc[i].y + ny]); dn.unshift([sc[i].x - nx, sc[i].y - ny]); }
+    for (let i = 0; i < n; i++) { const a = sc[Math.max(0, i - 1)], b = sc[Math.min(n - 1, i + 1)], l = Math.hypot(b.x - a.x, b.y - a.y) || 1, w = (1.7 + 1.5 * Math.sin(i / (n - 1) * 2.4)) * thick, nx = -(b.y - a.y) / l * w, ny = (b.x - a.x) / l * w; up.push([sc[i].x + nx, sc[i].y + ny]); dn.unshift([sc[i].x - nx, sc[i].y - ny]); }
     const m = sc[n - 2], e = sc[n - 1], notch = [m.x + (e.x - m.x) * 0.25, m.y + (e.y - m.y) * 0.25], path = poly([...up, notch, ...dn]);
-    ctx.lineJoin = 'round'; path(); ctx.strokeStyle = INK; ctx.lineWidth = 2.6; ctx.stroke(); ctx.fillStyle = '#4fd8bd'; ctx.fill();
+    ctx.lineJoin = 'round'; path(); ctx.strokeStyle = lineOf('#4fd8bd'); ctx.lineWidth = 2.1; ctx.stroke(); ctx.fillStyle = thick < 1 ? '#37a99a' : '#4fd8bd'; ctx.fill();
     ctx.save(); path(); ctx.clip();
     ctx.strokeStyle = 'rgba(30,40,110,0.36)'; ctx.lineWidth = 2.2; ctx.beginPath(); dn.forEach((q, i) => i ? ctx.lineTo(...q) : ctx.moveTo(...q)); ctx.stroke();
     ctx.strokeStyle = 'rgba(235,255,248,0.6)'; ctx.lineWidth = 1.1; ctx.beginPath(); up.forEach((q, i) => i ? ctx.lineTo(...q) : ctx.moveTo(...q)); ctx.stroke();
@@ -2910,7 +2945,7 @@
   }
   function drawHero(p, st, time) {
     const Q = heroPose(p, st, time), f = p.face, heal = p.healT > 0, gold = (p.nail ?? S.nail) > 0;
-    if (p.scarf) drawScarf(p.scarf, time, p);
+    if (p.scarf) { ctx.save(); ctx.translate(0, 1.6); drawScarf(p.scarf.slice(0, 5), time + 0.7, p, 0.72); ctx.restore(); drawScarf(p.scarf, time, p); }   // 두 갈래 목도리
     const tw = Math.abs(pose.turn) < 0.55 ? 0.55 * f : pose.turn;
     ctx.translate(Math.round(p.x) + 8 + pose.dx, Math.round(p.y) + p.h + pose.dy); ctx.rotate(pose.lean); ctx.scale(p.sx * tw, p.sy); lightFlip = Math.sign(tw);
     const by = pose.crouch + (st.idle ? Math.sin(time * 2.4) * 0.5 : 0) - (st.moving ? Math.abs(Math.sin(p.anim * 18)) * 1.7 : 0);
@@ -2921,13 +2956,13 @@
       const [x, y] = q; mass(poly([[x - 2.9, y], [x - 3.4, y - 3.6, x - 2.4, y - 4.4], [x + 1.6, y - 4.4], [x + 5, y - 3.6, x + 4.6, y]]), back ? '#9a6a48' : '#c98d5a', x - 3, y - 4.4, 8, 4.4, { lw: 1.2, s: 1 }); strokes(back ? '#d9b98c' : '#ffe3b0', 1.3, () => { ctx.moveTo(x - 2.5, y - 4.5); ctx.lineTo(x + 1.5, y - 4.5); });
     };
     const hand = (sx, sy, q, col) => { limb([[sx, sy + by], [(sx + q[0]) / 2 - 0.4, (sy + q[1]) / 2 + by + 1.2, q[0], q[1] + by]], 2.3, col); mass(ell(q[0], q[1] + by, 2.3, 2.2), '#fff0d2', q[0] - 2, q[1] + by - 2, 4.6, 4.4, { lw: 1.1, s: 0.8 }); };
-    const sword = () => leafBlade(Q.h[0], Q.h[1] + by, Q.a, Q.len || 19, gold);
+    const sword = () => leafBlade(Q.h[0], Q.h[1] + by, Q.a, Q.len || 19, gold, pose.bend || 0);
     const swordBack = p.dashT > 0;
     if (!Q.front) hand(-4.4, -10.4, Q.b, '#7a9c58');
     if (swordBack) sword();
     leg(-2.4, Q.fb, true); leg(2.4, Q.fa, false);
     // 참나무 잎 판초: 큰 잎 두 장을 목에서 여며 겹침. 잎끝이 바람과 낙하에 들린다
-    const drag = Math.max(-3, Math.min(3, -Math.abs(p.vx) * 0.009)) * (p.wall ? 0 : 1), puff = p.onGround ? 0 : Math.max(-1.5, Math.min(3.4, p.vy * 0.007)), flut = Math.sin(time * 9) * (st.moving || st.air ? 0.9 : 0.15);
+    const drag = Math.max(-4, Math.min(3.4, pose.flow * f)) * (p.wall ? 0 : 1), puff = p.onGround ? 0 : Math.max(-1.5, Math.min(3.4, p.vy * 0.007)), flut = Math.sin(time * 9) * (st.moving || st.air ? 0.9 : 0.15);
     const oak = (d, x1, y1, base, vein) => { const X = u => d * 1.2 + (x1 - d * 1.2) * u, Y = u => -14.8 + by + (y1 + 14.8 - by) * u;
       mass(poly([[-d * 2.6, -14.8 + by], [d * 4.4, -14.8 + by], [X(0.5) + d * 5.4, Y(0.42), X(0.72) + d * 3.6, Y(0.7)], [X(0.8) + d * 1.5, Y(0.78)], [X(1) + d * 3, Y(0.92), x1, y1], [X(0.9) - d * 3, y1 + 1.4, X(0.72) - d * 3.4, y1 - 0.4], [X(0.6) - d * 3, y1 - 1.6], [X(0.5) - d * 5.4, y1 + 0.4, X(0.3) - d * 5.4, Y(0.66)], [-d * 5, Y(0.3), -d * 2.6, -14.8 + by]]), base, Math.min(0, x1) - 3, -15 + by, 13, y1 + 15 - by, { lw: 1.3, s: 1.5, shade: 'rgba(16,40,80,0.34)', light: 'rgba(250,255,214,0.55)' });
       strokes(vein, 0.8, () => { ctx.moveTo(d * 0.6, -11.6 + by); ctx.quadraticCurveTo(X(0.5), Y(0.5), X(0.9), Y(0.88)); ctx.moveTo(X(0.5), Y(0.56)); ctx.lineTo(X(0.5) + d * 2.6, Y(0.6)); ctx.moveTo(X(0.52), Y(0.6)); ctx.lineTo(X(0.42) - d * 1.6, Y(0.82)); }); };
@@ -2964,6 +2999,7 @@
     hand(p.dashT > 0 ? -2 : 5, -9.8, Q.h, '#a2cf6e');
     if (swordBack) hand(4.6, -9.8, Q.b, '#a2cf6e');
   }
+  const HERO_LIT = { wash: 0.5, dab: 0.8, rim: 'rgba(255,240,205,0.8)' };   // 주인공은 덜 물들여 늘 가장 또렷하게
   let heroNow = null;
   // 쓰러지면 갓만 남아 낙엽처럼 흔들리며 내려앉음
   function drawFallenCap(p) {
@@ -2971,13 +3007,13 @@
     litSprite(p.x + 8, y - 8, 68, 8, () => {
       ctx.translate(p.x + 8 + sw * 11, y); ctx.scale(p.face, 1); lightFlip = p.face; ctx.rotate(sw * 0.5 + 0.1 * k); ctx.translate(0, 18);
       heroCapFull(false, t);
-    }, 'rgba(255,240,205,0.6)');
+    }, '#fff0cd', HERO_LIT);
   }
   function drawPlayer(time) {
     const p = P; heroNow = null;
     if (p.dead) { ghosts.length = 0; healMotes.length = 0; drawFallenCap(p, time); return; }
     const st = updatePose(p);
-    for (const g of ghosts) drawGhost(g);
+    drawWisps(); for (const g of ghosts) drawGhost(g);
     if (healMotes.length) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       for (const m of healMotes) { ctx.fillStyle = hexA('#8fe0c0', 0.8 * m.a); ctx.beginPath(); ctx.arc(m.x, m.y, m.s, 0, 7); ctx.fill(); }
@@ -2989,7 +3025,7 @@
     heroNow = () => {
       ctx.save(); if (p.inv > 0 && p.knockT <= 0 && Math.floor(time * 18) % 2 === 0) ctx.globalAlpha *= 0.35;
       if (p.shadeT > 0) { ctx.globalAlpha *= 0.55; ctx.save(); ctx.translate(p.x + 8, p.y + 14); halo(40, '#a98cff', 0.8); for (const [c, w] of [[INK, 5], ['#c9b4ff', 2.6]]) strokes(c, w, () => ctx.arc(0, 0, 24 + (0.42 - p.shadeT) * 20, time * 9, time * 9 + 4.4)); ctx.restore(); }
-      litSprite(p.x + 8 + pose.dx, p.y + 15 + pose.dy, 68, 8, () => drawHero(p, st, time), 'rgba(255,240,205,0.6)'); ctx.restore();
+      litSprite(p.x + 8 + pose.dx, p.y + 15 + pose.dy, 68, 8, () => drawHero(p, st, time), '#fff0cd', HERO_LIT); ctx.restore();
     };
     heroNow();
   }
@@ -3007,6 +3043,8 @@
     ctx.fillStyle = `rgba(190,240,150,${0.2 * fade})`; moon(-1.2, 1.2, 9, 0.5); ctx.fill();
     ctx.fillStyle = gold ? `rgba(240,214,90,${0.6 * fade})` : `rgba(168,240,128,${0.72 * fade})`; moon(tail, lead, 17, 1.3); ctx.fill();
     ctx.fillStyle = gold ? `rgba(255,250,215,${0.95 * fade})` : `rgba(246,255,226,${0.95 * fade})`; moon(tail, lead, 9, 1.7); ctx.fill();
+    // 마른 붓결: 안쪽으로 갈라지는 가는 가닥과 끊긴 꼬리
+    ctx.lineCap = 'round'; for (let i = 0; i < 8; i++) { const h = Math.sin(i * 12.9 + (pose.alt > 0 ? 1 : 4)) * 0.5 + 0.5, r = R - 2.5 - i * 2.5, q0 = tail + 0.12 + h * 0.75, q1 = lead - 0.04 - i * 0.045; if (q1 <= q0) continue; ctx.strokeStyle = i % 3 === 1 ? `rgba(24,60,40,${0.3 * fade})` : gold ? `rgba(255,236,150,${(0.75 - i * 0.07) * fade})` : `rgba(214,255,170,${(0.75 - i * 0.07) * fade})`; ctx.lineWidth = 1.7 - i * 0.12; ctx.beginPath(); ctx.arc(0, 0, r, q0, q1); ctx.stroke(); }
     ctx.restore();
   }
   function eyeE(e, time, x, y, r, color, glow) {
@@ -3021,7 +3059,7 @@
   const poly = (pts, close = true) => () => { ctx.beginPath(); pts.forEach((p, i) => p.length === 2 ? (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])) : p.length === 4 ? ctx.quadraticCurveTo(p[0], p[1], p[2], p[3]) : ctx.bezierCurveTo(p[0], p[1], p[2], p[3], p[4], p[5])); if (close) ctx.closePath(); };
   function limb(pts, w, col) {   // 마디 있는 다리·팔: 짙은 외곽선 위에 색
     ctx.lineCap = 'round'; ctx.lineJoin = 'round'; const p = poly(pts, false);
-    p(); ctx.strokeStyle = INK; ctx.lineWidth = w + 2.2; ctx.stroke(); p(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke();
+    p(); ctx.strokeStyle = lineOf(col); ctx.lineWidth = w + 1.9; ctx.stroke(); p(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke();
   }
   const strokes = (col, w, f) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath(); f(); ctx.stroke(); };
   const dots = (col, list) => { ctx.fillStyle = col; for (const [x, y, r, k = 1] of list) { ctx.beginPath(); ctx.ellipse(x, y, r, r * k, 0, 0, 7); ctx.fill(); } };
@@ -3046,7 +3084,7 @@
       if (o.light !== false) { ctx.translate(s * 0.34 * L, s * 0.38); path(); big(); ctx.fillStyle = o.light || 'rgba(255,246,220,0.5)'; ctx.fill('evenodd'); }
       ctx.restore();
     }
-    if (o.line !== false) { path(); ctx.strokeStyle = INK; ctx.lineWidth = o.lw || 1.3; ctx.lineJoin = 'round'; ctx.stroke(); }
+    if (o.line !== false) outline(path, base, o.lw || 1.3);
   }
   // 물건에 깃든 균사의 눈: 끝이 뾰족한 씨앗 모양. 성나면 붉게 커짐
   function spore(e, t, x, y, rx, ry, a, col, W, glow = 0.3) {
@@ -3417,12 +3455,18 @@
   };
   const FOOT = 'CKYSZAg';   // 발밑이 원점인 몬스터
   const MON_SCALE = { K: 0.84, Z: 0.84, S: 0.9 };   // 키 큰 몬스터는 판정에 가깝게 줄임: 보이는 데를 베면 맞아야 함
+  // 출렁임(그리기 전용): 켜지는 순간 툭 밀리고 용수철처럼 잦아듦
+  let squish = 0;   // 보스가 맞았을 때 litSprite가 한 장 안에서 살짝 누름
+  function jelly(o, on, kick) {
+    if (on && !o.jOn) o.jv = (o.jv || 0) + kick; o.jOn = on; if (!o.j && !o.jv) return 0; const dt = Math.min(rdt, 1 / 30);
+    for (let i = 0; i < 2; i++) { o.jv += (-(o.j || 0) * 620 - o.jv * 17) * dt / 2; o.j = Math.max(-0.3, Math.min(0.36, (o.j || 0) + o.jv * dt / 2)); } if (Math.abs(o.j) < 0.002 && Math.abs(o.jv) < 0.05) o.j = o.jv = 0; return o.j;
+  }
   function drawEnemy(e, time) {
     const W = e.flash > 0, C = c => W ? '#fff' : c, foot = FOOT.includes(e.type), hit = e.kT > 0 ? e.kT / 0.15 : 0;
     // 돌아설 때 종이처럼 홱 뒤집히지 않고 짧게 돌아섬 (그리기 전용)
     e.fd = e.fd == null ? e.dir : lerp(e.fd, e.dir, rdt * 16); const fd = Math.abs(e.fd) < 0.3 ? 0.3 * (e.dir || 1) : e.fd;
     ctx.save(); ctx.translate(cx(e), foot ? e.y + e.h : cy(e));
-    const ms = MON_SCALE[e.type] || 1; ctx.scale(ms * (1 + 0.18 * hit), ms * (1 - 0.18 * hit));   // 맞으면 납작해졌다 돌아옴
+    const ms = MON_SCALE[e.type] || 1; const q = jelly(e, hit > 0, 8.5); ctx.transform(ms * (1 + q * 0.95), 0, -q * 0.5 * Math.sign(e.vx || P.face), ms * (1 - q), 0, 0);   // 맞으면 납작해졌다가 두어 번 출렁이며 돌아옴
     if (e.type === 'E' && e.st !== 'under') { ctx.rotate(e.ang || 0); if (Math.cos(e.ang || 0) < 0) { ctx.scale(1, -1); lightFlip = -1; } }
     else { ctx.scale(fd, 1); lightFlip = Math.sign(fd); }
     MON[e.type](e, time, C, W);
@@ -3431,7 +3475,7 @@
   // 작은 캔버스에 캐릭터를 다 그린 뒤 한 번에 옮기며 테두리 빛을 입힘.
   // 선·면마다 빛을 따로 입히면 느리고, 앞에 그린 부분이 뒤 그림의 빛에 덮여 색이 탁해진다.
   const sprites = new Map();
-  function litSprite(wx, wy, size, blur, paint, rim = hexA(art.theme.edge, blur > 8 ? 0.4 : 0.55)) {
+  function litSprite(wx, wy, size, blur, paint, rim, o) {   // rim: 뒤에 까는 둥근 빛의 색(주인공처럼 늘 눈에 띄어야 하는 것만). o: 물들이는 세기 (ART.unify)
     const main = ctx, m = main.getTransform(), half = Math.ceil(size * m.a), X = m.a * wx + m.e, Y = m.d * wy + m.f;
     if (X < -half || Y < -half || X > cv.width + half || Y > cv.height + half) return;
     let s = sprites.get(size); if (!s) { const c = document.createElement('canvas'); s = { c, g: c.getContext('2d') }; sprites.set(size, s); }
@@ -3439,8 +3483,10 @@
     if (s.c.width !== half * 2) s.c.width = s.c.height = half * 2;
     s.g.setTransform(1, 0, 0, 1, 0, 0); s.g.clearRect(0, 0, half * 2, half * 2);
     s.g.save(); s.g.setTransform(m.a, 0, 0, m.d, m.e - ox, m.f - oy);   // 픽셀에 딱 맞춰 옮겨 흐려지지 않게
-    ctx = s.g; try { paint(); } finally { ctx = main; lightFlip = 1; s.g.restore(); }
-    main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.shadowColor = rim; main.shadowBlur = blur * RS; main.drawImage(s.c, ox, oy); main.restore();
+    ctx = s.g; onSprite = true; const rimWas = RIM; if (o && o.rim) RIM = o.rim; try { if (squish) { ctx.translate(wx, wy + size * 0.5); ctx.scale(1 + squish, 1 - squish); ctx.translate(-wx, -wy - size * 0.5); } paint(); } finally { ctx = main; onSprite = false; RIM = rimWas; lightFlip = 1; s.g.restore(); }
+    s.g.save(); window.ART.unify(s.c, s.g, art ? art.theme : window.ART.THEMES.forest, m.a, size, o); s.g.restore();
+    if (rim) { const q = main.globalAlpha, g = window.ART.glowSprite(rim), R2 = 27 + blur * 1.4; main.globalAlpha = q * 0.42; main.drawImage(g, wx - R2, wy - R2, R2 * 2, R2 * 2); main.globalAlpha = q; }
+    main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.drawImage(s.c, ox, oy); main.restore();
   }
   function drawEnemyLit(e, time) {
     if (e.type === 'L') strokes('rgba(230,230,255,0.6)', 1.1, () => { ctx.moveTo(cx(e), e.hy); ctx.lineTo(cx(e), e.y); });
@@ -4505,6 +4551,14 @@
       ctx.restore();
     }
   }
+  // 앞쪽 실루엣이 가리면 안 되는 것들
+  function busyRects() {
+    const out = [], add = (o, m = 14) => { if (o) out.push([o.x - m, o.y - m, o.w + m * 2, o.h + m * 2]); }; add(P, 30);
+    for (const e of enemies) add(e); for (const o of [boss, warden, owl, keeper, crab, hart]) add(o, 40); for (const o of projs) add(o, 20); for (const o of waves) add(o, 20); for (const o of embers) add(o); for (const o of benches) add(o, 34); for (const o of bouncers) add(o); for (const o of items) out.push([o.x - 10, o.y - 14, 36, 44]); for (const o of shardDrops) out.push([o.x - 6, o.y - 6, 18, 18]);
+    for (const c of cols) out.push([c.x - c.w / 2 - 10, c.y - c.h, c.w + 20, c.h]); for (const j of jets) out.push([j.x * T - 4, (j.y - j.h) * T, 32, j.h * T + T]); for (const m of moons) out.push([m.x0 * T, m.y * T - 6, (m.x1 - m.x0 + 1) * T, 26]); for (const b of braz) out.push([b.x * T - 8, b.y * T - 30, 40, 56]);
+    for (const h of hooksNow()) out.push([h.x * T - 10, h.y * T - 10, 44, 44]); for (const f of room.flips || []) out.push([f.x0 * T, f.y0 * T, (f.x1 - f.x0 + 1) * T, (f.y1 - f.y0 + 1) * T]); for (const t of room.texts) out.push([t.x * T - 10, t.y * T - 20, 300, 48]); for (const i of icicles) out.push([(i.x ?? 0) - 6, (i.y ?? 0) - 6, 36, 60]);
+    if (S.lost && S.lost.room === room.id) out.push([S.lost.x - 14, S.lost.y - 14, 44, 50]); if (tide) out.push([0, tide.y - 60, room.w * T, 200]); return out;
+  }
   function drawWorld(time) {
     window.ART.drawBackground(ctx, room.id, cam, time, VW, VH);
     ctx.save();
@@ -4539,7 +4593,7 @@
     // 어두운 실루엣 지형 위에서도 보이도록 캐릭터에 지역색 역광(테두리 빛)
     for (const e of enemies) drawEnemyLit(e, time);
     drawStrands(time); if (surges.length && surges[0].kind === 'root') drawSurges(time);
-    for (const [b, f] of [[boss, () => litSprite(cx(boss), boss.y + 10, 130, 12, () => drawBoss(time))], [warden, () => drawWarden(time)], [owl, () => drawOwl(time)], [keeper, () => drawKeeper(time)], [crab, () => drawCrab(time)], [hart, () => drawHart(time)]]) { const a = dieA(b); if (b && a > 0) { ctx.save(); ctx.globalAlpha = a; f(); ctx.restore(); } }
+    for (const [b, f] of [[boss, () => litSprite(cx(boss), boss.y + 10, 130, 12, () => drawBoss(time))], [warden, () => drawWarden(time)], [owl, () => drawOwl(time)], [keeper, () => drawKeeper(time)], [crab, () => drawCrab(time)], [hart, () => drawHart(time)]]) { const a = dieA(b); if (b && a > 0) { ctx.save(); ctx.globalAlpha = a; squish = jelly(b, b.flash > 0, 1.7); f(); squish = 0; ctx.restore(); } }
     for (const q of projs) if (q.rock || q.kind === 'star' || !(q.delay > 0)) drawProj(q, time);
     for (const c of cols) if (c.t >= 0) drawColumn(c.kind, c.x, c.y, c.w, c.h, c.t - c.warn, c.live, c.t / c.warn, time);
     for (const w of waves) drawWave(w, time);
@@ -4594,7 +4648,7 @@
     if (haze) for (let y = 4; y < 21; y += 5) L.push({ x: haze.x, y: y * T, r: 150, i: 0.8, c: '#fff0b0' });
     if (bell) L.push({ x: BELL_X, y: BEAM_Y + 40, r: 120 + 60 * bell.swing, i: 0.45 + 0.4 * bell.swing, c: '#ffd59a' });
     window.ART.lighting(ctx, art, L, cam, VW, VH);
-    window.ART.post(ctx, art, VW, VH);
+    window.ART.post(ctx, art, VW, VH); window.ART.drawFront(ctx, art, cam, time, busyRects());
     if (flipFx > 0) { ctx.save(); const c = phase ? MOON : SUN, r = (1 - flipFx) * 900, x = cx(P) - cam.x, y = cy(P) - cam.y; ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = hexA(c, 0.5 * flipFx); ctx.lineWidth = 26 * flipFx; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke(); ctx.restore(); }   // 뒤집힐 때 번지는 고리
     drawEclipse(time); drawAim(time);
     if (echo) { const g = ctx.createRadialGradient(VW / 2, VH / 2, VH * 0.42, VW / 2, VH / 2, VW * 0.62); g.addColorStop(0, 'rgba(120,150,255,0)'); g.addColorStop(1, 'rgba(120,150,255,0.3)'); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); }   // 기억 속: 푸른 가장자리
@@ -5156,7 +5210,7 @@
     const st = { moving: act === 'run', air: false, hurt: false, idle: act !== 'run', atk: false, sit: act === 'sit' };
     ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
     ctx.fillStyle = `rgba(0,0,0,${0.4 * (1 - sit)})`; ctx.beginPath(); ctx.ellipse(0, 0.6, 12, 2.4, 0, 0, 7); ctx.fill();
-    try { litSprite(pose.dx, -15 + pose.dy, 74, o.blur || 16, () => drawHero(p, st, time), o.rim || 'rgba(150,255,225,0.75)'); } finally { ctx.restore(); Object.assign(pose, was); }
+    try { litSprite(pose.dx, -15 + pose.dy, 74, o.blur || 16, () => drawHero(p, st, time), o.rim || '#96ffe1', HERO_LIT); } finally { ctx.restore(); Object.assign(pose, was); }
   }
   // 앞쪽 이끼 언덕: h(x) = 땅 높이. 풀잎은 바람에 흔들림
   function stageGround(h, x0, x1, time, seed = 0) {
