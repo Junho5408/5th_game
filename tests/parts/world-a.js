@@ -163,4 +163,4 @@
     for (const id in W.rooms) if (g.stageOf(id) === 1 && W.rooms[id].theme) { const m = Object.values(W.rooms[id].marks)[0]; H.setup(id, m.x, m.y, { noEnemies: false, ember: true, glide: true, vine: true, shade: true }); g.sleeps.forEach(s => s.want = 1); g.hums.forEach(b => { b.sw = 1; }); g.frames(6); try { g.render(1); g.render(1.1); const t = performance.now(); for (let i = 0; i < 6; i++) g.render(2 + i * 0.02); const ms = (performance.now() - t) / 6; slow.push([id, +ms.toFixed(1)]); } catch (err) { bad.push(id + ' ' + err.message); } }
     return { bad, n: slow.length, worst: slow.sort((a, b) => b[1] - a[1]).slice(0, 4) };
   });
-  check('새 방과 잠귀쟁이 그리기', !draw149.bad.length && draw149.n === 15, JSON.stringify(draw149));
+  check('새 방과 잠귀쟁이 그리기', !draw149.bad.length && draw149.n === 16, JSON.stringify(draw149));
