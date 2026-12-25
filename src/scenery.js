@@ -238,7 +238,8 @@ Object.assign(KIT, { echo: ['ringRoot', 'echoHorn', 'rootArch', 'podTower'], nes
     return { set, W, H };
   }
   // 뒷벽과 발판 받침 (방 좌표)
-  function backLayer(room, grid, th, r, px, py, key) {
+  // 세 걸음으로 나눔: 모양 → 먹선 → 붓자국. 다 되면 done(그림)
+  function backLayer(room, grid, th, r, px, py, key, steps, done) {
     const W = (room.w + px * 2) * T, H = (room.h + py * 2) * T, cv = canvas(W * BACK_RS, H * BACK_RS), c = cv.getContext('2d'); c.scale(BACK_RS, BACK_RS); c.translate(px * T, py * T);
     const solid = (x, y) => grid[cl(y, 0, room.h - 1)][cl(x, 0, room.w - 1)] === '#', K = palette(th, 0.38), wall = mix(mix(th.dk, th.mid, 0.4), th.sky[1], 0.25), wK = { ...K, b: wall, d: mix(wall, th.sky[1], 0.5), l2: mix(wall, th.hi, 0.16), l: mix(wall, th.hi, 0.3) };
     // 발판 받침: 밟는 면 아래에서 시작해 안개 속으로 사라짐
@@ -259,8 +260,7 @@ Object.assign(KIT, { echo: ['ringRoot', 'echoHorn', 'rootArch', 'podTower'], nes
       const X = x * T + r() * T, Y = (y + 1) * T, l = 34 + r() * r() * 110, s = (r() - 0.5) * 22; S(c, wK.l2, 1.8, [[X, Y - 4], [X + s, Y + l * 0.5, X + s * 0.4, Y + l]]);
       if (th.under === 'roots') for (let q = 0.3; q < 1; q += 13 / l) { const d = Math.round(q * 9) % 2 ? 1 : -1; E(c, wK.l, X + s * q * (1.4 - q) + d * 4, Y + l * q, 4.4, 2, d * 0.6); } else E(c, wK.l, X + s * 0.4, Y + l, 2.6);
     }
-    inked(cv, c, BACK_RS, mix(wall, inkOf(th), 0.8)); paintLayer(cv, BACK_RS, th, { z: 1.4, tex: 0.26, col: wall, rim: 0.3 });
-    return cv;
+    steps.unshift(() => inked(cv, c, BACK_RS, mix(wall, inkOf(th), 0.8)), () => { paintLayer(cv, BACK_RS, th, { z: 1.4, tex: 0.26, col: wall, rim: 0.3 }); done(cv); });
   }
   function support(c, K, th, x0, x1, y, r, room, grid) {
     const w = x1 - x0, m = (x0 + x1) / 2, k = th.plank; let gy = y + 24; while (gy < room.h * T && !'#='.includes(grid[Math.floor(gy / T)]?.[Math.floor(m / T)] || '#')) gy += T;
@@ -295,7 +295,7 @@ Object.assign(KIT, { echo: ['ringRoot', 'echoHorn', 'rootArch', 'podTower'], nes
     const first = i === 0, v = { hour: HOURS[i % HOURS.length], zoom: first ? 1 : 1.02 + ((i * 0.37) % 1) * 0.42, off: first ? 0 : (i * 0.618) % 1, up: 0.3 + ((i * 0.41) % 1) * 0.6, sun: 0.18 + ((i * 0.53) % 1) * 0.64, land: i, side: i % 2, stars: th === THEMES.frost || key === 'sky' && i % 2 === 1 };
     const px = Math.max(2, Math.ceil((40 - room.w) / 2) + 2), py = 2;
     const steps = [], sub = k => rng(k + '-' + room.id);
-    const s = { RS, steps, step() { const f = steps.shift(); if (f) f(); return steps.length; }, id: room.id, w: room.w, th, key, v, painted: !!paintOf(key, th), refresh() { this.painted = true; this.far = backdrop(room, key, th, rng('scene-' + room.id), v, RS); }, far: backdrop(room, key, th, r, v, RS), mid: null, back: canvas(1, 1), px, py, RW: room.w * T, RH: room.h * T, fronts: [] }; steps.push(() => { s.back = backLayer(room, grid, th, sub('back'), px, py, key); }); s.mid = midLayer(room, key, th, sub('mid'), v, RS, steps);
+    const s = { RS, steps, step() { const f = steps.shift(); if (f) f(); return steps.length; }, id: room.id, w: room.w, th, key, v, painted: !!paintOf(key, th), refresh() { this.painted = true; this.far = backdrop(room, key, th, rng('scene-' + room.id), v, RS); }, far: backdrop(room, key, th, r, v, RS), mid: null, back: canvas(1, 1), px, py, RW: room.w * T, RH: room.h * T, fronts: [] }; steps.push(() => backLayer(room, grid, th, sub('back'), px, py, key, steps, cv => { s.back = cv; })); s.mid = midLayer(room, key, th, sub('mid'), v, RS, steps);
     // 앞 실루엣 자리: 바닥 쪽과 천장 쪽 (시차 좌표)
     // 겹치면 안 되는 붙박이들
     s.block = []; for (let y = 0; y < room.h; y++) for (let x = 0; x < room.w; x++) if ('=~^vXqbdG'.includes(grid[y][x])) { let e = x; while (grid[y][e + 1] === grid[y][x]) e++; s.block.push([x * T, y * T - 4, (e - x + 1) * T, T]); x = e; }
@@ -327,7 +327,8 @@ Object.assign(KIT, { echo: ['ringRoot', 'echoHorn', 'rootArch', 'podTower'], nes
   }
   function drawFog(ctx, col, x, y, w, h, a) { const f = tinted('fog', fog(), col), W = 1024; ctx.globalAlpha = a; let q = -(((x % W) + W) % W); for (; q < w; q += W) ctx.drawImage(f, q, y, W, h); ctx.globalAlpha = 1; }
   function drawFar(ctx, s, cam, time) {
-    s.step(); if (!s.painted && paintOf(s.key, s.th)) s.refresh(); const { th, key } = s, over = Math.max(0, s.RW - VW), overY = Math.max(0, s.RH - VH), ux = over ? cl(cam.x / over, 0, 1) : 0.5, uy = overY ? cl(cam.y / overY, 0, 1) : 0.5;
+    if (s.shown) s.step(); s.shown = true;   // 들어선 첫 장면은 먼 그림만으로 가볍게
+    if (!s.painted && paintOf(s.key, s.th)) s.refresh(); const { th, key } = s, over = Math.max(0, s.RW - VW), overY = Math.max(0, s.RH - VH), ux = over ? cl(cam.x / over, 0, 1) : 0.5, uy = overY ? cl(cam.y / overY, 0, 1) : 0.5;
     const snap = q => Math.round(q * s.RS) / s.RS; ctx.drawImage(s.far, snap(-(s.far.lw - VW) * ux), snap(-(s.far.lh - VH) * uy), s.far.width / s.RS, s.far.height / s.RS);
     if (th.rays) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const b = tinted('beam', beam(), th.glow); for (let i = 0; i < 3; i++) { const x = ((i * 430 + 90 + s.v.sun * 400 - cam.x * (0.13 + i * 0.05)) % (VW + 520) + VW + 520) % (VW + 520) - 330; ctx.globalAlpha = (th.rayA || 0.26) * (0.6 + 0.4 * Math.sin(time * 0.4 + i * 1.7)); ctx.drawImage(b, x, -10, 520, 520 + i * 20); } ctx.restore(); }
     const fogC = mix(th.edge, th.sky[0], 0.45), fa = s.v.hour[4]; drawFog(ctx, fogC, cam.x * 0.24 + time * 5, VH - 330 - 60 * (1 - uy), VW, 250, 0.2 * fa);

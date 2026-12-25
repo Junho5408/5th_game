@@ -108,6 +108,6 @@
 
   // 221. 방 풍경은 나눠 만듦: 들어선 순간에는 먼 그림만, 뒤이어 한 장면에 한 조각씩, 되돌아오면 다시 만들지 않음
   const parts2 = await page.evaluate(() => {
-    const g = window.__game, o = {}; H.setup('mine3', 8, 19); H.setup('fen2', 8, 19); H.setup('hall', 8, 19); H.setup('grotto', 8, 19); const s = g.art.scene; o.left = s.steps.length; o.far = s.far.width > 0; let n = 0; while (s.steps.length && n < 60) { const was = s.steps.length; g.render(60 + n / 60); if (was - s.steps.length !== 1) o.jump = true; n++; } o.n = n; o.set = s.mid.set.length; H.setup('hall', 8, 19); H.setup('grotto', 8, 19); o.same = g.art.scene === s && !s.steps.length; return o;
+    const g = window.__game, o = {}; H.setup('mine3', 8, 19); H.setup('fen2', 8, 19); H.setup('hall', 8, 19); H.setup('grotto', 8, 19); const s = g.art.scene; o.left = s.steps.length; o.far = s.far.width > 0; let n = 0; g.render(59); o.first = s.steps.length === o.left; while (s.steps.length && n < 60) { const was = s.steps.length; g.render(60 + n / 60); if (was - s.steps.length !== 1 && s.steps.length - was !== 1) o.jump = true; n++; } o.n = n; o.set = s.mid.set.length; H.setup('hall', 8, 19); H.setup('grotto', 8, 19); o.same = g.art.scene === s && !s.steps.length; return o;
   });
-  check('방 풍경을 한 장면에 한 조각씩 만들고 되돌아오면 다시 씀', parts2.left > 1 && parts2.far && !parts2.jump && parts2.n === parts2.left && parts2.set > 1 && parts2.same, JSON.stringify(parts2));
+  check('방 풍경을 한 장면에 한 조각씩 만들고 되돌아오면 다시 씀', parts2.left > 1 && parts2.first && parts2.far && !parts2.jump && parts2.n <= parts2.left + 2 && parts2.set > 1 && parts2.same, JSON.stringify(parts2));

@@ -115,6 +115,8 @@
   const PAINT_H = 648, painted = {}, loading = {};
   let lastPainted = false;
   let keyartImg = null;
+  // 곧 볼 그림(이 방과 이웃 방)을 뒤에서 미리 풀어 둠: jpg를 방에 들어서는 순간 풀면 그 장면이 멈칫함
+  const warm = keys => { for (const key of new Set(keys)) { const p = painted[key]; if (p && p.im.decode) p.im.decode().catch(() => {}); } };
   function loadPainted(key) {
     const th = THEMES[key];     if (painted[key] || loading[key]) return; const im = loading[key] = new Image();
     im.onload = () => { painted[key] = { width: Math.round(PAINT_H * im.width / im.height) * 2, im }; delete loading[key]; };   // 폭은 648 높이로 잰 논리 크기 (뒤집은 짝까지)
@@ -587,6 +589,7 @@ for (const [q, w2, d] of sc) c.bezierCurveTo(q + w2 * 0.94, yy + 2.6 + d * extra
       const k = canvas(w * T * RS, h * T * RS); k.getContext('2d').drawImage(cv, (x - X0) * T * RS, (y - Y0) * T * RS, k.width, k.height, 0, 0, k.width, k.height); chunks.push({ cv: k, x: x * T, y: y * T, w: w * T, h: h * T });
     }
     cv.width = cv.height = 0; const themeKey = keyOf(room.id), scene = window.ART.scene(room, grid, th, themeKey, RS); window.ART.enter(scene);
+    warm([...Object.values(room.links || {}).filter(l => window.WORLD.rooms[l.to]).map(l => keyOf(l.to)), themeKey]);
     return { plants, sprites, theme: th, themeKey, scene, chunks, ink: INK, lights, ox: -px * T, oy: -py * T, RS, textured: !!terrainImg };
   }
   // 가시덤불: 붙어 있는 면(바닥·왼벽·오른벽)에서 바깥으로 돋음. dir 0 위로, 1 오른쪽으로, -1 왼쪽으로
