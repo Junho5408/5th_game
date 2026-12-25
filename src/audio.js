@@ -389,7 +389,7 @@
       cur.tr = { ...tr, bpm: tr.bpm * 1.1, root: tr.root + 1, hat: [...new Set([...(tr.hat || []), 0, 2, 4, 6, 8, 10, 12, 14])] };
     },
     get raging() { return !!(cur && cur.rage); },
-    room(id, ambKey) { startTrack(ROOM_TRACK[id] || 'forest'); setAmbience(ambKey); },
+    room(id, ambKey) { const R = window.WORLD.rooms[id] || {}, th = (window.WORLD.themes || {})[ambKey]; startTrack(ROOM_TRACK[id] || R.track || 'forest'); setAmbience(th ? th.amb : ambKey); },
     duck(on) {
       ducked = on; if (!AC) return;
       const gg = musicIn.gain; gg.cancelScheduledValues(AC.currentTime); gg.setTargetAtTime(on ? 0.25 : 1, AC.currentTime, 0.3);

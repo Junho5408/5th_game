@@ -80,7 +80,7 @@
   const ATK_CD = 0.36, ATK_LIFE = 0.16, ATK_ACTIVE = 0.1, NAIL = 42;
   const HEAL_COST = 33, HEAL_TIME = 0.85, GAUGE_MAX = 99, GAUGE_HIT = 11;
   const INVULN = 1.1, NAIL_UPGRADE_COST = 100, BOSS_HP = 70, WARDEN_HP = 18, OWL_HP = 36, CRAB_HP = 108, HART_HP = 135;
-  const ENEMY_TYPES = 'CFSKYLQZVEJATgi', COLLECTIBLES = 'DWUHelys*1234567890';
+  const ENEMY_TYPES = 'CFSKYLQZVEJATgi', COLLECTIBLES = 'DWUHelys*1234567890jk';
   const SOLID = { '#': 1, X: 1, G: 1, d: 1, b: 1, q: 1, p: 1 };   // b 마른 뿌리벽, q 화로 문, p 켜진 빛/그림자 벽
   // 스테이지: 방 이름으로 구분. 앞 스테이지의 보스를 이겨야 다음으로 가는 문이 열림
   const STAGES = [null, { name: '안개 숲', first: 'start', col: '#8fe0c0' }, { name: '잿불 심층', first: 'ember1', col: '#ff9a5a', after: '왕좌 뒤편에서 뜨거운 바람이 새어 나온다' }, { name: '서리별 정원', first: 'frost1', col: '#c9d4ff', after: '꺼진 화로 너머로 차가운 별빛이 내려온다' }];
@@ -417,7 +417,7 @@
       T: { w: 24, h: 16, hp: 4, drop: 6 },
       g: { w: 28, h: 20, hp: 5, drop: 7 },
       i: { w: 20, h: 22, hp: 4, drop: 7 },
-    }[type];
+    }[type] || WD.foes[type];
     const e = Object.assign({ type, vx: 0, vy: 0, dir: -1, t: Math.random() * 2, flash: 0, kx: 0, kT: 0, aggro: false }, base);
     e.x = tx * T + (T - e.w) / 2;
     e.y = (ty + 1) * T - e.h;
@@ -430,6 +430,7 @@
   }
   function spawnEnemies() {
     enemies = [];
+    for (const e of room.ents) if (WD.foes[e.type]) enemies.push(makeEnemy(e.type, e.x, e.y));   // world-b.js의 새 적 (이름이 여러 글자)
     for (const e of room.ents) if (ENEMY_TYPES.includes(e.type)) enemies.push(makeEnemy(e.type, e.x, e.y));
   }
   function loadRoom(id, spawn) {
@@ -442,6 +443,7 @@
     for (let y = 0; y < room.h; y++) for (let x = 0; x < room.w; x++) if (grid[y][x] === 'b' && S.got[`${id}:b:${x},${y}`]) grid[y][x] = '.';
     for (const g of room.gates || []) if (S.got[`${id}:gate:${g.g}`]) for (let y = g.y0; y <= g.y1; y++) for (let x = g.x0; x <= g.x1; x++) grid[y][x] = '.';
     if (room.door && (echo || !S[room.door.flag])) for (const [x, y] of room.door.tiles) grid[y][x] = 'd';
+    WB.prep();
     art = window.ART.buildRoom(room, grid, RS);
     buildWater(); buildHazards(); buildEvents(); buildSkills();
     AU.room(id, art.themeKey);
@@ -449,6 +451,7 @@
     spawnEnemies();
     for (const e of room.ents) {
       if (ENEMY_TYPES.includes(e.type)) continue;
+      if (WD.foes[e.type]) continue;
       if (e.type === 'U' && !S.wardenDead) continue;   // 수호자를 쓰러뜨려야 나타남
       if (e.type === '5' && !S.owlDead) continue;      // 올빼미를 쓰러뜨려야 나타남
       if (e.type === '8' && !S.fenDead) continue;      // 등롱지기를 쓰러뜨려야 나타남
@@ -467,6 +470,7 @@
     }
     if (spawn.mark) placeAt(room.marks[spawn.mark].x, room.marks[spawn.mark].y);
     else placeAt(spawn.x, spawn.y);
+    WB.build();
     lastSafe.x = P.x; lastSafe.y = P.y;
     if (!S.visited[id]) { S.visited[id] = true; const n = stageOf(id); if (STAGES[n].first === id) showStage(n); else showBanner(room.name, '', 2.6); }
     snapCamera();
@@ -507,6 +511,7 @@
     if (!ignoreInv && P.shadeT > 0) return;   // 달그림자: 그림자인 동안은 맞지 않음
     if (!ignoreInv && (P.inv > 0 || (has('0') && P.dashT > 0))) return;
     if (dying()) { if (!ignoreInv) return; n = 0; }   // 보스를 쓰러뜨린 뒤: 가시는 되돌려 보내기만 함
+    if (WB.soft()) n = 0;   // 시험 방: 부딪혀도 체력은 줄지 않음
     if (bigRun && n > 0) bigRun.hit = true;
     P.hp -= n; P.inv = INVULN * (has('4') ? 1.6 : 1) * DIFF.inv; P.healT = 0; P.dashT = 0;
     freeze = 0.12; shake = 9; hurtFlash = 0.35; SND.hurt();
@@ -656,9 +661,9 @@
     else {
       const target = dir * TUNE.run * (has('6') ? 1.12 : 1) * (p.inWater && !has('7') ? 0.6 : 1);
       const ctrl = p.onGround ? 1 : TUNE.airControl;
-      if (TUNE.accel <= 0 && ctrl >= 1) p.vx = target;
+      if (TUNE.accel <= 0 && ctrl >= 1 && WB.grip(p, dir) >= 1) p.vx = target;
       else {
-        const rate = TUNE.run / Math.max(0.001, TUNE.accel) * ctrl;
+        const rate = TUNE.run / Math.max(0.001, TUNE.accel) * ctrl * WB.grip(p, dir);
         const d = target - p.vx, m = rate * dt;
         p.vx = Math.abs(d) <= m ? target : p.vx + Math.sign(d) * m;
       }
@@ -776,7 +781,7 @@
     braz = (room.braz || []).map(b => ({ ...b, lit: S.got[`${room.id}:gate:${b.g}`] ? Infinity : 0, pop: 0 }));
     setFlips();
   }
-  function setFlips() { for (const f of room.flips || []) for (let y = f.y0; y <= f.y1; y++) for (let x = f.x0; x <= f.x1; x++) grid[y][x] = f.s !== phase ? '.' : f.y0 === f.y1 ? 'u' : 'p'; }
+  function setFlips() { for (const f of room.flips || []) for (let y = f.y0; y <= f.y1; y++) for (let x = f.x0; x <= f.x1; x++) grid[y][x] = f.s !== phase ? '.' : f.y0 === f.y1 ? 'u' : 'p'; WB.flip(); }
   // 달그림자: 잠깐 그림자가 되어 맞지 않음. 빛/그림자 발판이 있는 방에서는 둘이 자리를 바꿈(이건 기다리지 않고 연달아 쓸 수 있음)
   function useShade(p) {
     const F = room.flips; if (F ? p.flipCd > 0 : p.shadeCd > 0) return;
@@ -785,7 +790,7 @@
       if (F.some(f => f.s !== phase && f.y0 !== f.y1 && overlap(p, { x: f.x0 * T, y: f.y0 * T, w: (f.x1 - f.x0 + 1) * T, h: (f.y1 - f.y0 + 1) * T }))) { snd('deny'); p.flipCd = 0.2; return; }   // 벽이 생길 자리에 서 있음
       phase ^= 1; p.flipCd = 0.2; flipFx = 1; setFlips(); snd('release', cx(p), 0.5);
     }
-    if (p.shadeCd <= 0) { p.shadeT = 0.42; p.shadeCd = Math.max(0.8, SKILLS.shade.cd - 0.25 * S.wick); burst(cx(p), cy(p), 18, '#b79cff', 200, 0.5, 3, 0); }
+    if (p.shadeCd <= 0) { p.shadeT = 0.42; p.shadeCd = Math.max(0.8, SKILLS.shade.cd - 0.25 * S.wick); burst(cx(p), cy(p), 18, '#b79cff', 200, 0.5, 3, 0); if (has('k')) WB.crystal(p); }
     snd('star', cx(p), 0.7);
   }
   // 겨눌 별 고리: 바라보는 쪽을 먼저, 막히지 않고 닿는 것 가운데 가장 가까운 것. 방금 쓴 고리는 땅을 밟거나 잠깐 지나야 다시
@@ -815,6 +820,7 @@
     const x0 = cx(p) + p.face * 10, y0 = cy(p) - 6, foe = !up && enemies.some(e => !e.dead && !ghost(e) && (cx(e) - x0) * p.face > -10 && Math.abs(cx(e) - x0) < 240 && Math.abs(cy(e) - y0) < 40), aim = down || foe ? null : braz.filter(b => !(b.lit === Infinity || b.lit > 1)).map(b => ({ dx: (b.x * T + 12 - x0) * p.face, up: y0 - (b.y * T + 4) })).filter(b => b.dx > 0 && b.dx < 380 && b.up > -120 && b.up < (up ? 250 : 50)).sort((m, n) => m.dx - n.dx)[0];
     if (aim) { const top = Math.max(aim.up, 0) + 34; v[1] = -Math.sqrt(1280 * top); v[0] = Math.min(520, aim.dx / ((-v[1] + Math.sqrt(1280 * (top - aim.up))) / 640)); }
     embers.push({ x: cx(p) + p.face * 10 - 6, y: cy(p) - 12, w: 12, h: 12, vx: p.face * v[0], vy: v[1], g: aim || up ? 640 : 420, life: 2.4, kind: 'cinder', color: '#ffab5a' }); snd('flame', cx(p), 0.7); snd('swing', cx(p), 0.5);
+    if (has('j')) WB.twin(p);
   }
   function flyHook(p, dt) {
     const h = p.hook, dx = h.x - cx(p), dy = h.y - cy(p), d = Math.hypot(dx, dy); h.t += dt; p.onGround = false; p.wall = 0; p.healT = 0;
@@ -876,6 +882,7 @@
     for (const e of enemies) {
       if (e.dead || P.swingHits.has(e) || !overlap(box, e) || ghost(e)) continue;
       P.swingHits.add(e);
+      if (WD.foes[e.type] && WB.clink(e)) { SND.clink(); slashSpark(cx(e), cy(e)); shake = Math.max(shake, 2); if (hitsDown) pogod = true; else if (P.atkDir === 'side') { P.vx = -P.face * 300; P.knockT = 0.12; } continue; }
       // 방패 딱정벌레: 정면에서 옆으로 벤 공격은 튕겨냄
       if (e.type === 'K' && P.atkDir === 'side' && Math.sign(cx(P) - cx(e)) === e.dir) {
         SND.clink(); slashSpark(cx(e) + e.dir * 12, cy(e)); shake = Math.max(shake, 2);
@@ -961,6 +968,7 @@
     if (hitsDown) for (const b of bouncers) {
       if (!P.swingHits.has(b) && overlap(box, b)) { P.swingHits.add(b); b.squash = 0.2; pogod = true; burst(cx(b), b.y, 6, '#f6c', 140, 0.3, 2); }
     }
+    if (WB.swing(box) && hitsDown) pogod = true;   // 풀무·걸쇠·항아리
     // 부서지는 벽
     const l = Math.floor(box.x / T), r = Math.floor((box.x + box.w - 1) / T);
     const t = Math.floor(box.y / T), b = Math.floor((box.y + box.h - 1) / T);
@@ -1116,7 +1124,7 @@
 
   // ───────────── 바람 ─────────────
   let windT = 0, lastFlip = 0;
-  const windOn = z => z.tide ? !!tide : !z.on || (windT % (z.on + z.off)) < z.on;
+  const windOn = z => z.live ? z.live(phase) : z.tide ? !!tide : !z.on || (windT % (z.on + z.off)) < z.on;
   const windFx = z => z.flip ? z.fx * (Math.floor(windT / z.flip) % 2 ? -1 : 1) : (z.fx || 0);
   function windAt(x, y, glide) {   // glide: 갓을 편 주인공만 뜨거운 바람에 실림
     if (!room.wind && !blow) return null;
@@ -1144,6 +1152,7 @@
       if (e.dead) continue;
       e.t += dt; e.flash = Math.max(0, e.flash - dt); e.kT = Math.max(0, e.kT - dt);
       const dx = cx(P) - cx(e), dy = cy(P) - cy(e), dist = Math.hypot(dx, dy);
+      if (WD.foes[e.type]) WB.foe(e, dt, dx, dy, dist);
       if (e.type === 'C') {
         e.vy = Math.min(MAXFALL, e.vy + GRAV * dt);
         e.vx = e.kT > 0 ? e.kx : e.dir * 55;
@@ -1336,7 +1345,7 @@
           if (hd < 6) { e.st = 'idle'; e.t = 0; } else { const sp = Math.min(hd, 200 * dt); e.x += hx / hd * sp; e.y += hy / hd * sp; }
         }
       }
-      if (!P.dead && P.hazardT <= 0 && overlap(P, e) && !ghost(e)) hurt(1, cx(e));
+      if (!P.dead && P.hazardT <= 0 && !e.safe && !e.dead && overlap(P, e) && !ghost(e)) hurt(1, cx(e));
     }
     enemies = enemies.filter(e => !e.dead);
   }
@@ -1346,6 +1355,7 @@
     if (!solidAt(tx, ty - 1) && q.kind === 'fireball') waves.push({ x: q.x + q.w / 2 - 14, y: ty * T - 22, w: 28, h: 22, vx: 0, life: 0.85, kind: 'flame', color: '#ff9a4a' });
   }
   function updateProjectiles(dt) {
+    if (WB.still()) return;   // 겹달 골짜기의 그림자: 날아가던 것이 모두 굳음
     const add = [];
     for (const q of projs) {
       if (q.delay > 0) { q.delay -= dt; continue; }
@@ -1428,7 +1438,7 @@
   const echoSpot = () => { const E = room && ECHO[room.id]; return E && !echo && S[DIE[E[0]].flag] && !S.endPending && !bossList().some(Boolean) ? { kind: E[0], x: E[1] * T + 12, y: (E[2] + 1) * T, tx: E[1], ty: E[2] } : null; };
   const nearEcho = () => { const e = P.onGround && echoSpot(); return e && Math.abs(cx(P) - e.x) < 34 ? e : null; };
   function startEcho(e) { snd('toll', e.x); snd('gather', e.x); echoGauge = P.gauge; startTransition(() => { echoNext = e.kind; loadRoom(room.id, { x: e.tx, y: e.ty }); P.hp = S.maxHp; P.vx = P.vy = 0; showBanner(`${RAGE[e.kind].name}의 기억`, '져도 잃는 것은 없다', 2.6); }); }
-  function wakeFromEcho() { const [, x, y] = ECHO[room.id]; AU.duck(false); resetPlayer(); P.gauge = echoGauge; loadRoom(room.id, { x, y }); showBanner('기억에서 깨어났다', '버섯 앞에서 다시 겨룰 수 있다', 2.6); }
+  function wakeFromEcho() { if (WB.wake()) return; const [, x, y] = ECHO[room.id]; AU.duck(false); resetPlayer(); P.gauge = echoGauge; loadRoom(room.id, { x, y }); showBanner('기억에서 깨어났다', '버섯 앞에서 다시 겨룰 수 있다', 2.6); }
   // 1스테이지의 큰 기술. twist: 빨아들이는 회오리(올빼미), haze: 빈 빛기둥만 남기고 터지는 포자(군주), surges: 방을 훑는 높은 물결·뿌리(등롱지기·군주)
   let twist = null, haze = null, surges = [];
   const SURGE_H = 5.6 * T, HAZE_R = 54;   // 한 번 점프(4.4칸)로는 못 넘는 높이
@@ -2527,6 +2537,7 @@
     if (echo && !bossList().some(Boolean)) echo = null;
     if (S.endPending && !hart) { startEnding(); return; }   // 최종 보스를 이겼는데 엔딩을 못 본 채 방을 나갔거나 껐다 켠 경우
     updatePlayer(dt);
+    WB.update(dt);
     updateScarf(dt);
     updateEnemies(dt);
     updateBoss(dt);
@@ -2569,6 +2580,7 @@
     if (mode === 'play') {
       if (consume('pause')) { mode = 'pause'; pauseIdx = 0; return; }
       if (consume('map')) { mode = 'map'; snd('map'); return; }
+      if (pressed.up && !transition && !P.dead && WB.use()) { pressed.up = false; return; }
       if (!P.dead && P.hazardT <= 0 && pressed.up) {
         const b = nearBench();
         if (b) { pressed.up = false; sitBench(b); } else if (!transition) { const e = nearEcho(); if (e) { pressed.up = false; startEcho(e); } }
@@ -2652,7 +2664,7 @@
   function drawSkillProps(time) {
     // 빛/그림자 발판과 벽: 켜진 쪽은 채워진 유리판, 꺼진 쪽은 점선만
     for (const f of room.flips || []) {
-      const on = f.s === phase, x = f.x0 * T, y = f.y0 * T, w = (f.x1 - f.x0 + 1) * T, flat = f.y0 === f.y1, h = flat ? 10 : (f.y1 - f.y0 + 1) * T, c = f.s ? MOON : SUN, mx = x + w / 2; if (x + w < cam.x - 40 || x > cam.x + VW + 40) continue;
+      const on = f.s === phase, x = f.x0 * T, y = f.y0 * T, w = (f.x1 - f.x0 + 1) * T, flat = f.y0 === f.y1, h = flat ? 10 : (f.y1 - f.y0 + 1) * T, c = f.s ? MOON : SUN, mx = x + w / 2; if (x + w < cam.x - 40 || x > cam.x + VW + 40 || (f.burn && !on)) continue;
       ctx.save();
       if (!on) { ctx.globalAlpha = 0.55; ctx.setLineDash([6, 6]); ctx.lineDashOffset = -time * 8; ctx.strokeStyle = c; ctx.lineWidth = 1.7; ctx.strokeRect(x + 2, y + 2, w - 4, h - 4); ctx.setLineDash([]); }
       else {
@@ -2720,7 +2732,7 @@
         if (h < 2) at(px + 12, py + 10, 0.6 + h * 1.8, () => mass(blade(12, 3.6), '#d9a45e', 0, -4, 12, 8, { lw: 1.2, s: 1 }));   // 바싹 마른 잎
         ctx.restore(); const f = burns.find(o => o.x === x && o.y === y); if (f && f.t > 0) { ctx.globalAlpha = Math.min(1, f.t * 6); flameAt(px + 12, py + T + 2, 13, 34, uiT + x + y * 0.7); ctx.globalAlpha = 1; }
       } else if (t === 'q') {   // 화로 문: 그을린 가마 벽돌, 틈에서 새는 붉은 빛
-        mass(poly([[px + 1, py + 1], [px + T / 2, py, px + T - 1, py + 1], [px + T, py + T / 2, px + T - 1, py + T - 1], [px + T / 2, py + T, px + 1, py + T - 1], [px, py + T / 2, px + 1, py + 1]]), (x + y) % 2 ? '#7e5350' : '#8d6058', px, py, T, T, { lw: 1.8, s: 2.2 });
+        mass(poly([[px + 1, py + 1], [px + T / 2, py, px + T - 1, py + 1], [px + T, py + T / 2, px + T - 1, py + T - 1], [px + T / 2, py + T, px + 1, py + T - 1], [px, py + T / 2, px + 1, py + 1]]), art.theme.brick ? art.theme.brick[(x + y) % 2] : (x + y) % 2 ? '#7e5350' : '#8d6058', px, py, T, T, { lw: 1.8, s: 2.2 });
         const gl = 0.45 + 0.3 * Math.sin(uiT * 2 + y * 0.6); strokes(`rgba(255,150,80,${gl})`, 1.6, () => { ctx.moveTo(px + 5, py + 8 + (x * 5 + y * 3) % 7); ctx.lineTo(px + 11, py + 12); ctx.lineTo(px + 18, py + 9 + (y * 5) % 6); });
       } else if (t === 'X') {
         const hp = xHp[x + ',' + y] || 0;
@@ -2901,7 +2913,7 @@
     const up = [], dn = [];
     for (let i = 0; i < n; i++) { const a = sc[Math.max(0, i - 1)], b = sc[Math.min(n - 1, i + 1)], l = Math.hypot(b.x - a.x, b.y - a.y) || 1, w = 1.6 + 1.2 * Math.sin(i / (n - 1) * 2.4), nx = -(b.y - a.y) / l * w, ny = (b.x - a.x) / l * w; up.push([sc[i].x + nx, sc[i].y + ny]); dn.unshift([sc[i].x - nx, sc[i].y - ny]); }
     const m = sc[n - 2], e = sc[n - 1], notch = [m.x + (e.x - m.x) * 0.25, m.y + (e.y - m.y) * 0.25], path = poly([...up, notch, ...dn]);
-    ctx.lineJoin = 'round'; path(); ctx.strokeStyle = INK; ctx.lineWidth = 2.6; ctx.stroke(); ctx.fillStyle = '#4fd8bd'; ctx.fill();
+    ctx.lineJoin = 'round'; path(); ctx.strokeStyle = INK; ctx.lineWidth = 2.6; ctx.stroke(); ctx.fillStyle = WB.scarf(); ctx.fill();
     ctx.save(); path(); ctx.clip();
     ctx.strokeStyle = 'rgba(30,40,110,0.36)'; ctx.lineWidth = 2.2; ctx.beginPath(); dn.forEach((q, i) => i ? ctx.lineTo(...q) : ctx.moveTo(...q)); ctx.stroke();
     ctx.strokeStyle = 'rgba(235,255,248,0.6)'; ctx.lineWidth = 1.1; ctx.beginPath(); up.forEach((q, i) => i ? ctx.lineTo(...q) : ctx.moveTo(...q)); ctx.stroke();
@@ -2951,7 +2963,7 @@
     if (F === 'wide' || F === 'ouch') dots('#7a2f2a', [[3.3, hy + 3.7, 0.95, 1.2]]);
     else if (F === 'calm' || F === 'closed') strokes('rgba(90,40,26,0.9)', 0.8, () => { ctx.moveTo(2.5, hy + 3); ctx.quadraticCurveTo(3.5, hy + 4, 4.5, hy + 3); });
     // 목에 감은 목도리
-    mass(poly([[-5.6, -13 + by], [0.8, -9.6 + by, 7, -12.8 + by], [8, -11 + by, 6, -10 + by], [0.8, -7.2 + by, -5, -10.2 + by], [-6.8, -11.2 + by, -5.6, -13 + by]]), '#4fd8bd', -6, -14 + by, 13, 5, { lw: 1.3, s: 1.3, shade: 'rgba(30,40,110,0.32)', light: 'rgba(235,255,248,0.65)' });
+    mass(poly([[-5.6, -13 + by], [0.8, -9.6 + by, 7, -12.8 + by], [8, -11 + by, 6, -10 + by], [0.8, -7.2 + by, -5, -10.2 + by], [-6.8, -11.2 + by, -5.6, -13 + by]]), WB.scarf(), -6, -14 + by, 13, 5, { lw: 1.3, s: 1.3, shade: 'rgba(30,40,110,0.32)', light: 'rgba(235,255,248,0.65)' });
     mass(ell(4.6, -10.4 + by, 1.7, 1.9), '#ffc95e', 3, -12.2 + by, 3.4, 3.8, { lw: 1, s: 0.8 });   // 씨앗 단추
     // 버섯 갓: 뒤로 살짝 처진 챙, 아래로 보이는 주름
     ctx.save(); ctx.translate(0, -20 + by); ctx.rotate(pose.capA * f + (Q.face === 'ouch' ? -0.14 : p.dashT > 0 ? -0.2 : 0)); ctx.translate(0, 20 - pose.capLift - (st.idle ? Math.max(0, Math.sin(time * 2.4 - 0.5)) * 0.35 : 0));
@@ -4374,6 +4386,8 @@
     else if (id === '9') { F2(() => { ctx.moveTo(0, -9); ctx.bezierCurveTo(2, -4, 7, -1, 6, 4); ctx.bezierCurveTo(5, 9, -5, 9, -6, 4); ctx.bezierCurveTo(-6.5, 1, -3, 0, -3, -3); ctx.bezierCurveTo(-1, -2, 0, -5, 0, -9); }); ctx.fillStyle = 'rgba(20,14,8,0.65)'; F2(() => { ctx.moveTo(0.5, 0); ctx.quadraticCurveTo(4, 4, 0.5, 6.6); ctx.quadraticCurveTo(-3, 4, 0.5, 0); }); }
     else if (id === '0') { F2(() => { for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 2.4 : 5.6; ctx.lineTo(3 + Math.cos(a) * r, -3 + Math.sin(a) * r); } ctx.closePath(); }); P2(() => { ctx.moveTo(-1.5, 1); ctx.lineTo(-8, 7.5); ctx.moveTo(1.5, 3); ctx.lineTo(-3, 8); ctx.moveTo(-3, -2); ctx.lineTo(-8, 2.5); }); }
     else if (id === 'A') { F2(() => { ctx.moveTo(-9, 2); ctx.bezierCurveTo(-8, -10, 8, -10, 9, 2); ctx.quadraticCurveTo(0, 5, -9, 2); }); P2(() => { ctx.moveTo(-2.4, 4.4); ctx.lineTo(-2, 9); ctx.lineTo(2, 9); ctx.lineTo(2.4, 4.4); }); ctx.fillStyle = 'rgba(20,14,8,0.6)'; F2(() => { ctx.arc(-3, -2.6, 1.7, 0, 7); ctx.moveTo(4.6, -4); ctx.arc(3, -4, 1.4, 0, 7); }); }
+    else if (id === 'j') { for (const [x, y, k] of [[-3.4, 1.6, 1], [4.2, -2, 0.72]]) F2(() => { ctx.moveTo(x, y - 8 * k); ctx.bezierCurveTo(x + 2 * k, y - 3 * k, x + 5.4 * k, y, x + 4.4 * k, y + 3.4 * k); ctx.bezierCurveTo(x + 3 * k, y + 7 * k, x - 3 * k, y + 7 * k, x - 4.4 * k, y + 3.4 * k); ctx.bezierCurveTo(x - 5 * k, y, x - 1.6 * k, y - 1.6 * k, x, y - 8 * k); }); }
+    else if (id === 'k') { P2(() => { ctx.arc(0, 0, 8, 0.6, 5.7); }); F2(() => { ctx.moveTo(1.4, -5.6); ctx.lineTo(5.4, 0); ctx.lineTo(1.4, 5.6); ctx.lineTo(-2.6, 0); }); }
     else if (id === '8') { P2(() => { ctx.moveTo(-5, 8); ctx.quadraticCurveTo(-7, -7, 2, -7); ctx.quadraticCurveTo(5, -7, 4, -3); }); F2(() => ctx.ellipse(4, 1, 3.4, 4.2, 0, 0, 7)); }
   }
   // 기술 그림 (줍는 것과 HUD에서 함께 씀). 원점 중심, 반지름 약 9
@@ -4507,6 +4521,7 @@
   }
   function drawWorld(time) {
     window.ART.drawBackground(ctx, room.id, cam, time, VW, VH);
+    WB.sky(time);
     ctx.save();
     const sk = shake * TUNE.shake;
     const sx = sk > 0 ? (Math.random() - 0.5) * sk : 0, sy = sk > 0 ? (Math.random() - 0.5) * sk : 0;
@@ -4516,6 +4531,7 @@
     drawHazards(time);
     drawSkillProps(time);
     drawBell(time);
+    WB.back(time);
     drawWind();
     for (const b of benches) drawRest(b, time); drawEcho(time);
     for (const b of bouncers) drawBouncer(b, time);
@@ -4546,7 +4562,7 @@
     for (const q of embers) { drawProj(q, time); ctx.save(); ctx.translate(cx(q), cy(q)); halo(26, '#ffab5a', 0.55); ctx.restore(); }
     if (surges.length && surges[0].kind === 'swamp') drawSurges(time);
     drawVine(time); drawPlayer(time);
-    drawWater(time); drawLava(time); drawEvents(time); drawTwist(time); drawHaze(time); drawTide(time); drawKiln(time);
+    drawWater(time); WB.front(time); drawLava(time); drawEvents(time); drawTwist(time); drawHaze(time); drawTide(time); drawKiln(time);
     if (tide && !P.dead) for (const q of embers) drawProj(q, time);
     if (P.inWater && heroNow) { ctx.save(); ctx.globalAlpha = 0.5; heroNow(); ctx.restore(); }
     for (const q of parts) { const k = Math.max(0, q.life / q.max), r = q.size * (0.35 + 0.3 * k), v = Math.min(1.2, Math.hypot(q.vx, q.vy) / 220); ctx.globalAlpha = k; ctx.fillStyle = q.color; ctx.beginPath(); ctx.ellipse(q.x, q.y, r * (1 + v), r, Math.atan2(q.vy, q.vx), 0, 7); ctx.fill(); }
@@ -4593,8 +4609,10 @@
     for (const w of surges) if (w.t > 0) for (const y of [30, 100]) L.push({ x: w.x, y: w.fy - y, r: 170, i: 0.7, c: w.kind === 'swamp' ? '#8fe8c4' : '#ff9fb0' });
     if (haze) for (let y = 4; y < 21; y += 5) L.push({ x: haze.x, y: y * T, r: 150, i: 0.8, c: '#fff0b0' });
     if (bell) L.push({ x: BELL_X, y: BEAM_Y + 40, r: 120 + 60 * bell.swing, i: 0.45 + 0.4 * bell.swing, c: '#ffd59a' });
+    WB.lights(L);
     window.ART.lighting(ctx, art, L, cam, VW, VH);
     window.ART.post(ctx, art, VW, VH);
+    WB.tone();
     if (flipFx > 0) { ctx.save(); const c = phase ? MOON : SUN, r = (1 - flipFx) * 900, x = cx(P) - cam.x, y = cy(P) - cam.y; ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = hexA(c, 0.5 * flipFx); ctx.lineWidth = 26 * flipFx; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke(); ctx.restore(); }   // 뒤집힐 때 번지는 고리
     drawEclipse(time); drawAim(time);
     if (echo) { const g = ctx.createRadialGradient(VW / 2, VH / 2, VH * 0.42, VW / 2, VH / 2, VW * 0.62); g.addColorStop(0, 'rgba(120,150,255,0)'); g.addColorStop(1, 'rgba(120,150,255,0.3)'); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); }   // 기억 속: 푸른 가장자리
@@ -4881,6 +4899,7 @@
   }
   // ───────────── 지도: 방 안 지형 + 연결 통로 + 미탐험 출구 + 확대/이동 ─────────────
   const REGION = { forest: '안개 숲', fungus: '균사 동굴', dusk: '노을 골짜기', stone: '돌 굴뚝', grove: '이끼 정원', royal: '균사 왕궁', mine: '옛 광산', crystal: '수정 동굴', sky: '바람 고원', fen: '반딧불 늪', ember: '잿불 심층', frost: '서리별 정원' };
+  for (const k in WD.themes) REGION[k] = WD.themes[k].region;
   const mapView = { open: false, x: 0, y: 0, zoom: 1, tx: 0, ty: 0, tz: 1 };
   const MAPV = { x: 44, y: 100, w: VW - 88, h: VH - 178 };
   const roomThumb = {}, doorCache = {};
@@ -5066,13 +5085,13 @@
     }
     saveGame();
   }
-  const benchPer = () => S.owned.length > 10 ? 6 : S.owned.length > 8 ? 5 : 4;      // 한 줄에 놓는 문양 수
+  const benchPer = () => S.owned.length > 12 ? 8 : S.owned.length > 10 ? 6 : S.owned.length > 8 ? 5 : 4;      // 한 줄에 놓는 문양 수
   const benchLayout = { x: 0, y: 0, w: 0, h: 0, rows: [] };   // 테스트에서 넘침을 확인
   function drawBench() {
     // 등불 둘레만 남기고 어둡게: 의자에 앉은 모습이 보이도록
     const hx = cx(P) + pose.dx - cam.x, hy = P.y - cam.y, dim = ctx.createRadialGradient(hx, hy, 34, hx, hy, 230);
     dim.addColorStop(0, 'rgba(2,6,8,0)'); dim.addColorStop(1, 'rgba(2,6,8,0.66)'); ctx.fillStyle = dim; ctx.fillRect(0, 0, VW, VH);
-    const list = benchMenu(), nS = S.owned.length, per = benchPer(), rows = Math.max(1, Math.min(per, nS)), rh = per > 5 ? 38 : per > 4 ? 45 : 58, up = (58 - rh) / 2;
+    const list = benchMenu(), nS = S.owned.length, per = benchPer(), rows = Math.max(1, Math.min(per, nS)), rh = per > 6 ? 32 : per > 5 ? 38 : per > 4 ? 45 : 58, up = (58 - rh) / 2;
     const w = nS > 4 ? 780 : 640, h = (TOUCH ? 178 : 208) + rows * rh;
     // 창은 주인공을 피해 위로, 자리가 모자라면 옆으로도 비킴
     const y = Math.max(16, Math.min(VH / 2 - h / 2, hy - 34 - h)), x = y + h > hy - 30 ? (hx < VW / 2 ? VW - w - 20 : 20) : w <= 700 && y < 96 ? 240 : VW / 2 - w / 2;   // 왼쪽 위 체력 표시와도 겹치지 않게
@@ -5405,7 +5424,7 @@
         drawWorld(time); if (mode !== 'ending') { drawCome(time); drawRage(time); drawDying(time); } ctx.restore();
       }
       if (P.dead && mode === 'play') drawDeath();
-      if (!covered) { drawHUD(); drawCheer(); }
+      if (!covered) { drawHUD(); WB.hud(time); drawCheer(); }
       if (mode === 'map') drawMap();
       else if (mode === 'bench') drawBench();
       else if (mode === 'pause') drawPause();
@@ -5598,8 +5617,19 @@
   }
   requestAnimationFrame(frame);
 
+  // ───────────── 2·3스테이지에 이어지는 방 (src/world-b.js): 엔진 쪽 도구를 넘겨 줌 ─────────────
+  const WB = WD.attachB({
+    P, SOLID, VW, VH, INK, SUN, MOON, UI, FONT, DISPLAY, MON, HYPHA, RAGE, ECHO, TOUCH, TUNE, SND, AU, cam, held, STEP, GRAV, MAXFALL,
+    get ctx() { return ctx; }, set ctx(v) { ctx = v; }, get room() { return room; }, get grid() { return grid; }, get S() { return S; }, get art() { return art; }, get phase() { return phase; }, get windT() { return windT; }, get mode() { return mode; }, get rdt() { return rdt; }, get RS() { return RS; },
+    get enemies() { return enemies; }, get projs() { return projs; }, set projs(v) { projs = v; }, get embers() { return embers; }, get parts() { return parts; }, get braz() { return braz; }, get transition() { return transition; }, get echo() { return echo; }, set echoNext(v) { echoNext = v; }, get lightFlip() { return lightFlip; },
+    shake(n) { shake = Math.max(shake, n); }, freeze(n) { freeze = Math.max(freeze, n); }, consumeUp() { pressed.up = false; }, rideReset() { P.lastRing = null; },
+    snd, burst, splash, hurt, hazardHit, moveX, moveY, tileAt, solidAt, boxFree, overlap, cx, cy, TL, has, lab, nailDamage, killEnemy, dropShards, slashSpark, impact, startTransition, loadRoom, resetPlayer, saveGame, showBanner, showPopup, addGauge, bossList, windAt, bars, hideTip() { tip = null; },
+    mass, form, poly, ell, limb, strokes, dots, halo, halo2, spore, hypha, blade, at, ease, toadstool, flameAt, lerp, hexA, hints, keycap, panel, roundRect, thread, knot, shadow, litSprite, PROP,
+  });
+
   // 테스트·디버그용 훅
   window.__game = {
+    WB,
     P, held, pressed, lastSafe,
     get S() { return S; }, get mode() { return mode; }, set mode(v) { mode = v; }, startEnding, get endT() { return endT; }, set endT(v) { endT = v; }, get endInfo() { return endInfo; },
     get room() { return room; }, get grid() { return grid; }, get enemies() { return enemies; },

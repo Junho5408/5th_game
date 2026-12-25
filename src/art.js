@@ -29,6 +29,9 @@
     fen1: 'fen', fen2: 'fen', fen3: 'fen', fen4: 'fen',
     ember1: 'ember', ember2: 'ember', ember3: 'ember', ember4: 'ember', ember5: 'ember', ember6: 'ember', ember7: 'ember', ember8: 'ember', frost1: 'frost', frost2: 'frost', frost3: 'frost', frost4: 'frost', frost5: 'frost', frost6: 'frost', frost7: 'frost', frost8: 'frost', ember9: 'ember', ember10: 'ember', ember11: 'ember', ember12: 'ember', frost9: 'frost', frost10: 'frost', frost11: 'frost', frost12: 'frost', vault: 'forest',
   };
+  // 이어지는 방의 테마와 배경 그림 (world-b.js의 WORLD.themes). paint: 빌려 쓰는 그림 이름
+  Object.assign(THEMES, window.WORLD.themes);
+  for (const id in window.WORLD.rooms) if (window.WORLD.rooms[id].theme) ROOM_THEME[id] ||= window.WORLD.rooms[id].theme;
   const themeOf = id => THEMES[((window.WORLD.rooms[id] || {}).theme) || ROOM_THEME[id] || id] || THEMES.forest;
 
   // ───────────── 도우미 ─────────────
@@ -120,7 +123,7 @@
     im.src = `assets/bg/${key}.jpg`;
   }
   function loadKeyart() { const im = new Image(); im.onload = () => { keyartImg = im; }; im.src = 'assets/keyart.jpg'; }
-  if (typeof document !== 'undefined') { for (const k in THEMES) loadPainted(k); loadKeyart(); }
+  if (typeof document !== 'undefined') { for (const k in THEMES) if (!THEMES[k].paint) loadPainted(k); loadKeyart(); }
   const bgCache = {};
   const LAYER_W = 1400, LAYER_H = 700;
   function background(themeKey) {
@@ -170,7 +173,7 @@
       ctx.restore();
     }
     // 손그림 먼 풍경
-    const art = painted[ROOM_THEME[themeKey] || themeKey];
+    const art = painted[th.paint || ROOM_THEME[themeKey] || themeKey];
     if (art) {
       const W = art.width, ox = -(((cam.x * 0.12) % W) + W) % W;
       const oy = Math.max(VH - PAINT_H, -Math.min(PAINT_H - VH, cam.y * 0.06));
