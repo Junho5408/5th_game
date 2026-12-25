@@ -679,11 +679,11 @@
   };
 
   // ═════════════ compile: 악보 → 음 목록 ═════════════
-  const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, noteNo = s => { const m = /^([A-G])([#b]?)(-?\d)?$/.exec(s); if (!m) throw new Error('음이름: ' + s); return PC[m[1]] + (m[2] === '#' ? 1 : m[2] ? -1 : 0) + (m[3] == null ? 0 : 12 * (+m[3] + 1)); };
+  const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, noteNo = s => { const m = /^([A-G])([#b]?)(-?\d)?$/.exec(s); if (!m) throw new Error('bad note: ' + s); return PC[m[1]] + (m[2] === '#' ? 1 : m[2] ? -1 : 0) + (m[3] == null ? 0 : 12 * (+m[3] + 1)); };
   const MODES = { aeolian: [0, 2, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10], phrygian: [0, 1, 3, 5, 7, 8, 10], harmonic: [0, 2, 3, 5, 7, 8, 10, 11], major: [0, 2, 4, 5, 7, 9, 11], lydian: [0, 2, 4, 6, 7, 9, 11] };
   const QUAL = { '': [0, 4, 7], m: [0, 3, 7], maj7: [0, 4, 7, 11], m7: [0, 3, 7, 10], 7: [0, 4, 7, 10], sus4: [0, 5, 7], sus2: [0, 2, 7], 6: [0, 4, 7, 9] };
   const mod12 = x => ((x % 12) + 12) % 12, clampN = (x, a, b) => Math.max(a, Math.min(b, x));
-  function chord(s) { const [h, bs] = s.split('/'), m = /^([A-G][#b]?)(.*)$/.exec(h), root = mod12(noteNo(m[1])), q = QUAL[m[2]]; if (!q) throw new Error('화음: ' + s); return { name: s, pcs: q.map(x => mod12(root + x)), root, bass: bs ? mod12(noteNo(bs)) : root }; }
+  function chord(s) { const [h, bs] = s.split('/'), m = /^([A-G][#b]?)(.*)$/.exec(h), root = mod12(noteNo(m[1])), q = QUAL[m[2]]; if (!q) throw new Error('bad chord: ' + s); return { name: s, pcs: q.map(x => mod12(root + x)), root, bass: bs ? mod12(noteNo(bs)) : root }; }
   const keyScale = k => { const [r, m] = k.split(' '); return MODES[m].map(x => mod12(x + noteNo(r))); };
   // 악기 음역 (가락은 여기 들어오도록 옥타브를 옮김) · 가락을 맡을 때의 크기
   const RANGE = { pipe: [62, 91], ocarina: [64, 89], violin: [57, 93], cello: [38, 72], horn: [45, 75], duduk: [55, 81], choir: [55, 79], strings: [55, 91], reed: [52, 86], glass: [62, 96], celesta: [62, 100], kalimba: [57, 93], harp: [43, 95], marimba: [45, 88], lute: [45, 86], tongue: [50, 86], clar: [48, 84], shawm: [57, 86], flag: [71, 100], drone: [33, 62], whistle: [71, 100], panpipe: [58, 90], organ: [36, 91], rubglass: [60, 98], dulcimer: [48, 94], zither: [43, 90], jaw: [31, 52], log: [45, 76], musicbox: [66, 105], bowl: [50, 88] };
@@ -719,7 +719,7 @@
       const sd = D.S[sc.s]; if (!sd.m) continue;
       const inst = sd.mi || D.mi[turn++ % D.mi.length], ns = []; let u = sc.from * U;
       for (const tok of sd.m.replace(/\|/g, ' ').trim().split(/\s+/)) { const [nm, l] = tok.split(':'), d = l ? +l : 2; if (nm !== '-') ns.push({ u, d, m: noteNo(nm) }); u += d; }
-      if (Math.abs(u - (sc.from + sc.n) * U) > 1e-6) song.bad = `${id} ${sc.s}: 가락 길이 ${u - sc.from * U} ≠ ${sc.n * U}`;
+      if (Math.abs(u - (sc.from + sc.n) * U) > 1e-6) song.bad = `${id} ${sc.s}: melody length ${u - sc.from * U} ≠ ${sc.n * U}`;
       const [lo, hi] = RANGE[inst]; let best = 0, cost = 1e9; for (const sh of [0, -12, 12, -24]) { const c = ns.reduce((a, n) => a + Math.max(0, lo - n.m - sh) + Math.max(0, n.m + sh - hi), 0) * 3 + Math.abs(sh) * 0.1; if (c < cost) { cost = c; best = sh; } }
       const top = Math.max(...ns.map(n => n.m)), low = Math.min(...ns.map(n => n.m));
       ns.forEach((n, i) => { n.v = bars[sc.from].v * (0.74 + 0.22 * (n.m - low) / Math.max(1, top - low) + (n.u % U === 0 ? 0.06 : 0)); n.m += best; const nx = ns[i + 1]; n.tie = nx && nx.u - n.u - n.d < 1e-6; for (let b = Math.floor(n.u / U); b * U < n.u + n.d; b++) if (melAt[b]) melAt[b].push(n); });
