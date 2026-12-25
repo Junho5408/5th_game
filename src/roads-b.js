@@ -57,7 +57,7 @@
     r.links.down = { to: 'kiln9', at: 'u' }; rooms.kiln9.links.up = { to: 'kiln2', at: 'k' }; r.levers.push({ x: 57, y: 19, g: 1 }); r.pots = r.pots.filter(p => p[0] !== 57);
   }
   // 갈림길: 뚜껑의 걸쇠가 위에도 있음
-  { const r = rooms.ember2; r.levers = [{ x: 14, y: 19, g: 'lid', also: 'kiln4:gate:lid' }]; for (const id of ['ember2', 'kiln4']) for (const g of rooms[id].gates) if (g.g === 'lid') g.key = true;
+  { const r = rooms.ember2; r.levers = [{ x: 9, y: 19, g: 'lid', also: 'kiln4:gate:lid' }]; for (const id of ['ember2', 'kiln4']) for (const g of rooms[id].gates) if (g.g === 'lid') g.key = true;
     r.mural = { x: 8.6, y: 14.4, keys: ['red', 'blue'], look: 'hearth' }; r.text(3, 9, '화로 문의 밑불은 둘 — 하나는 재 너머 숨은 풀무에, 하나는 옹기골 아랫가마에'); }
   rooms.ember12.keys = [{ x: 37, y: 18, k: 'red' }]; rooms.ember12.braz.forEach(b => { b.hold = 12; });
   { const r = rooms.ember11; r.fill(39, 4, 39, 6, 'q'); r.gates.push({ x0: 39, y0: 4, x1: 39, y1: 6, g: 'seal', key: true }); r.seal = { x: 38, y: 6, keys: ['red', 'blue'], look: 'hearth' }; }

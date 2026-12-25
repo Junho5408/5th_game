@@ -189,7 +189,7 @@
     const pest = i => { const p = g.room.pestles[i]; until(() => RB.pestle(p).st === 'rise', 400); return until(() => RB.pestle(p).st === 'up', 200); }, calm = () => until(() => RB.breath().st === 'blow', 700) && until(() => RB.breath().st === 'rest', 200);
     const fight = (max = 9000) => { let n = 0; while (g.bossList().some(Boolean) && n++ < max) { const q = g.bossList().find(Boolean); P.inv = 9; P.hp = 99; const d = q.x + q.w / 2 - P.x - 8; g.held.right = d > 50; g.held.left = d < -50; if (Math.abs(d) <= 50) P.face = Math.sign(d) || 1; g.release('attack'); if (Math.abs(d) < 92) g.press('attack'); g.frames(1); } g.release('attack'); H.reset(); g.frames(60); P.hp = 99; P.inv = 0; return !g.bossList().some(Boolean); };
     // 입구: 위에서도 뚜껑을 열 수 있음
-    go('ember2', 8, 19); out.lid = [g.grid[20][11] === 'q', walk(16), (cut('left'), g.S.got['ember2:gate:lid'] === true && g.S.got['kiln4:gate:lid'] === true), walk(11.4), drop() === 'kiln4', P.onGround];
+    go('ember2', 8, 19); out.lid = [g.grid[20][11] === 'q', walk(7.9), (cut('right'), g.S.got['ember2:gate:lid'] === true && g.S.got['kiln4:gate:lid'] === true), walk(11.4), drop() === 'kiln4', P.onGround];
     go('kiln4', 48, 19); out.kiln4 = [walk(51), drop() === 'kiln7', P.onGround, climb(56.5) === 'kiln4'];
     // 갓 활공도 없이 (2스테이지에 막 들어온 몸으로)
     go('kiln7', 50, 19); out.kiln7 = [walk(48.6), hop(44.5, 17), wheel(0, -1), pest(0), hop(35.6, 15, { tol: 1.4 }), wheel(1, -1), hop(26, 17, { tol: 1.4 }), wheel(2, -1), pest(2), hop(18.6, 14, { tol: 1.4 }), wheel(3, -1), hop(10.5, 19, { tol: 2 }), ok(), walk(5), drop() === 'kiln8'];
