@@ -446,6 +446,7 @@
     function jrOpen() { if (jr.tab !== 2) return; const i = jr.sel[2], m = MEMS[i]; if (!m) { openScene({ kind: 'epi', ret: 'journal', cards: DAWN.map((v, j) => ({ dawn: j, text: v })) }); return; } if (st().mem[m.id]) openMem(m, 'journal'); else G.snd('deny'); }
     function journalKeys() {
       if (use('pause', 'journal', 'dash', 'map')) return closeJournal();
+      if (use('shade')) return setTab(jr.tab - 1); if (use('skill')) return setTab(jr.tab + 1);   // 패드 LB·RB, 키보드 Q·E
       const n = jrCount(), c = jr.tab === 2 ? 4 : 1; let i = jr.sel[jr.tab];
       if (use('left')) { if (c > 1 && i % c) i--; else return setTab(jr.tab - 1); }
       else if (use('right')) { if (c > 1 && i % c < c - 1 && i < n - 1) i++; else return setTab(jr.tab + 1); }
@@ -702,6 +703,8 @@
     const W0 = 960, H0 = 540, BONE = '#ece4cc', GOLD = '#f2c35b', DIM = 'rgba(236,228,204,0.68)';
     const key = a => G.TOUCH ? { up: '↑' }[a] || '' : G.lab(a);
     // 두 줄이면 길이를 비슷하게 나눔
+    // 글자 크기 설정만큼 키우되, 정해진 줄 수와 폭에 들어갈 때까지 줄임
+    function fit(text, base, font, w, rows, cap = 1.4) { const c = G.ctx; let z = Math.round(base * Math.min(cap, G.textScale())); for (; z > 14; z--) { c.font = `${z}px ${font}`; const ls = G.wrap(text, w); if (ls.length <= rows(z) && ls.every(v => c.measureText(v).width <= w)) break; } return z; }
     const even = (text, w) => { const ls = G.wrap(text, w); return ls.length === 2 ? G.wrap(text, Math.min(w, G.ctx.measureText(text).width / 2 + 50)) : ls; };
     const center = (text, x, y, size, col, font = G.FONT, maxW = 0) => { const c = G.ctx; c.font = `${size}px ${font}`; c.textAlign = 'center'; c.fillStyle = col; const ls = maxW ? even(text, maxW) : [text]; ls.forEach((s, i) => c.fillText(s, x, y + i * size * 1.45)); return ls.length; };
     // 배우는 손짓이 없는 휴대폰에서는 '화면을 눌러'로
@@ -716,13 +719,13 @@
       if (letter) { c.save(); c.translate(x + 82, y + 76); c.scale(4.6, 4.6); CHARM.letters(t); c.restore(); } else if (D.who) { const k = facts(); big(D.who, x + 82 + FACE[D.who][1], y + 124 + FACE[D.who][2], FACE[D.who][0], 1, t, { ...stateOf(D.who, k, D.npc), talk: sp, bow: D.who === 'post' ? Math.max(0, sw(D.t, 1.7)) * 0.7 : 0, ride: false }); }
       c.restore(); c.beginPath(); c.arc(x + 82, y + 74, 58, 0, 7); c.strokeStyle = 'rgba(236,228,204,0.5)'; c.lineWidth = 2; c.stroke();
       const name = tr(letter ? LETTERS[line.w].to : WHO[D.who].name); c.textAlign = 'left'; c.font = `24px ${G.DISPLAY}`; c.fillStyle = GOLD; c.fillText(name, x + 164, y + 40); const nw = c.measureText(name).width; if (!letter) { c.font = `13px ${G.FONT}`; c.fillStyle = DIM; c.fillText(tr(WHO[D.who].kind), x + 176 + nw, y + 39); }
-      c.font = letter ? `25px ${G.DISPLAY}` : `23px ${G.FONT}`; const key0 = line.text + c.font; if (D.wrapKey !== key0) { D.wrapKey = key0; D.wrapped = G.wrap(line.text, 660); }
-      let left = Math.floor(D.n); c.fillStyle = letter ? '#fff3d8' : '#fbf6e6'; D.wrapped.forEach((s, i) => { if (left > 0) c.fillText(s.slice(0, left), x + 164, y + 78 + i * 33); left -= s.length + 1; });
+      const face0 = letter ? G.DISPLAY : G.FONT, key0 = line.text + G.textScale(); if (D.wrapKey !== key0) { D.wrapKey = key0; D.size = fit(line.text, letter ? 25 : 23, face0, 660, z => z > 27 ? 2 : 3); c.font = `${D.size}px ${face0}`; D.wrapped = G.wrap(line.text, 660); } c.font = `${D.size}px ${face0}`; const lh0 = D.wrapped.length > 2 ? 33 : Math.max(33, D.size * 1.36);
+      let left = Math.floor(D.n); c.fillStyle = letter ? '#fff3d8' : '#fbf6e6'; D.wrapped.forEach((s, i) => { if (left > 0) c.fillText(s.slice(0, left), x + 164, y + (D.wrapped.length > 2 ? 72 : 78) + i * lh0); left -= s.length + 1; });
       if (full && !asking()) { c.save(); c.translate(x + w - 38, y + h - 30 + sw(t, 5) * 2.4); poly([[-8, -4], [8, -4], [0, 7]])(); c.fillStyle = GOLD; c.fill(); c.restore(); }
       if (asking()) {
         const n = D.ask.length, bw = 330, bh = 44, bx = x + w - bw, by = y - 14 - n * (bh + 8);
         D.ask.forEach((a, i) => { const yy = by + i * (bh + 8), sel = i === D.sel; G.roundRect(bx, yy, bw, bh, 11); c.fillStyle = sel ? 'rgba(66,52,22,0.97)' : 'rgba(12,24,26,0.94)'; c.fill(); c.strokeStyle = sel ? GOLD : 'rgba(236,228,204,0.35)'; c.lineWidth = sel ? 2 : 1.2; c.stroke(); c.textAlign = 'left'; c.font = `20px ${G.FONT}`; c.fillStyle = sel ? '#fff' : BONE; c.fillText(tr(a), bx + 40, yy + 29); if (sel) G.knot(bx + 22, yy + bh / 2, 4.4, GOLD, true); G.zone(bx, yy, bw, bh, () => { talk && asking() && choose(i); }, () => { if (talk && talk.sel !== i) { talk.sel = i; G.snd('tick'); } }); });
-        if (!G.TOUCH) G.hints([['↑↓', tr(UI.pick)], [G.lab('jump'), tr(UI.ok)]], bx + bw / 2, by - 18, DIM);
+        if (!G.TOUCH) G.hints([[G.sys('move'), tr(UI.pick)], [G.lab('jump'), tr(UI.ok)]], bx + bw / 2, by - 18, DIM);
       } else { if (G.TOUCH) tapButton(tr(UI.skip), x + w - 124, y + 16, 104, skipTalk); else G.hints([[G.lab('jump'), tr(UI.next)], [G.lab('dash'), tr(UI.skip)]], x + w - 126, y + 32, DIM); G.zone(0, 0, W0, H0, advance); }
     }
     function dark(a = 1) { const c = G.ctx; c.fillStyle = `rgba(5,8,11,${a})`; c.fillRect(0, 0, W0, H0); }
@@ -731,7 +734,7 @@
       c.save(); c.globalAlpha = open; theatre(m.id, o.side, o.t + (o.side ? 2 : 0), SX, SY, 1, o.flipT);
       const lines = m[o.side ? 'shade' : 'light'], n = memShown();
       c.textAlign = 'left'; c.font = `17px ${G.DISPLAY}`; c.fillStyle = GOLD; c.fillText(tr(m.title), SX + 6, SY - 10); c.textAlign = 'right'; c.font = `14px ${G.FONT}`; c.fillStyle = o.side ? '#b9c4ff' : '#ffdf9a'; if (G.S.shade) c.fillText(tr(o.side ? UI.shade : UI.light), SX + SW - 6, SY - 11);
-      lines.forEach((s, i) => { if (i >= n) return; c.save(); c.globalAlpha = open * cl((o.t - 0.5 - i * 1.7) / 0.6); center(tr(s), W0 / 2, 432 + i * 38, 24, o.side ? '#dfe6ff' : '#fff3d8', G.DISPLAY, 860); c.restore(); });
+      lines.forEach((s, i) => { if (i >= n) return; c.save(); c.globalAlpha = open * cl((o.t - 0.5 - i * 1.7) / 0.6); center(tr(s), W0 / 2, 432 + i * 38, fit(tr(s), 24, G.DISPLAY, 880, () => 1, 1.2), o.side ? '#dfe6ff' : '#fff3d8', G.DISPLAY); c.restore(); });
       c.restore(); const y = 524;
       if (G.TOUCH) { if (G.S.shade) tapButton(tr(UI.flip), W0 / 2 - 100, 494, 200, flipMem); tapButton(tr(UI.close), SX + SW - 90, 494, 90, closeScene); } else G.hints([[G.lab('jump'), tr(o.t < 2.4 ? UI.next : UI.close)], ...(G.S.shade ? [[G.lab('shade'), tr(UI.flip)]] : [])], W0 / 2, y, DIM);
       G.zone(0, 0, W0, H0, memNext);
@@ -828,7 +831,7 @@
           put(v ? tr(m.title) : tr(UI.unknown), x + cw / 2, y + ch + 21, 16, v ? (on ? '#fff' : BONE) : DIM, G.DISPLAY, 'center'); G.zone(x, y, cw, ch + 28, () => { if (!jr) return; if (jr.sel[2] === i || G.TOUCH) { jr.sel[2] = i; jrOpen(); } else { jr.sel[2] = i; G.snd('tick'); } });
         }
       }
-      if (!G.TOUCH) { const list = [['←→', UI.tabs.map(tr).join(' · ')], ...(jr.tab === 2 && s.mem[(MEMS[jr.sel[2]] || {}).id] ? [[G.lab('jump'), tr(UI.view)]] : []), ['Esc', tr(UI.close)]]; if (jr.tab !== 1) G.hints(list, jr.tab === 2 && s.dawn ? W0 / 2 - 120 : W0 / 2, Y + H - 20, DIM); else G.hints(list, W0 / 2 + 200, Y + H - 28, DIM); }
+      if (!G.TOUCH) { const list = [['←→', UI.tabs.map(tr).join(' · ')], ...(jr.tab === 2 && s.mem[(MEMS[jr.sel[2]] || {}).id] ? [[G.sys('ok'), tr(UI.view)]] : []), [G.sys('back'), tr(UI.close)]]; if (jr.tab !== 1) G.hints(list, jr.tab === 2 && s.dawn ? W0 / 2 - 120 : W0 / 2, Y + H - 20, DIM); else G.hints(list, W0 / 2 + 200, Y + H - 28, DIM); }
     }
     // 플레이 중에 겹쳐 그리는 것: 말 걸기 표시, 짧은 말풍선, 아래 자막
     function pop(text, x, y, a) { const c = G.ctx; c.save(); c.globalAlpha = a; c.font = `16px ${G.FONT}`; const w = c.measureText(text).width + 26; x = Math.max(w / 2 + 8, Math.min(W0 - w / 2 - 8, x)); G.roundRect(x - w / 2, y - 26, w, 32, 11); c.fillStyle = 'rgba(255,248,226,0.95)'; c.fill(); poly([[x - 6, y + 5], [x + 6, y + 5], [x, y + 13]])(); c.fill(); c.textAlign = 'center'; c.fillStyle = '#2a1d1a'; c.fillText(text, x, y - 4); c.restore(); }
@@ -838,7 +841,7 @@
       if (o) { const x = Math.max(90, Math.min(W0 - 90, o.x - cam.x)), y = Math.max(54, o.y - cam.y - (o.m ? 66 : 74)); G.hints([[G.TOUCH ? '↑' : G.lab('up'), tr(o.m ? UI.look : UI.talk)]], x, y, '#ffdca0'); }
       if (bubble && bubble.npc !== o) pop(bubble.text, bubble.npc.x - cam.x, bubble.npc.y - cam.y - 66, cl(bubble.t / 0.3));
       const q = caps[0]; if (q && q.t > 0 && !P.dead) {
-        const c = G.ctx, a = cl(q.t / 0.35) * cl((q.dur - q.t) / 0.5), y = 519; c.save(); c.globalAlpha = a; c.font = `23px ${G.DISPLAY}`; const ls = q.ls ||= even(q.text, G.TOUCH ? 520 : 760), w = Math.max(...ls.map(v => c.measureText(v).width)) + 90, top = y - 28 - (ls.length - 1) * 32, h = 42 + (ls.length - 1) * 32;
+        const c = G.ctx, a = cl(q.t / 0.35) * cl((q.dur - q.t) / 0.5), y = 519; c.save(); c.globalAlpha = a; const z = q.z ||= fit(q.text, 23, G.DISPLAY, G.TOUCH ? 520 : 760, () => 2, 1.2); c.font = `${z}px ${G.DISPLAY}`; const ls = q.ls ||= even(q.text, G.TOUCH ? 520 : 760), w = Math.max(...ls.map(v => c.measureText(v).width)) + 90, top = y - 28 - (ls.length - 1) * 32, h = 42 + (ls.length - 1) * 32;
         const g = c.createLinearGradient(W0 / 2 - w / 2, 0, W0 / 2 + w / 2, 0); g.addColorStop(0, 'rgba(4,8,10,0)'); g.addColorStop(0.16, 'rgba(4,8,10,0.74)'); g.addColorStop(0.84, 'rgba(4,8,10,0.74)'); g.addColorStop(1, 'rgba(4,8,10,0)'); c.fillStyle = g; c.fillRect(W0 / 2 - w / 2, top, w, h);
         c.textAlign = 'center'; c.fillStyle = q.col; ls.forEach((v, i) => c.fillText(v, W0 / 2, y - (ls.length - 1 - i) * 32)); c.restore();
       }

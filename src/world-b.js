@@ -668,7 +668,7 @@
       const s = R.hall && spotNow(); shown = lerp(shown, s ? 1 : 0, E.rdt * 9);
       if (R.hall) {
         for (const [i, tx] of ORB.entries()) { const x = tx * T + 12 - E.cam.x, d = Math.abs(cx(P) - tx * T - 12); if (d < 60) { const kind = ECHO[RUSH[i]][0]; c.globalAlpha = 1 - d / 60; note(S[FLAG[kind]] ? RAGE[kind].name : '?', x, (7.4 + (i % 2) * 1.6) * T + 54 - E.cam.y, 14, '#dfe8ff'); c.globalAlpha = 1; } }
-        if (s === 'cap') { const n = beaten(), x = R.hall.x * T + 12 - E.cam.x, y = R.hall.y * T - 170 - E.cam.y, r = S.rush; c.globalAlpha = shown; note(TXT.rushTitle, x, y - 18, 22, '#dfe8ff'); note(n < 6 ? TXT.rushLock(n) : TXT.rushSub, x, y + 4, 14, UI.bone); if (n >= 6) { note(r ? `${TXT.best}  ${TXT.grade[r.grade]} · ${clock(r.t)} · ${TXT.hits(r.hits)}` : TXT.none, x, y + 24, 13, r ? SCARF[r.grade] : 'rgba(236,228,204,0.7)'); E.hints([[TOUCH ? '↑' : E.lab('up'), TXT.rushGo]], x, y + 48, '#cfdcff'); } }
+        if (s === 'cap') { const n = beaten(), x = R.hall.x * T + 12 - E.cam.x, y = R.hall.y * T - 170 - E.cam.y, r = S.rush; c.globalAlpha = shown; note(TXT.rushTitle, x, y - 18, 22, '#dfe8ff'); note(n < 6 ? TXT.rushLock(n) : TXT.rushSub, x, y + 4, 14, UI.bone); if (n >= 6) { note(r ? `${TXT.best}  ${TXT.grade[r.grade]} · ${clock(r.t)} · ${TXT.hits(r.hits)}` : TXT.none, x, y + 24, 13, r ? SCARF[r.grade] : 'rgba(236,228,204,0.7)'); E.hints([[E.TOUCH ? '↑' : E.lab('up'), TXT.rushGo]], x, y + 48, '#cfdcff'); } }
         else if (s === 'peg') { c.globalAlpha = shown; E.hints([[E.TOUCH ? '↑' : E.lab('up'), S.scarfOff ? TXT.scarfOn : TXT.scarfOff]], R.hall.peg * T + 12 - E.cam.x, 20 * T - 72 - E.cam.y, SCARF[S.rush.grade]); }
       }
       c.restore();
