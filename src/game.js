@@ -4699,12 +4699,7 @@
     knot(cxp, y, 4, UI.gold, true);
   }
   function panel(x, y, w, h) {
-    const g = ctx.createLinearGradient(0, y, 0, y + h);
-    g.addColorStop(0, 'rgba(17,32,34,0.95)'); g.addColorStop(1, 'rgba(6,13,15,0.95)');
-    ctx.fillStyle = g; roundRect(x, y, w, h, 16); ctx.fill();
-    ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.strokeStyle = 'rgba(236,228,204,0.26)'; ctx.lineWidth = 1.25; roundRect(x + 7, y + 7, w - 14, h - 14, 11); ctx.stroke();
-    for (const [kx, ky] of [[x + 10, y + 10], [x + w - 10, y + 10], [x + 10, y + h - 10], [x + w - 10, y + h - 10]]) knot(kx, ky, 2.5, UI.lichen);
+    ctx.drawImage(window.ART.panelArt(w, h, RS), x - 12, y - 12, w + 24, h + 24);
   }
   function selRow(x, y, w, h) {
     const g = ctx.createLinearGradient(x, 0, x + w, 0);
@@ -5204,7 +5199,7 @@
   // 주인공을 (x, y)=발밑에 k배로. act: stand 바람 맞으며 서기 | run 걷기(dist = 걸은 거리) | sit 의자에 앉기(sit 0→1). 게임 상태는 건드리지 않음
   function stageHero(x, y, k, face, act, time, o = {}) {
     const was = { ...pose }, wind = act === 'stand' ? 1 : act === 'run' ? 0.9 : 0.25, sit = o.sit || 0;
-    Object.assign(pose, { lean: act === 'run' ? 0.1 * face : 0, crouch: 0, capLift: 0, capA: 0, turn: face, alt: 1, idleT: act === 'stand' ? time % 24 : 0, dx: (o.sx || 0) * sit, dy: -10 * sit });
+    Object.assign(pose, { lean: act === 'run' ? 0.1 * face : 0, crouch: 0, capLift: 0, capA: 0, turn: face, alt: 1, idleT: act === 'stand' ? time % 24 : 0, dx: (o.sx || 0) * sit, dy: -10 * sit, flow: act === 'run' ? -1.4 * face : act === 'stand' ? (-1 + Math.sin(time * 1.6) * 0.8) * face : 0, bend: Math.sin(time * 1.8) * 0.7 });
     const v = act === 'run' ? 130 : act === 'stand' ? 95 : 0, p = { x: -8, y: -30, w: 16, h: 30, vx: v, vy: 0, face, wall: 0, onGround: true, dashT: 0, healT: 0, knockT: 0, atkT: 0, atkDir: 'side', sx: 1, sy: 1, nail: o.nail ?? S.nail, anim: (o.dist || 0) / 26 * Math.PI * 2 / 18 };
     p.scarf = Array.from({ length: 8 }, (_, i) => ({ x: pose.dx - face * (3 + i * (1.9 + wind * 2.9)), y: -15 + pose.dy + i * (2.5 - wind * 2) + Math.sin(time * (1.6 + wind * 1.6) - i * 0.62) * i * (0.25 + wind * 0.5) }));
     const st = { moving: act === 'run', air: false, hurt: false, idle: act !== 'run', atk: false, sit: act === 'sit' };
@@ -5217,7 +5212,7 @@
     const top = () => { for (let x = x0; x <= x1; x += 12) x === x0 ? ctx.moveTo(x, h(x)) : ctx.lineTo(x, h(x)); };
     let hi = VH; for (let x = x0; x <= x1; x += 24) hi = Math.min(hi, h(x));
     const g = ctx.createLinearGradient(0, hi, 0, VH); g.addColorStop(0, '#1d4038'); g.addColorStop(0.35, '#0e2422'); g.addColorStop(1, '#050c0e');
-    ctx.beginPath(); top(); ctx.lineTo(x1, VH + 20); ctx.lineTo(x0, VH + 20); ctx.closePath(); ctx.fillStyle = g; ctx.fill();
+    ctx.beginPath(); top(); ctx.lineTo(x1, VH + 20); ctx.lineTo(x0, VH + 20); ctx.closePath(); ctx.fillStyle = g; ctx.fill(); ctx.save(); ctx.clip(); window.ART.brushFill(ctx, x0, hi, x1 - x0, VH - hi, 0.32, 1.3); ctx.restore();   // 게임 속 땅과 같은 붓자국
     dots('rgba(120,200,160,0.1)', Array.from({ length: 26 }, (_, i) => { const x = x0 + rnd(i + seed) * (x1 - x0); return [x, h(x) + 12 + rnd(i + 40 + seed) * 46, 3 + rnd(i + 80) * 8, 0.5]; }));
     ctx.lineJoin = ctx.lineCap = 'round';
     for (const [c, w, a, len] of [['#0c1d1b', 3.4, 0, 11], ['#4f8f6d', 1.7, 0, 10], ['#a8ecc4', 1, 3, 7]]) strokes(c, w, () => { for (let i = 0, x = x0 + a; x < x1; i++, x += 5 + rnd(i + a + seed) * 6) { const l = len * (0.5 + rnd(i * 3 + a + seed)), sw = Math.sin(time * 1.7 + x * 0.03) * 2.6 + (rnd(i + 9) - 0.5) * 6; ctx.moveTo(x, h(x) + 3); ctx.quadraticCurveTo(x, h(x) - l * 0.5, x + sw, h(x) - l); } });
@@ -5451,7 +5446,7 @@
     // 터치 대시 버튼은 대시를 얻은 뒤에만
     if (dashBtn) dashBtn.style.visibility = mode === 'title' || !S || !S.dash ? 'hidden' : '';
     if (skillBtn) skillBtn.style.visibility = S && (S.ember || S.vine) ? '' : 'hidden'; if (shadeBtn) shadeBtn.style.visibility = S && S.shade ? '' : 'hidden';
-    if (mode === 'title' || !room) drawTitle(time);
+    if (mode === 'title' || !room) { INK = '#10201e'; RIM = 'rgba(200,255,232,0.75)'; drawTitle(time); }
     else {
       const covered = mode === 'ending' && endT >= END_BLOOM + 1.3;   // 에필로그가 화면을 다 덮은 뒤에는 방을 그리지 않음
       if (!covered) {

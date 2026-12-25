@@ -29,6 +29,7 @@
     fen1: 'fen', fen2: 'fen', fen3: 'fen', fen4: 'fen',
     ember1: 'ember', ember2: 'ember', ember3: 'ember', ember4: 'ember', ember5: 'ember', ember6: 'ember', ember7: 'ember', ember8: 'ember', frost1: 'frost', frost2: 'frost', frost3: 'frost', frost4: 'frost', frost5: 'frost', frost6: 'frost', frost7: 'frost', frost8: 'frost', ember9: 'ember', ember10: 'ember', ember11: 'ember', ember12: 'ember', frost9: 'frost', frost10: 'frost', frost11: 'frost', frost12: 'frost', vault: 'forest',
   };
+  Object.assign(THEMES, window.WORLD.themes);   // 다른 방 파일이 가져온 지역 색 (WORLD.themes)
   // 방의 지역 이름: 방에 직접 적은 theme이 먼저. 모르는 이름이면 이끼 숲
   const keyOf = id => { const k = (window.WORLD.rooms[id] || {}).theme || ROOM_THEME[id] || id; return THEMES[k] ? k : 'forest'; }, themeOf = id => THEMES[keyOf(id)];
 

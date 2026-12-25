@@ -164,6 +164,10 @@
     grove: ['giantFern', 'mossBoulders', 'stumpTable', 'hollowTree'], royal: ['curtainArch', 'crownRoots', 'stools'], mine: ['mineWheel', 'trestle', 'gears', 'geode'], crystal: ['crystalGiant', 'geode', 'crystalArch'],
     sky: ['windmill', 'floatRocks', 'pennants', 'nestSpire'], fen: ['stiltHut', 'droopTree', 'boat', 'rootArch'], ember: ['kiln', 'chimneys', 'bellows', 'charTree'], frost: ['observatory', 'fountain', 'moonPoles', 'iceArch'],
   };
+  // 뒤에 이어질 지역들도 저마다 다른 풍경을 씀 (이름이 없는 새 지역은 빌려 쓰는 그림이나 모양에 맞춰 고름)
+  Object.assign(KIT, { echo: ['podTower', 'columns', 'rootArch', 'bigShroom', 'spiralStair'], nest: ['nestSpire', 'charTree', 'moonPoles', 'floatRocks'], kiln: ['kiln', 'archBridge', 'chimneys', 'halfBell'], kilnIn: ['bellows', 'chimneys', 'kiln', 'gears'], rime: ['iceArch', 'crystalArch', 'falls', 'crystalGiant'], moon: ['moonPoles', 'observatory', 'coral', 'podTower'], memory: ['curtainArch', 'fountain', 'columns', 'stoneRing', 'spiralStair'] });
+  const AVOID = { ember4: 'kiln' };   // 보스와 닮은 풍경은 그 보스 방에 두지 않음
+  const paintOf = (key, th) => A.painted[key] || A.painted[th.paint];
   const kitOf = (key, th) => th.land || KIT[key] || KIT[th.paint] || KIT[{ mushroom: 'forest', pillar: 'stone', crystal: 'crystal', cloud: 'sky' }[th.motif] || 'forest'];
   // 낮은 덤불: 층의 아래 가장자리를 메움
   function brush(c, K, th, x, y, r) {
@@ -181,7 +185,7 @@
   function backdrop(room, key, th, r, v) {
     const RW = room.w * T, RH = room.h * T, W = Math.ceil(VW + Math.max(0, RW - VW) * 0.12), H = Math.ceil(VH + Math.min(150, Math.max(0, RH - VH) * 0.12)), cv = canvas(W, H), c = cv.getContext('2d');
     let g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, th.sky[0]); g.addColorStop(1, th.sky[1]); c.fillStyle = g; c.fillRect(0, 0, W, H);
-    const art = A.painted[th.paint || key], hr = v.hour;
+    const art = paintOf(key, th), hr = v.hour;
     if (art) {
       const z = Math.max(v.zoom, H / 648), aw = art.width * z, ah = 648 * z, half = aw / 2, ox = -((v.side ? half : 0) + v.off * Math.max(0, half - W)), oy = -(ah - H) * v.up; c.imageSmoothingQuality = 'high';
       for (let x = ox; x < W; x += aw) c.drawImage(art, x, oy, aw, ah);
@@ -203,7 +207,7 @@
   const palette = (th, k) => { const b = mix(mix(th.mid, th.grade, 0.34), th.sky[0], 0.3); return { b: mix(b, th.sky[1], k), d: mix(mix(b, th.sky[1], 0.6), th.sky[1], k), l: mix(b, th.edge, 0.46), l2: mix(b, th.edge, 0.25), g: mix('#ffbe6e', th.glow, 0.35), s: hexA(mix(b, th.edge, 0.3), 0.16) }; };
   function midLayer(room, key, th, r, v) {
     const RW = room.w * T, RH = room.h * T, W = VW + Math.max(0, RW - VW) * MID_F, H = VH + Math.max(0, RH - VH) * MID_F, cv = canvas(W * MID_RS, H * MID_RS), c = cv.getContext('2d'); c.scale(MID_RS, MID_RS);
-    const K = palette(th, 0), kit = kitOf(key, th), base = H - 52, n = Math.max(1, Math.round(W / 620)); let k = v.land;
+    const K = palette(th, 0), kit = kitOf(key, th).filter(k => k !== AVOID[room.id]), base = H - 52, n = Math.max(1, Math.round(W / 620)); let k = v.land;
     // 뒤쪽: 옅은 풍경 하나 더 (멀어서 하늘빛에 잠김)
     const put = (name, x, y, s, f, KK, haze) => {   // 하나씩 따로 칠해 붙임: 꼭대기는 하늘빛, 발치는 안개빛
       const w = 540 * s, h = 410 * s, t = canvas(w * MID_RS, h * MID_RS), g = t.getContext('2d'), Q = g.createLinearGradient(0, 0, 0, h * MID_RS); g.scale(MID_RS, MID_RS); g.translate(w / 2, h * 0.92); g.scale(s * f, s); KK = { ...KK, q: [] }; LAND[name](g, KK, r);
@@ -272,11 +276,11 @@
 
   const RECENT = [];   // 방금 지나온 방들의 풍경은 들고 있다가 되돌아갈 때 다시 씀
   function scene(room, grid, th, key) {
-    const old = RECENT.find(s => s.id === room.id && s.th === th && s.painted === !!A.painted[th.paint || key] && s.w === room.w); if (old) { RECENT.splice(RECENT.indexOf(old), 1); RECENT.push(old); return old; }
+    const old = RECENT.find(s => s.id === room.id && s.th === th && s.painted === !!paintOf(key, th) && s.w === room.w); if (old) { RECENT.splice(RECENT.indexOf(old), 1); RECENT.push(old); return old; }
     const r = rng('scene-' + room.id), ids = Object.keys(window.WORLD.rooms).filter(k => A.keyOf(k) === key), i = Math.max(0, ids.indexOf(room.id));   // 같은 지역 안에서 차례로 돌려 이웃끼리 겹치지 않게
     const first = i === 0, v = { hour: HOURS[i % HOURS.length], zoom: first ? 1 : 1.02 + ((i * 0.37) % 1) * 0.42, off: first ? 0 : (i * 0.618) % 1, up: 0.3 + ((i * 0.41) % 1) * 0.6, sun: 0.18 + ((i * 0.53) % 1) * 0.64, land: i, side: i % 2, stars: th === THEMES.frost || key === 'sky' && i % 2 === 1 };
     const px = Math.max(2, Math.ceil((40 - room.w) / 2) + 2), py = 2;
-    const s = { id: room.id, w: room.w, th, key, v, painted: !!A.painted[th.paint || key], refresh() { this.painted = true; this.far = backdrop(room, key, th, rng('scene-' + room.id), v); }, far: backdrop(room, key, th, r, v), mid: midLayer(room, key, th, r, v), back: backLayer(room, grid, th, r, px, py), px, py, RW: room.w * T, RH: room.h * T, fronts: [] };
+    const s = { id: room.id, w: room.w, th, key, v, painted: !!paintOf(key, th), refresh() { this.painted = true; this.far = backdrop(room, key, th, rng('scene-' + room.id), v); }, far: backdrop(room, key, th, r, v), mid: midLayer(room, key, th, r, v), back: backLayer(room, grid, th, r, px, py), px, py, RW: room.w * T, RH: room.h * T, fronts: [] };
     // 앞 실루엣 자리: 바닥 쪽과 천장 쪽 (시차 좌표)
     const F0 = frontSprites(key, th), W = VW + Math.max(0, s.RW - VW) * FRONT_F; let last = -1;
     for (let x = 60 + r() * 160; x < W; x += 260 + r() * 330) { let k = Math.floor(r() * F0.length); if (k === last) k = (k + 1) % F0.length; last = k; s.fronts.push({ x, s: F0[k], f: r() < 0.5 ? -1 : 1, z: 0.95 + r() * 0.45, dy: r() * 14, a: 0 }); }
@@ -302,7 +306,7 @@
   }
   function drawFog(ctx, col, x, y, w, h, a) { const f = tinted('fog', fog(), col), W = 1024; ctx.globalAlpha = a; let q = -(((x % W) + W) % W); for (; q < w; q += W) ctx.drawImage(f, q, y, W, h); ctx.globalAlpha = 1; }
   function drawFar(ctx, s, cam, time) {
-    if (!s.painted && A.painted[s.th.paint || s.key]) s.refresh(); const { th, key } = s, over = Math.max(0, s.RW - VW), overY = Math.max(0, s.RH - VH), ux = over ? cl(cam.x / over, 0, 1) : 0.5, uy = overY ? cl(cam.y / overY, 0, 1) : 0.5;
+    if (!s.painted && paintOf(s.key, s.th)) s.refresh(); const { th, key } = s, over = Math.max(0, s.RW - VW), overY = Math.max(0, s.RH - VH), ux = over ? cl(cam.x / over, 0, 1) : 0.5, uy = overY ? cl(cam.y / overY, 0, 1) : 0.5;
     ctx.drawImage(s.far, -(s.far.width - VW) * ux, -(s.far.height - VH) * uy);
     if (th.rays) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const b = tinted('beam', beam(), th.glow); for (let i = 0; i < 3; i++) { const x = ((i * 430 + 90 + s.v.sun * 400 - cam.x * (0.13 + i * 0.05)) % (VW + 520) + VW + 520) % (VW + 520) - 330; ctx.globalAlpha = (th.rayA || 0.26) * (0.6 + 0.4 * Math.sin(time * 0.4 + i * 1.7)); ctx.drawImage(b, x, -10, 520, 520 + i * 20); } ctx.restore(); }
     const fogC = mix(th.edge, th.sky[0], 0.45), fa = s.v.hour[4]; drawFog(ctx, fogC, cam.x * 0.24 + time * 5, VH - 330 - 60 * (1 - uy), VW, 250, 0.34 * fa);
@@ -339,7 +343,8 @@
   function unify(cv, g, th, scale, size, o = {}) {   // cv: 픽셀 크기의 정사각 그림, g: 그 문맥. scale: 논리 1칸 = 픽셀 수
     const n = cv.width, m = cv.height; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-atop';
     const d = dabs(), z = scale * 0.46; g.globalAlpha = o.dab ?? 0.95; for (let y = 0; y < m; y += 512 * z) for (let x = 0; x < n; x += 512 * z) { const w = Math.min(512 * z, n - x), h = Math.min(512 * z, m - y); g.drawImage(d, 0, 0, w / z, h / z, x, y, w, h); } g.globalAlpha = 1;
-    const k = o.wash ?? 0.85, h = (o.span || Math.min(size, 78) * 0.42) * scale; if (k > 0) { const w = wash(th, k); g.drawImage(w, 0, m / 2 - h + (o.dy || 0) * scale, n, h * 2); }
+    const k = o.wash ?? 0.85, h = (o.span || Math.min(size, 78) * 0.42) * scale; if (k > 0) { const w = wash(th, k); const y0 = m / 2 - h + (o.dy || 0) * scale, y1 = y0 + h * 2, W = w.width, H = w.height;
+      g.drawImage(w, 0, y0, n, h * 2); if (y0 > 0) g.drawImage(w, 0, 0, W, 1, 0, 0, n, y0); if (y1 < m) g.drawImage(w, 0, H - 1, W, 1, 0, y1, n, m - y1); }   // 키 큰 그림에서 빛이 뚝 끊기지 않게 위아래 끝색을 이어 바름
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   }
   // 방에 바로 그리는 판(뒤집는 벽·부서지는 발판…)에 붓자국만 얹음
@@ -349,5 +354,24 @@
   function lineCol(base, ink) {   // 외곽선: 새까만 색 대신 그 면의 색을 어둡게 눌러 지역 먹빛과 섞음
     if (base[0] !== '#' || base.length !== 7) return ink; const k = base + ink; let v = lineCache.get(k); if (!v) { if (lineCache.size > 900) lineCache.clear(); lineCache.set(k, v = mix(mix(base, '#0a0414', 0.72), ink, 0.45)); } return v;
   }
-  Object.assign(A, { scene, enter, drawFar, drawBack, drawGround, drawFront, frontAlpha, unify, daub, rimOf, lineCol, inkOf, glowSprite, tinted, dabs, paintLayer, LAND, KIT, palette, HOURS, scenery: () => cur });
+  // 붓자국을 넓게 깔기 (지금 잘라낸 영역 안에)
+  function brushFill(ctx, x, y, w, h, a = 1, z = 0.9) { const d = dabs(), q = 512 * z; ctx.save(); ctx.globalAlpha *= a; for (let j = y; j < y + h; j += q) for (let i = x; i < x + w; i += q) { const W = Math.min(q, x + w - i), H = Math.min(q, y + h - j); ctx.drawImage(d, 0, 0, W / z, H / z, i, j, W, H); } ctx.restore(); }
+  // 창: 물감이 번진 어두운 종이에 네 귀퉁이만 덩굴이 감김. 크기마다 한 번만 그려 둠
+  const panels = new Map();
+  function panelArt(w, h, RS) {
+    const id = [Math.round(w), Math.round(h), RS, !!A.terrain()].join(); let cv = panels.get(id); if (cv) return cv; if (panels.size > 7) { for (const k of panels.values()) k.width = 0; panels.clear(); }
+    const P = 12; cv = canvas((w + P * 2) * RS, (h + P * 2) * RS); const c = cv.getContext('2d'), r = rng('panel' + Math.round(w)); c.scale(RS, RS); c.translate(P, P);
+    const edge = o => { c.beginPath(); const n = (a, b) => (r() - 0.5) * 2.2, q = [[14, o], [w - 14, o], [w - o, 14], [w - o, h - 14], [w - 14, h - o], [14, h - o], [o, h - 14], [o, 14]]; q.forEach(([x, y], i) => { if (!i) { c.moveTo(x, y); return; } const [a, b] = q[i - 1], L = Math.hypot(x - a, y - b); if (i % 2) { const m = Math.max(1, Math.round(L / 46)); for (let k = 1; k <= m; k++) { const u = (k - 0.5) / m, v = k / m; c.quadraticCurveTo(a + (x - a) * u + n(), b + (y - b) * u + n(), a + (x - a) * v, b + (y - b) * v); } } else c.quadraticCurveTo(i === 2 ? w - o : i === 4 ? w - o : i === 6 ? o : o, i === 2 ? o : i === 4 ? h - o : i === 6 ? h - o : o, x, y); }); c.quadraticCurveTo(o, o, 14, o); c.closePath(); };
+    edge(0); c.save(); c.clip(); const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(18,35,36,0.96)'); g.addColorStop(1, 'rgba(6,14,16,0.96)'); c.fillStyle = g; c.fillRect(-2, -2, w + 4, h + 4);
+    if (A.terrain()) { c.globalAlpha = 0.2; const t = rock('#1d3a38', '#5b8a7a'); for (let y = 0; y < h; y += 576) for (let x = 0; x < w; x += 1024) c.drawImage(t, x, y); c.globalAlpha = 1; } brushFill(c, 0, 0, w, h, 0.16, 1.7);
+    const v = c.createRadialGradient(w / 2, h * 0.44, Math.min(w, h) * 0.25, w / 2, h / 2, Math.max(w, h) * 0.62); v.addColorStop(0, 'rgba(3,9,11,0.34)'); v.addColorStop(0.7, 'rgba(3,9,11,0.1)'); v.addColorStop(1, 'rgba(3,9,11,0.5)'); c.fillStyle = v; c.fillRect(0, 0, w, h); c.restore();
+    c.lineJoin = 'round'; edge(0); c.strokeStyle = '#0a1614'; c.lineWidth = 3; c.stroke(); edge(1.4); c.strokeStyle = 'rgba(143,214,176,0.34)'; c.lineWidth = 1.2; c.stroke(); edge(7); c.strokeStyle = 'rgba(236,228,204,0.14)'; c.lineWidth = 1; c.stroke();
+    for (const [x, y, sx, sy] of [[0, 0, 1, 1], [w, 0, -1, 1], [0, h, 1, -1], [w, h, -1, -1]]) {   // 귀퉁이 덩굴
+      c.save(); c.translate(x, y); c.scale(sx, sy); for (const [a, b, l] of [[1, 0, 58], [0, 1, 46]]) { const Q = u => { const o = Math.sin(u * 7) * 2.4 + 1.6; return a ? [3 + l * u, o] : [o, 3 + l * u]; }; c.beginPath(); for (let u = 0; u <= 1; u += 0.05) c.lineTo(...Q(u)); c.strokeStyle = '#0a1614'; c.lineWidth = 4; c.lineCap = 'round'; c.stroke(); c.strokeStyle = '#5b8a6a'; c.lineWidth = 1.9; c.stroke();
+        for (let u = 0.16, i = 0; u < 1.05; u += 0.17, i++) { const [px, py] = Q(Math.min(1, u)), d = i % 2 ? 1 : -1, an = (a ? 0 : Math.PI / 2) + d * 0.85, z = 9 - u * 3.4; c.save(); c.translate(px, py); c.rotate(an); c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(z * 0.5, -z * 0.42, z, 0); c.quadraticCurveTo(z * 0.5, z * 0.42, 0, 0); c.fillStyle = i % 3 ? '#79a86a' : '#5b8a6a'; c.fill(); c.strokeStyle = '#0a1614'; c.lineWidth = 0.9; c.stroke(); c.restore(); } }
+      E(c, '#0a1614', 4, 4, 4.4); E(c, '#8fe0c0', 4, 4, 2.9); E(c, 'rgba(255,255,255,0.7)', 3.2, 3.2, 0.9); c.restore();
+    }
+    panels.set(id, cv); return cv;
+  }
+  Object.assign(A, { brushFill, panelArt, scene, enter, drawFar, drawBack, drawGround, drawFront, frontAlpha, unify, daub, rimOf, lineCol, inkOf, glowSprite, tinted, dabs, paintLayer, LAND, KIT, palette, HOURS, scenery: () => cur });
 })();
