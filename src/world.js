@@ -51,7 +51,7 @@
     };
     r.ent = (type, x, y) => { r.ents.push({ type, x, y }); return r; };
     r.mark = (k, x, y) => { r.marks[k] = { x, y }; return r; };
-    r.text = (x, y, str) => { r.texts.push({ x, y, str }); return r; };
+    r.text = (x, y, str, alt) => { r.texts.push({ x, y, str, alt });   /* alt: 마우스로 조준할 때의 글 */ return r; };
     return r;
   }
 
@@ -71,7 +71,7 @@
     r.ent('R', 6, 19);
     r.mark('a', 37, 19);
     r.text(6, 14, '[left] [right] 이동   [jump] 점프');
-    r.text(20, 8, '[attack] 공격   [up] [down] 누른 채 [attack] 위아래 베기');
+    r.text(20, 8, '[attack] 공격   [up] [down] 누른 채 [attack] 위아래 베기', '[attack] 마우스가 가리키는 쪽 베기 (위·아래도)');
     r.text(6, 11, '휴식처에서 [up] 쉬고 저장하기');
     r.links.right = { to: 'hall', at: 'a' };
     rooms.start = r;
@@ -153,7 +153,7 @@
     r.mark('a', 2, 19).mark('b', 61, 19).mark('c', 46, 4);
     r.text(41, 13, '높은 곳에서 종소리가…');
     r.text(4, 14, '[dash] 대시');
-    r.text(24, 6, '버섯 위에서 [down] 누른 채 [attack] 튕겨 오르기');
+    r.text(24, 6, '버섯 위에서 [down] 누른 채 [attack] 튕겨 오르기', '뛰어올라 마우스로 버섯을 가리키고 [attack] 튕겨 오르기');
     r.links.left = { to: 'hall', at: 'b' };
     r.links.right = { to: 'shaft', at: 'a' };
     r.links.up = { to: 'belfry', at: 'a' };
@@ -801,7 +801,7 @@
     r.mark('a', 2, 19).mark('b', 44, 19);
     r.text(4, 14, '꺼지지 않은 불씨 하나가 남아 있다');
     r.text(14, 12, '[skill] 불씨 던지기 — 마른 뿌리는 잘 탄다');
-    r.text(24, 9, '화로를 모두 켜기. [up] 누른 채 던지면 위로');
+    r.text(24, 9, '화로를 모두 켜기. [up] 누른 채 던지면 위로', '화로를 모두 켜기. 마우스를 위에 두고 던지면 위로');
     r.links.left = { to: 'ember2', at: 'b' };
     r.links.right = { to: 'ember5', at: 'a' };
     rooms.ember9 = r;

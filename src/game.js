@@ -133,10 +133,21 @@
   const keyName = c => KEYNAMES[c] || c.replace(/^(Key|Digit)/, '').replace(/^Numpad/, '숫자판 ');
   // 안내에 보여 줄 키: 마지막에 실제로 누른 키. 아직이면 이동하는 손에 맞춰(WASD로 걷는 사람에겐 X 대신 J)
   const lastCode = {};
+  // 포인터 조준: 마우스로 공격하면 포인터가 있는 쪽(위·아래·좌·우)으로 벰. 키보드로 공격하면 예전처럼 방향키를 따름
+  const AIM_KEY = 'sporewood-aim-v1'; let aimOn = true, aimAt = null, atkBy = null;   // aimAt = 포인터 자리(화면 960×540 기준), atkBy = 마지막 공격이 마우스인지 키인지
+  try { aimOn = localStorage.getItem(AIM_KEY) !== 'keys'; } catch (e) { /* 기본값 */ }
+  function setAim(on) { aimOn = on; try { localStorage.setItem(AIM_KEY, on ? 'mouse' : 'keys'); } catch (e) { /* 무시 */ } }
+  const wasdUser = () => ['left', 'right'].some(k => /^Key/.test(lastCode[k] || '')), mouseBtn = () => binds.attack.find(c => /^Mouse/.test(c));
+  const mouseUser = () => aimOn && !!aimAt && !!mouseBtn() && (atkBy === 'mouse' || (!atkBy && wasdUser()));   // 아직 공격해 보지 않았으면, WASD로 걸으며 마우스를 움직인 사람
+  const mouseDir = p => {   // 포인터 쪽으로 가장 가까운 방향. 땅에서는 아래 공격이 없으니 좌우로
+    const dx = aimAt.x - (cx(p) - cam.x), dy = aimAt.y - (cy(p) - cam.y), far = Math.hypot(dx, dy) > 14;
+    return { dir: held.up || (far && -dy > Math.abs(dx)) ? 'up' : !p.onGround && (held.down || (far && dy > Math.abs(dx))) ? 'down' : 'side', face: Math.abs(dx) > 8 ? Math.sign(dx) : p.face };
+  };
   function lab(a) {
     if (SYSKEYS[a]) return keyName(a);
+    if (a === 'attack' && mouseUser()) return keyName(mouseBtn());
     const L = binds[a]; if (L.includes(lastCode[a])) return keyName(lastCode[a]);
-    const wasd = ['left', 'right'].some(k => /^Key/.test(lastCode[k] || '')); return keyName(wasd && L.find(c => ['KeyJ', 'KeyE', 'KeyQ'].includes(c) || ['KeyW', 'KeyS', 'KeyA', 'KeyD'].includes(c)) || L[0]);
+    return keyName(wasdUser() && L.find(c => ['KeyJ', 'KeyE', 'KeyQ'].includes(c) || ['KeyW', 'KeyS', 'KeyA', 'KeyD'].includes(c)) || L[0]);
   }
   const btn = a => TOUCH ? { jump: '점프', attack: '공격', dash: '대시', heal: '회복', skill: '기술', shade: '그림자', up: '위' }[a] + ' 단추' : lab(a);
   const held = {}, pressed = {};
@@ -150,7 +161,7 @@
     if (!a || e.metaKey || (e.ctrlKey && !/^Control/.test(e.code) && !binds.attack.concat(binds.jump, binds.dash, binds.heal, binds.skill, binds.shade).some(c => /^Control/.test(c)))) return;   // Ctrl+R 같은 브라우저 단축키는 그대로
     if (inPanel(e) && !['tune', 'pause'].includes(a)) return;   // 설정 창의 단추·슬라이더를 키보드로 쓰는 중
     e.preventDefault();
-    if (!e.repeat) { lastCode[a] = e.code; press(a); }
+    if (!e.repeat) { lastCode[a] = e.code; if (a === 'attack') atkBy = 'key'; press(a); }
   });
   addEventListener('keyup', e => { const a = actOf(e.code); if (a) release(a); });
   addEventListener('blur', () => { for (const k in held) held[k] = false; });
@@ -161,12 +172,17 @@
   const zone = (x, y, w, h, act, hover) => clickZones.push({ x, y, w, h, act, hover });
   function canvasPos(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * 960, y: (e.clientY - r.top) / r.height * 540 }; }
   const hitZone = q => clickZones.find(z => q.x >= z.x && q.x <= z.x + z.w && q.y >= z.y && q.y <= z.y + z.h);
+  addEventListener('pointermove', e => { if (e.pointerType === 'mouse') aimAt = canvasPos(e); });
   cv.addEventListener('pointermove', e => { const z = hitZone(canvasPos(e)); cv.style.cursor = z ? 'pointer' : ''; if (z && z.hover) z.hover(); });
+  const mousePress = e => { const c = 'Mouse' + e.button, a = actOf(c); if (!a) return; e.preventDefault(); lastCode[a] = c; aimAt = canvasPos(e); if (a === 'attack') atkBy = 'mouse'; press(a); };   // 마우스 공격·대시
+  const outside = e => mode === 'play' && !capture && (e.target === document.documentElement || e.target === document.body || e.target.id === 'wrap');   // 화면 위아래의 검은 여백을 가리켜도 공격이 됨
+  addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && outside(e)) mousePress(e); });
+  addEventListener('contextmenu', e => { if (outside(e)) e.preventDefault(); });
   cv.addEventListener('pointerdown', e => {
     const q = canvasPos(e), z = hitZone(q); audioInit();
     if (capture && e.pointerType === 'mouse') { const f = capture; capture = null; e.preventDefault(); f('Mouse' + e.button); return; }
     if (z && e.button === 0) { e.preventDefault(); z.act(); }
-    else if (mode === 'play' && e.pointerType === 'mouse') { const c = 'Mouse' + e.button, a = actOf(c); if (a) { e.preventDefault(); lastCode[a] = c; press(a); } }   // 마우스 공격·대시
+    else if (mode === 'play' && e.pointerType === 'mouse') mousePress(e);
     else if (mode === 'map') { mapDrag = q; cv.setPointerCapture?.(e.pointerId); }     // 지도: 끌어서 옮기기
     else if (mode === 'ending') { press('jump'); setTimeout(() => release('jump'), 60); }   // 엔딩: 눌러서 넘기기
   });
@@ -182,7 +198,7 @@
   document.querySelectorAll('[data-a]').forEach(b => {
     const a = b.dataset.a;
     const up = e => { e.preventDefault(); release(a); b.classList.remove('on'); };
-    b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); press(a); b.classList.add('on'); });
+    b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); if (a === 'attack') atkBy = 'key'; press(a); b.classList.add('on'); });
     b.addEventListener('pointerup', up);
     b.addEventListener('pointercancel', up);
     b.addEventListener('lostpointercapture', up);
@@ -257,7 +273,7 @@
   const lastSafe = { x: 0, y: 0 };
   const P = {
     x: 0, y: 0, w: 16, h: 30, vx: 0, vy: 0, face: 1, onGround: false, coyote: 0, jumpBuf: 0,
-    jumping: false, dashT: 0, dashCd: 0, airDash: true, wall: 0, lastWall: 0, wallCoyote: 0,
+    jumping: false, dashT: 0, dashDir: 1, dashCd: 0, airDash: true, wall: 0, lastWall: 0, wallCoyote: 0,
     wjLock: 0, knockT: 0, inv: 0, hp: 5, gauge: 0, healT: 0, atkT: 0, atkCd: 0, atkDir: 'side',
     swingHits: null, dropT: 0, hazardT: 0, hazardMoved: false, dead: false, anim: 0,
     atkBuf: 0, dashBuf: 0, sx: 1, sy: 1, lookT: 0, dustT: 0, airJumps: 0, scarf: null,
@@ -598,6 +614,7 @@
       p.dashBuf = 0;
       p.dashT = TUNE.dashT; p.dashCd = has('1') ? TUNE.dashCd / 2 : TUNE.dashCd;
       if (p.wall) p.face = -p.wall; else if (dir) p.face = dir;
+      p.dashDir = p.face;
       if (!p.onGround) p.airDash = false;
       p.jumping = false; p.sx = 1.35; p.sy = 0.75; SND.dash();
       burst(cx(p) - p.face * 10, cy(p), 6, '#e8d9b5', 120, 0.25, 3, 0);
@@ -606,7 +623,8 @@
     if (p.atkBuf > 0 && p.atkCd <= 0 && !healing) {
       p.atkBuf = 0;
       p.atkT = ATK_LIFE; p.atkCd = ATK_CD; p.swingHits = new Set();
-      p.atkDir = held.up ? 'up' : (held.down && !p.onGround) ? 'down' : 'side';
+      const m = atkBy === 'mouse' && aimOn && aimAt && mouseDir(p);
+      p.atkDir = m ? m.dir : held.up ? 'up' : (held.down && !p.onGround) ? 'down' : 'side'; if (m) p.face = m.face;
       if (p.atkDir === 'side' && p.wall) p.face = -p.wall;
       // 문양 5 올빼미 깃털: 공중 공격 때 잠깐 떠오름 (점프마다 2번)
       if (has('5') && !p.onGround && !p.wall && p.hovers > 0 && p.atkDir !== 'down' && p.vy > -120) {
@@ -618,9 +636,9 @@
 
     // 가로 이동
     if (p.dashT > 0) {
-      p.dashT -= dt; p.vx = p.face * TUNE.dashV; p.vy = 0;
-      if (Math.random() < 0.45) parts.push({ x: cx(p) - p.face * 8, y: cy(p) + (Math.random() - 0.5) * 22, vx: -p.face * 90, vy: 0, life: 0.28, max: 0.28, color: '#a8f0de', size: 3.4, g: 0 });
-      if (p.dashT <= 0) p.vx = p.face * TUNE.run; // 대시가 끝나면 달리기 속도로 이어짐
+      p.dashT -= dt; p.vx = p.dashDir * TUNE.dashV; p.vy = 0;
+      if (Math.random() < 0.45) parts.push({ x: cx(p) - p.dashDir * 8, y: cy(p) + (Math.random() - 0.5) * 22, vx: -p.dashDir * 90, vy: 0, life: 0.28, max: 0.28, color: '#a8f0de', size: 3.4, g: 0 });
+      if (p.dashT <= 0) p.vx = p.dashDir * TUNE.run; // 대시가 끝나면 달리기 속도로 이어짐
     } else if (p.knockT > 0 || p.wjLock > 0) {
       /* 넉백·벽 점프 중에는 조작 잠금 */
     } else if (healing) p.vx = 0;
@@ -780,12 +798,12 @@
       S.rings = (S.rings || 0) + 1; snd('swing', cx(p)); snd('feather', cx(p)); return;
     }
     if (!S.ember || p.skillCd > 0) return;
-    p.skillBuf = 0; p.skillCd = SKILLS.ember.cd; p.throwT = 0.2; if (p.wall) p.face = -p.wall;
-    const v = held.up ? [260, -590] : held.down && !p.onGround ? [130, 380] : [560, -30];
+    p.skillBuf = 0; p.skillCd = SKILLS.ember.cd; p.throwT = 0.2; const m = mouseUser() && mouseDir(p), up = m ? m.dir === 'up' : held.up, down = m ? m.dir === 'down' : held.down; if (m) p.face = m.face; if (p.wall) p.face = -p.wall;
+    const v = up ? [260, -590] : down && !p.onGround ? [130, 380] : [560, -30];
     // 앞에 꺼진 화로가 있으면 그 위로 떨어지게 던짐 (높은 화로는 위를 누른 채). 그 앞에 적이 있으면 적에게 곧게
-    const x0 = cx(p) + p.face * 10, y0 = cy(p) - 6, foe = !held.up && enemies.some(e => !e.dead && !ghost(e) && (cx(e) - x0) * p.face > -10 && Math.abs(cx(e) - x0) < 240 && Math.abs(cy(e) - y0) < 40), aim = held.down || foe ? null : braz.filter(b => !(b.lit === Infinity || b.lit > 1)).map(b => ({ dx: (b.x * T + 12 - x0) * p.face, up: y0 - (b.y * T + 4) })).filter(b => b.dx > 0 && b.dx < 380 && b.up > -120 && b.up < (held.up ? 250 : 50)).sort((m, n) => m.dx - n.dx)[0];
+    const x0 = cx(p) + p.face * 10, y0 = cy(p) - 6, foe = !up && enemies.some(e => !e.dead && !ghost(e) && (cx(e) - x0) * p.face > -10 && Math.abs(cx(e) - x0) < 240 && Math.abs(cy(e) - y0) < 40), aim = down || foe ? null : braz.filter(b => !(b.lit === Infinity || b.lit > 1)).map(b => ({ dx: (b.x * T + 12 - x0) * p.face, up: y0 - (b.y * T + 4) })).filter(b => b.dx > 0 && b.dx < 380 && b.up > -120 && b.up < (up ? 250 : 50)).sort((m, n) => m.dx - n.dx)[0];
     if (aim) { const top = Math.max(aim.up, 0) + 34; v[1] = -Math.sqrt(1280 * top); v[0] = Math.min(520, aim.dx / ((-v[1] + Math.sqrt(1280 * (top - aim.up))) / 640)); }
-    embers.push({ x: cx(p) + p.face * 10 - 6, y: cy(p) - 12, w: 12, h: 12, vx: p.face * v[0], vy: v[1], g: aim || held.up ? 640 : 420, life: 2.4, kind: 'cinder', color: '#ffab5a' }); snd('flame', cx(p), 0.7); snd('swing', cx(p), 0.5);
+    embers.push({ x: cx(p) + p.face * 10 - 6, y: cy(p) - 12, w: 12, h: 12, vx: p.face * v[0], vy: v[1], g: aim || up ? 640 : 420, life: 2.4, kind: 'cinder', color: '#ffab5a' }); snd('flame', cx(p), 0.7); snd('swing', cx(p), 0.5);
   }
   function flyHook(p, dt) {
     const h = p.hook, dx = h.x - cx(p), dy = h.y - cy(p), d = Math.hypot(dx, dy); h.t += dt; p.onGround = false; p.wall = 0; p.healT = 0;
@@ -4450,9 +4468,19 @@
   }
   // 월드 안내 글: 조명 위에 그려 어두운 방에서도 읽히고, 가까이 갔을 때만 떠오름. [jump]처럼 동작 이름을 쓰면 지금 정해진 키 모양
   const KEY2BTN = { jump: '점프', attack: '공격', dash: '대시', skill: '기술', shade: '그림자' };
+  // 포인터 조준: 클릭하면 벨 쪽을 주인공 곁의 작은 잎으로 보여 줌
+  let aimA = null;
+  function drawAim() {
+    if (mode !== 'play' || P.dead || transition || TOUCH || !mouseUser()) { aimA = null; return; }
+    const m = mouseDir(P), face = m.dir === 'side' && P.wall ? -P.wall : m.face, to = m.dir === 'up' ? -Math.PI / 2 : m.dir === 'down' ? Math.PI / 2 : face > 0 ? 0 : Math.PI;
+    aimA = aimA == null ? to : aimA + Math.atan2(Math.sin(to - aimA), Math.cos(to - aimA)) * Math.min(1, rdt * 26);
+    ctx.save(); ctx.translate(cx(P) - cam.x, cy(P) - 2 - cam.y); ctx.rotate(aimA); ctx.translate(37, 0); ctx.globalAlpha = P.atkT > 0 ? 0.25 : 0.8;
+    ctx.beginPath(); ctx.moveTo(9, 0); ctx.quadraticCurveTo(2, -6.5, -5, -5); ctx.quadraticCurveTo(-1.5, 0, -5, 5); ctx.quadraticCurveTo(2, 6.5, 9, 0); ctx.closePath();
+    ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.stroke(); ctx.fillStyle = '#d9f59a'; ctx.fill(); ctx.restore();
+  }
   function drawSigns() {
     for (const t of tip ? [...room.texts, tip] : room.texts) {
-      const parts = t.str.replace(/\[(jump|attack|dash|skill|shade|left|right|up|down)\](\s*)/g, (m, k, sp, i) => TOUCH && KEY2BTN[k] ? t.str.slice(i + m.length).startsWith(KEY2BTN[k]) ? '' : `[${KEY2BTN[k]}]${sp}` : `[${TOUCH ? keyName(KEYSETS['기본'][k][0]) : lab(k)}]${sp}`).split(/(\[[^\]]+\])/).filter(s => s.trim());
+      const str = t.alt && !TOUCH && mouseUser() ? t.alt : t.str, parts = str.replace(/\[(jump|attack|dash|skill|shade|left|right|up|down)\](\s*)/g, (m, k, sp, i) => TOUCH && KEY2BTN[k] ? str.slice(i + m.length).startsWith(KEY2BTN[k]) ? '' : `[${KEY2BTN[k]}]${sp}` : `[${TOUCH ? keyName(KEYSETS['기본'][k][0]) : lab(k)}]${sp}`).split(/(\[[^\]]+\])/).filter(s => s.trim());
       ctx.font = `16px ${FONT}`; let w = 0;
       const ms = parts.map(s => { const key = s[0] === '['; let m; if (key) { ctx.font = `bold 12px ${FONT}`; m = Math.max(24, ctx.measureText(s.slice(1, -1)).width + 14); } else { ctx.font = `16px ${FONT}`; m = ctx.measureText(s.trim()).width; } w += m + 7; return { s: key ? s.slice(1, -1) : s.trim(), key, m }; }); w -= 7;
       const wx = t.x * T + w / 2, wy = t.y * T + 10, d = Math.hypot(Math.max(0, Math.abs(cx(P) - wx) - w / 2), (cy(P) - wy) * 0.8);
@@ -4557,7 +4585,7 @@
     window.ART.lighting(ctx, art, L, cam, VW, VH);
     window.ART.post(ctx, art, VW, VH);
     if (flipFx > 0) { ctx.save(); const c = phase ? MOON : SUN, r = (1 - flipFx) * 900, x = cx(P) - cam.x, y = cy(P) - cam.y; ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = hexA(c, 0.5 * flipFx); ctx.lineWidth = 26 * flipFx; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke(); ctx.restore(); }   // 뒤집힐 때 번지는 고리
-    drawEclipse(time);
+    drawEclipse(time); drawAim(time);
     if (echo) { const g = ctx.createRadialGradient(VW / 2, VH / 2, VH * 0.42, VW / 2, VH / 2, VW * 0.62); g.addColorStop(0, 'rgba(120,150,255,0)'); g.addColorStop(1, 'rgba(120,150,255,0.3)'); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); }   // 기억 속: 푸른 가장자리
     drawSigns();
     const ne = mode === 'play' && !P.dead && !transition && nearEcho();
@@ -5414,6 +5442,7 @@
       <div class="tsec tkeys">조작 키</div>
       <div class="tkeys"><div class="tp" id="key-sets">${Object.keys(KEYSETS).map(k => `<button type="button" data-keyset="${k}">${k}</button>`).join('')}</div>
       ${Object.entries(ACTIONS).map(([a, n]) => `<div class="kr"><span>${n}</span><output id="key-${a}"></output><button type="button" data-bind="${a}">바꾸기</button></div>`).join('')}
+      <div class="kr"><span>마우스 공격 방향</span><div class="tp"><button type="button" data-aim="1">포인터 쪽</button><button type="button" data-aim="">방향키</button></div></div>
       <p class="tnote" id="key-msg"></p></div>
       <div class="tsec">난이도</div>
       <div class="tp" id="diff-btns">${Object.keys(DIFFS).map(k => `<button type="button" data-diff="${k}">${k}</button>`).join('')}</div>
@@ -5463,6 +5492,8 @@
       capture = code => { const ok = rebind(a, code); showKeys(); keyMsg(ok ? `${ACTIONS[a]}: ${keyName(code)}` : code === 'Escape' ? '' : `${keyName(code)} 키는 메뉴에 쓰여서 고를 수 없어요.`); if (ok) snd('select'); };
     }));
     tuneEl.addEventListener('pointerdown', e => { if (!capture || !e.target.closest('.kr button.on')) { if (capture && e.pointerType === 'mouse') { e.preventDefault(); e.stopPropagation(); const f = capture; capture = null; f('Mouse' + e.button); swallow = true; } } }, true);
+    const showAim = () => tuneEl.querySelectorAll('[data-aim]').forEach(b => b.classList.toggle('on', !!b.dataset.aim === aimOn));
+    tuneEl.querySelectorAll('[data-aim]').forEach(b => b.addEventListener('click', () => { setAim(!!b.dataset.aim); showAim(); snd('select'); })); showAim();
     let swallow = false; tuneEl.addEventListener('click', e => { if (swallow) { swallow = false; e.preventDefault(); e.stopPropagation(); } else if (e.detail > 0 && e.target.tagName === 'BUTTON') e.target.blur(); }, true);
     tuneEl.addEventListener('contextmenu', e => e.preventDefault());
     tuneEl.addEventListener('change', e => { if (e.target.type === 'range') e.target.blur(); });   // 만진 뒤 바로 게임을 이어서 할 수 있게
@@ -5570,6 +5601,6 @@
     cancelTransition() { transition = null; freeze = 0; slowT = 0; banner = null; popup = null; },
     frames(n) { for (let i = 0; i < n; i++) { handleMenus(); step(STEP); step(STEP); for (const k in pressed) pressed[k] = false; } },
     get embers() { return embers; }, get braz() { return braz; }, get phase() { return phase; }, ringTarget, SKILLS, migrate, newSave, BIG, get tide() { return tide; }, get twist() { return twist; }, get cheer() { return cheer; }, get echo() { return echo; }, echoSpot, slotCap, get popup() { return popup; }, get haze() { return haze; }, get surges() { return surges; }, get tip() { return tip; }, get sky() { return sky; },
-    press, release, rebind, lab, actOf, KEYSETS, get binds() { return binds; }, set binds(v) { binds = cloneKeys(v); },
+    press, release, rebind, lab, setAim, mouseUser, get aim() { return { on: aimOn, at: aimAt, by: atkBy }; }, set aim(v) { aimAt = v.at; atkBy = v.by; }, actOf, KEYSETS, get binds() { return binds; }, set binds(v) { binds = cloneKeys(v); },
   };
 })();

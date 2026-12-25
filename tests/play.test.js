@@ -1433,6 +1433,28 @@ function check(name, ok, info = '') {
     return { n: ids.length, before, hp1, ...got, hp2, dup: g.S.owned.filter(v => v === 'A').length };
   });
   check('기록 9칸: 금빛 갓 + 문양 칸 4, 저장됨, 그 뒤 완벽 회피마다 체력 +1', gold.n === 9 && gold.before === 3 && gold.cap === 4 && gold.own && gold.eq && gold.saved && gold.hp1 === 4 && gold.hp2 === 5 && gold.dup === 1, JSON.stringify(gold));
+  // 74. 포인터 조준: 마우스로 공격하면 포인터 쪽으로, 키보드로 공격하면 방향키대로. 대시는 뒤를 베어도 그대로 나아감
+  const aim = await page.evaluate(() => {
+    const g = window.__game, P = g.P, out = {}, cv = g.canvas, r = cv.getBoundingClientRect(), base = { dash: true, ember: true, maxHp: 5 };
+    const ev = (type, dx, dy, button = 0, target = cv) => target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerType: 'mouse', button, clientX: r.left + (P.x + 8 - g.cam.x + dx) / 960 * r.width, clientY: r.top + (P.y + 15 - g.cam.y + dy) / 540 * r.height }));
+    const click = (dx, dy, target) => { H.run(30); ev('pointermove', dx, dy, 0, target); ev('pointerdown', dx, dy, 0, target); H.run(1); const o = P.atkDir + (P.atkDir === 'side' ? P.face : ''); ev('pointerup', dx, dy, 0, target); return P.atkT > 0 ? o : '공격 안 됨'; };
+    const air = f => { P.y -= 90; P.vy = 0; H.run(1); return f(); };
+    H.setup('throne', 20, 19, { ...base, bossDead: true });
+    out.right = click(120, 10); out.left = click(-120, 10); out.up = click(15, -120); out.ground = click(-30, 90); out.wrap = click(10, -150, document.getElementById('wrap'));
+    H.run(40); P.y -= 100; P.vy = -100; H.run(2); ev('pointermove', 5, 120); ev('pointerdown', 5, 120); H.run(1); out.down = P.atkDir; ev('pointerup', 5, 120);
+    H.run(90); H.hold('right'); H.run(10); ev('pointerdown', -120, 0); H.run(2); ev('pointerup', -120, 0); out.back = P.face === -1 && P.vx > 0; H.run(20); out.again = P.face;   // 오른쪽으로 뛰며 왼쪽 베기 → 다시 앞을 봄
+    H.reset(); P.x = 12 * 24; H.run(40); H.hold('right'); g.press('dash'); H.run(2); const x0 = P.x; ev('pointerdown', -120, 0); H.run(4); ev('pointerup', -120, 0); out.dash = P.x - x0; g.release('dash'); H.reset(); H.run(60);
+    ev('pointermove', -100, 0); H.run(5); g.press('skill'); H.run(1); g.release('skill'); out.ember = g.embers.length ? Math.sign(g.embers[0].vx) : 0; H.run(90); ev('pointermove', 20, -150); g.press('skill'); H.run(1); g.release('skill'); out.emberUp = g.embers.length ? g.embers[0].vy < -300 : false;
+    H.run(40); H.hold('up'); out.key = click(120, 0); H.reset(); out.lab = g.lab('attack'); g.render(1);
+    // 키보드 공격은 포인터를 무시
+    const key = (t, code) => window.dispatchEvent(new KeyboardEvent(t, { code, bubbles: true })); H.run(40); P.face = 1; ev('pointermove', 0, -150); key('keydown', 'KeyJ'); H.run(1); key('keyup', 'KeyJ'); out.byKey = P.atkDir + P.face; out.labKey = g.lab('attack');
+    // 설정에서 끄면 마우스도 방향키를 따름
+    g.setAim(false); P.face = 1; out.off = click(-100, -100); g.setAim(true); g.aim = { at: null, by: null };
+    return out;
+  });
+  check('포인터 조준: 좌우·위·(공중)아래, 땅에서는 옆으로, 검은 여백 클릭도 공격', aim.right === 'side1' && aim.left === 'side-1' && aim.up === 'up' && aim.ground === 'side-1' && aim.wrap === 'up' && aim.down === 'down', JSON.stringify(aim));
+  check('포인터 조준: 달리며·대시하며 뒤를 베어도 나아가던 쪽 그대로, 불씨도 포인터 쪽', aim.back && aim.again === 1 && aim.dash > 20 && aim.ember === -1 && aim.emberUp, JSON.stringify(aim));
+  check('포인터 조준: 위 키를 누르면 위로, 키보드 공격과 끈 설정은 예전대로', aim.key === 'up' && aim.lab === '왼쪽 클릭' && aim.byKey === 'side1' && aim.labKey === 'J' && aim.off === 'side1', JSON.stringify(aim));
   check('페이지 오류 없음', errors.length === 0, errors.join(' | '));
   await browser.close();
   console.log(failed ? `\n${failed}개 실패` : '\n모두 통과');
