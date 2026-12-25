@@ -22,6 +22,10 @@
     ember: { sky: ['#3a201a', '#0d0706'], far: '#2a1814', mid: '#1b0f0d', tile: '#4c3d3a', hi: '#8a665a', dk: '#291e1d', edge: '#ffab6e', glow: '#ffd09a', motif: 'mushroom', deco: 'grass', under: 'roots', plank: 'char', dark: 0.36, rays: null, fog: 'rgba(255,150,90,0.09)', grade: '#8a3a20', lift: 0.12 },
     // 서리별 정원: 얼어붙은 밤, 별빛과 눈
     frost: { sky: ['#262b52', '#080a18'], far: '#1e2344', mid: '#141834', tile: '#505a86', hi: '#98a6d8', dk: '#272d50', edge: '#d6e0ff', glow: '#f2f4ff', motif: 'mushroom', deco: 'crystal', under: 'drips', plank: 'birch', dark: 0.3, rays: 'rgba(214,224,255,0.06)', fog: 'rgba(200,214,255,0.12)', grade: '#4a56a0', lift: 0.1 },
+    // 메아리 뿌리굴: 바랜 금빛 뼈버섯 굴. 그림은 돌 굴뚝 것을 물들여 씀 (paint: 그림, tint: 색)
+    echo: { sky: ['#4a3a2c', '#120c0a'], far: '#33271f', mid: '#211813', tile: '#64513f', hi: '#a98a5e', dk: '#35291f', edge: '#ecd08a', glow: '#fff0bc', motif: 'mushroom', deco: 'fern', under: 'roots', plank: 'shelf', hang: true, dark: 0.3, rays: 'rgba(255,232,170,0.05)', fog: 'rgba(236,208,138,0.10)', grade: '#8a6a3a', paint: 'stone', tint: '#b8935e', paintDim: 0.08, lift: 0.26 },
+    // 달 없는 둥지: 빛이 닿지 않는 보랏빛 밤
+    nest: { sky: ['#2c2352', '#07050f'], far: '#211a40', mid: '#15102b', tile: '#473b72', hi: '#8f7cc8', dk: '#231c3e', edge: '#c9b4ff', glow: '#efe6ff', motif: 'crystal', deco: 'fern', under: 'roots', plank: 'birch', dark: 0.44, rays: null, fog: 'rgba(201,180,255,0.10)', grade: '#4a3a90', paint: 'frost', tint: '#6a4cc0' },
   };
   const ROOM_THEME = {
     start: 'forest', hall: 'forest', cave: 'fungus', shrine: 'fungus', chasm: 'dusk', belfry: 'dusk', sky1: 'sky', sky2: 'sky', sky3: 'sky', sky4: 'sky', shaft: 'stone',
@@ -32,6 +36,7 @@
   Object.assign(THEMES, window.WORLD.themes);   // 다른 방 파일이 가져온 지역 색 (WORLD.themes)
   // 방의 지역 이름: 방에 직접 적은 theme이 먼저. 모르는 이름이면 이끼 숲
   const keyOf = id => { const k = (window.WORLD.rooms[id] || {}).theme || ROOM_THEME[id] || id; return THEMES[k] ? k : 'forest'; }, themeOf = id => THEMES[keyOf(id)];
+  for (const id in window.WORLD.rooms) if (window.WORLD.rooms[id].theme) ROOM_THEME[id] = window.WORLD.rooms[id].theme;   // 이어지는 방(world-a·b)은 방에 적힌 테마로
 
   // ───────────── 도우미 ─────────────
   function rng(seedStr) {
@@ -117,9 +122,10 @@
       const w = Math.round(PAINT_H * im.width / im.height), cv = canvas(w * 2, PAINT_H), c = cv.getContext('2d');
       c.drawImage(im, 0, 0, w, PAINT_H);
       c.save(); c.translate(w * 2, 0); c.scale(-1, 1); c.drawImage(im, 0, 0, w, PAINT_H); c.restore();
+      const tint = THEMES[key].tint; if (tint) { c.globalCompositeOperation = 'color'; c.globalAlpha = 0.86; c.fillStyle = tint; c.fillRect(0, 0, w * 2, PAINT_H); }
       painted[key] = cv;
     };
-    im.src = `assets/bg/${key}.jpg`;
+    im.src = `assets/bg/${THEMES[key].paint || key}.jpg`;
   }
   function loadKeyart() { const im = new Image(); im.onload = () => { keyartImg = im; }; im.src = 'assets/keyart.jpg'; }
   if (typeof document !== 'undefined') { for (const k in THEMES) loadPainted(k); loadKeyart(); }

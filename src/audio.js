@@ -156,6 +156,9 @@
       melody: [[[0, 4, 16]], [[0, 5, 8], [8, 4, 8]], [[0, 2, 16]], [[0, 1, 8], [8, 0, 8]]], melInst: 'bell', melOct: 12, melEvery: 2 },
     grove: { bpm: 80, root: 53, scale: 'lydian', prog: [0, 1, 5, 4], pad: 0.7, bass: [0, 8], arp: [0, 4, 7, 4, 2, 4, 7, 9], arpEvery: 2, arpInst: 'bell', arpOct: 12, arpVol: 0.35,
       melody: [[[0, 7, 2], [2, 8, 2], [4, 9, 4], [8, 11, 8]], [[0, 10, 4], [4, 9, 4], [8, 8, 8]], [[0, 7, 2], [2, 9, 2], [4, 11, 4], [8, 12, 8]], [[0, 11, 4], [4, 9, 4], [8, 7, 8]]], melInst: 'pluck', melOct: 12 },
+    // 메아리 뿌리굴: 같은 가락을 멀리서 한 번 더 되받는 북과 종
+    echo: { bpm: 72, root: 47, scale: 'dorian', prog: [0, 0, 3, 6], pad: 0.75, bass: [0, 6], kick: [0, 3], arp: [0, 4, 0, 7, 4, 2], arpEvery: 4, arpInst: 'pluck', arpOct: 12, arpVol: 0.42,
+      melody: [[[0, 4, 3], [4, 6, 3], [8, 4, 3], [12, 6, 3]], [[0, 7, 4], [8, 7, 6]], [[0, 5, 3], [4, 4, 3], [8, 5, 3], [12, 4, 3]], [[0, 2, 4], [8, 2, 6]]], melInst: 'bell', melOct: 12, melEvery: 2 },
     // 반딧불 늪: 느린 6/8 느낌의 자장가, 물방울 같은 종소리와 낮게 깔린 패드
     fen: { bpm: 62, root: 50, scale: 'minor', prog: [0, 5, 2, 6], pad: 0.85, bass: [0, 12], arp: [0, 4, 7, 4, 9, 7], arpEvery: 3, arpInst: 'bell', arpOct: 12, arpVol: 0.28,
       sparkle: 0.08, sparkleInst: 'bell', sparkleOct: 24,
@@ -201,6 +204,7 @@
   const TRACK_LV = { title: 0.62, forest: 0.69, fungus: 0.66, dusk: 0.81, stone: 0.7, grove: 0.74, royal: 0.96, mine: 0.91, crystal: 1.0, boss: 0.84, warden: 0.88, owl: 0.77, sky: 0.74, fen: 0.693, keeper: 0.813, ember: 0.74, frost: 0.773, crab: 0.853, hart: 0.733, ending: 0.73 };
   const SFX_LV = { step: 17.0, tick: 3.51, voice: 3.2, healCharge: 1.75, shard: 3.02, map: 7.38, select: 3.91, deny: 2.39, spit: 2.77, crumble: 17.97, jump: 3.42, walljump: 2.86, djump: 3.55, land: 1.94, pogo: 2.74, swing: 10.36, dash: 10.02, pop: 2.85, clink: 2.69, rock: 1.98, heal: 1.43, feather: 2.26, swoop: 4.67, chirp: 2.58, gust: 6.42, hit: 2.576, crunch: 1.903, ready: 2.665, splash: 2.341, croak: 2.993, gather: 1.687, release: 1.34, flame: 2.437, ice: 2.191, star: 1.991, toll: 1.19, hurt: 3.67, boom: 1.59, breakwall: 2.11, gate: 3.27, roar: 3.06, die: 2.55, item: 0.71, ability: 1.07, rest: 0.84, wake: 1.07 };
   const AMB_LV = { drip: 1, forest: 1.85, grove: 1.49, dusk: 1.75, fungus: 4.46, stone: 2.95, royal: 4.33, mine: 3.88, crystal: 6.21, sky: 0.98, fen: 2.824, ember: 3, frost: 3.055 };
+  TRACK_LV.echo = 0.72; SFX_LV.hum = 0.8;
   // 음악 덕킹: [몇 dB 낮출지, 유지 시간(초)]
   const PUMP = { hurt: [5, 0.35], boom: [4, 0.4], breakwall: [4, 0.5], roar: [6, 0.9], gate: [3, 0.3], toll: [4, 0.6], item: [8, 1.1], ability: [9, 1.6], rest: [5, 0.8] };
 
@@ -325,6 +329,8 @@
     map: () => hiss('bandpass', 1200, 2500, 0.15, 0.06, 0, 0.1, 1),
     wake: () => INST.bell(50, now(), 2, lv, bus, 0),
     voice: (p, k = {}) => tone(k.wave || 'triangle', (k.f || 600) * 0.94, k.f || 600, 0.045, k.wave === 'square' ? 0.03 : 0.07, p, 0.1),   // 말소리: 인물마다 높이와 음색이 다름
+    // 울림버섯: 속이 빈 갓이 둥 울리고, 조금 뒤 멀리서 되돌아옴
+    hum: p => { tone('sine', 196, 147, 0.7, 0.24, p, 0.6); tone('triangle', 392, 294, 0.35, 0.1, p, 0.6); hiss('bandpass', 900, 300, 0.09, 0.14, p, 0.3, 1.4); at(0.26, () => tone('sine', 196, 150, 0.6, 0.09, -p, 0.9)); at(0.5, () => tone('sine', 196, 152, 0.6, 0.045, p, 1)); },
     // 바람 고원
     chirp: p => { tone('sine', 2200, 3000, 0.06, 0.06, p, 0.2); at(0.09, () => tone('sine', 2400, 3400, 0.08, 0.06, p, 0.2)); },
     gust: p => hiss('bandpass', 300, 1400, 0.7, 0.1, p, 0.3, 0.7),
@@ -390,7 +396,7 @@
       cur.tr = { ...tr, bpm: tr.bpm * 1.1, root: tr.root + 1, hat: [...new Set([...(tr.hat || []), 0, 2, 4, 6, 8, 10, 12, 14])] };
     },
     get raging() { return !!(cur && cur.rage); },
-    room(id, ambKey) { startTrack(ROOM_TRACK[id] || 'forest'); setAmbience(ambKey); },
+    room(id, ambKey) { const r = window.WORLD.rooms[id] || {}; startTrack(ROOM_TRACK[id] || r.track || (TRACKS[r.theme] ? r.theme : 'forest')); setAmbience(AMB[ambKey] ? ambKey : r.amb || 'stone'); },   // 이어지는 방은 방에 적힌 곡·환경음으로
     hush(on) { if (AC) (on ? AC.suspend() : AC.resume()).catch(() => {}); },   // 창이 가려진 동안 조용히
     duck(on) {
       ducked = on; if (!AC) return;
