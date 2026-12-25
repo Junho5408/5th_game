@@ -999,8 +999,8 @@
     if (id && !SCORE[id]) id = STAGE_FIGHT[stageOf(here || '')] || 'boss';
     let from = null; if (id === 'title' || id === 'ending') rushOn = false;
     if (rushOn) {   // 잇달아 겨루는 동안: 싸움 사이에는 북을 줄여 이어 가고, 새 보스를 만나면 그 보스의 단락부터
-      if (!id || !SCORE[id].fight) { if (AC && cur && cur.id === 'rush') { cur.calm = 0.35; cur.relevel(AC.currentTime, 0.4); } return; }
-      const s = compile('rush', 0), q = s.secs.find(x => x.s === RUSH_SEC[id]); from = q ? s.start[q.from] : 0; id = 'rush';
+      if (id ? !SCORE[id].fight : !cur || cur.id === 'rush') { if (AC && cur && cur.id === 'rush') { cur.calm = 0.35; cur.relevel(AC.currentTime, 0.4); } return; }
+      if (id) { const s = compile('rush', 0), q = s.secs.find(x => x.s === RUSH_SEC[id]); from = q ? s.start[q.from] : 0; id = 'rush'; }
     }
     if (!AC) { wanted = id; return; }
     if (cur && cur.id === id && from == null) return;
