@@ -2779,7 +2779,7 @@
   const lineOf = base => window.ART.lineCol(base, INK);
   function outline(path, base, lw) {
     ctx.lineJoin = 'round'; if (!onSprite || lw < 1.25) { path(); ctx.strokeStyle = lineOf(base); ctx.lineWidth = lw * 0.86; ctx.stroke(); return; }
-    ctx.save(); ctx.globalCompositeOperation = 'destination-over'; ctx.translate(0.4 * lightFlip, 0.55); path(); ctx.strokeStyle = heroInk ? '#0c0a12' : INK; ctx.lineWidth = lw * (heroInk ? 1.35 : 1.05); ctx.stroke();
+    ctx.save(); ctx.globalCompositeOperation = 'destination-over'; ctx.translate(0.4 * lightFlip, 0.55); path(); ctx.strokeStyle = heroInk ? '#0c0a12' : INK; ctx.lineWidth = lw * (heroInk ? 1.35 : 1.2); ctx.stroke();
     ctx.translate(-0.85 * lightFlip, -1.25); path(); ctx.strokeStyle = RIM; ctx.lineWidth = lw * 0.72; ctx.stroke(); ctx.restore();   // 왼쪽 위 바깥으로만 비치는 테두리 빛
     path(); ctx.strokeStyle = lineOf(base); ctx.lineWidth = lw * 0.62; ctx.stroke();
   }
@@ -3483,9 +3483,9 @@
     if (s.c.width !== half * 2) s.c.width = s.c.height = half * 2;
     s.g.setTransform(1, 0, 0, 1, 0, 0); s.g.clearRect(0, 0, half * 2, half * 2);
     s.g.save(); s.g.setTransform(m.a, 0, 0, m.d, m.e - ox, m.f - oy);   // 픽셀에 딱 맞춰 옮겨 흐려지지 않게
-    ctx = s.g; onSprite = true; heroInk = !!(o && o.hero); const rimWas = RIM; if (o && o.rim) RIM = o.rim; try { if (squish) { ctx.translate(wx, wy + size * 0.5); ctx.scale(1 + squish, 1 - squish); ctx.translate(-wx, -wy - size * 0.5); } paint(); } finally { ctx = main; onSprite = heroInk = false; RIM = rimWas; lightFlip = 1; s.g.restore(); }
+    ctx = s.g; onSprite = true; heroInk = !!(o && o.hero) || size > 90; const rimWas = RIM; if (o && o.rim) RIM = o.rim; try { if (squish) { ctx.translate(wx, wy + size * 0.5); ctx.scale(1 + squish, 1 - squish); ctx.translate(-wx, -wy - size * 0.5); } paint(); } finally { ctx = main; onSprite = heroInk = false; RIM = rimWas; lightFlip = 1; s.g.restore(); }
     s.g.save(); window.ART.unify(s.c, s.g, art ? art.theme : window.ART.THEMES.forest, m.a, size, o); s.g.restore();
-    if (o && o.hero) { const q = main.globalAlpha; main.globalAlpha = q * 0.4; main.drawImage(window.ART.glowSprite('#070a14'), wx - 58, wy - 50, 116, 100); main.globalAlpha = q; }   // 주인공 뒤 배경만 살짝 눌러 어디서나 도드라지게
+    if (o && o.hero || size > 90) { const q = main.globalAlpha, k = o && o.hero ? 58 : size * 0.8; main.globalAlpha = q * 0.4; main.drawImage(window.ART.glowSprite('#070a14'), wx - k, wy - k * 0.86, k * 2, k * 1.72); main.globalAlpha = q; }   // 주인공·보스 뒤 배경만 살짝 눌러 어디서나 도드라지게
     if (rim) { const q = main.globalAlpha, g = window.ART.glowSprite(rim), R2 = 27 + blur * 1.4; main.globalAlpha = q * 0.42; main.drawImage(g, wx - R2, wy - R2, R2 * 2, R2 * 2); main.globalAlpha = q; }
     main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.drawImage(s.c, ox, oy); main.restore();
   }
