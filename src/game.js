@@ -3955,7 +3955,7 @@
   function drawWave(w, time) {
     if (w.kind === 'ghost') {   // 월식 분신: 흰 사슴의 그림자
       const d = Math.sign(w.vx) || 1, up = w.rise > 0 ? 1 - w.rise / 0.5 : 1, b = { x: -30, y: -66, w: 60, h: 66, vx: d * 500, vy: 0, face: d, flash: 1, phase: 2, state: w.rise > 0 ? 'tele_charge' : 'charge', t: 0.3, ...(w.memo || {}) }; w.memo = null;
-      ctx.save(); ctx.translate(w.x + w.w / 2, w.y + w.h); ctx.globalAlpha = 0.4 + 0.45 * up; litSprite(0, -72, 122, 16, () => { ctx.scale(d, 1); drawHartBody(b, time); ctx.globalCompositeOperation = 'source-atop'; const g = ctx.createLinearGradient(0, -130, 0, 0); g.addColorStop(0, '#ffd3ea'); g.addColorStop(1, '#6a4aa8'); ctx.fillStyle = g; ctx.fillRect(-120, -190, 240, 200); }, '#ff9ac8'); ctx.restore(); return;
+      ctx.save(); ctx.translate(w.x + w.w / 2, w.y + w.h); ctx.globalAlpha = 0.66 + 0.34 * up; litSprite(0, -72, 122, 16, () => { ctx.scale(d, 1); drawHartBody(b, time); ctx.globalCompositeOperation = 'source-atop'; const g = ctx.createLinearGradient(0, -130, 0, 0); g.addColorStop(0, '#ffe6f2'); g.addColorStop(0.55, '#ff8ec4'); g.addColorStop(1, '#a03c9a'); ctx.fillStyle = g; ctx.fillRect(-120, -190, 240, 200); }, '#ff9ac8'); ctx.restore(); return;
     }
     ctx.save(); ctx.translate(w.x + w.w / 2, w.y + w.h);
     ctx.save(); ctx.translate(0, -w.h * 0.4); ctx.scale(1, Math.min(1.6, w.h / w.w)); halo(w.w * 1.5, w.color || '#ff9a86', 0.6); ctx.restore();
@@ -6009,7 +6009,7 @@
     set manual(v) { manual = v; }, advance,
     newGame, loadRoom, saveGame, loadSave, resetPlayer, drawCrab, drawHart, openDoor,
     clearEnemies() { enemies = []; },
-    get plants() { return art.plants; }, benchLayout, pose, enrage, RAGE, defeat, DIE, COME, comeQ, drawShot: { proj: drawProj, wave: drawWave }, drawProp: { item: drawItem, rest: drawRest, bouncer: drawBouncer, amulet }, drawFoe: { boss: drawBoss, warden: drawWardenBody, owl: drawOwlBody, keeper: drawKeeperBody, crab: drawCrabBody, hart: drawHartBody }, get banner() { return banner; }, spitPump, drawEnemy, cam, canvas: cv, get RS() { return RS; }, set rsCap(v) { rsCap = v; },
+    get plants() { return art.plants; }, hurtBox: { boss: bossHurt, hart: hartHurt }, HUGE, benchLayout, pose, enrage, RAGE, defeat, DIE, COME, comeQ, drawShot: { proj: drawProj, wave: drawWave }, drawProp: { item: drawItem, rest: drawRest, bouncer: drawBouncer, amulet }, drawFoe: { boss: drawBoss, warden: drawWardenBody, owl: drawOwlBody, keeper: drawKeeperBody, crab: drawCrabBody, hart: drawHartBody }, get banner() { return banner; }, spitPump, drawEnemy, cam, canvas: cv, get RS() { return RS; }, set rsCap(v) { rsCap = v; },
     PF, L10N: window.L10N, PAUSE_OPTS, get titleIdx() { return titleIdx; }, get pauseIdx() { return pauseIdx; }, get clickZones() { return clickZones; }, get shake() { return shake; }, set shake(v) { shake = v; },
     TUNE, TUNE_PRESETS, tuneDefaults, simulateJump, toggleTune, AU, setDifficulty, DIFFS, get difficulty() { return diffName; },
     cancelTransition() { transition = null; freeze = 0; slowT = 0; banner = null; popup = null; },
