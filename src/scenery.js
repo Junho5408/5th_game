@@ -365,22 +365,5 @@
   }
   // 붓자국을 넓게 깔기 (지금 잘라낸 영역 안에)
   function brushFill(ctx, x, y, w, h, a = 1, z = 0.9) { const d = dabs(), q = 512 * z; ctx.save(); ctx.globalAlpha *= a; for (let j = y; j < y + h; j += q) for (let i = x; i < x + w; i += q) { const W = Math.min(q, x + w - i), H = Math.min(q, y + h - j); ctx.drawImage(d, 0, 0, W / z, H / z, i, j, W, H); } ctx.restore(); }
-  // 창: 물감이 번진 어두운 종이에 네 귀퉁이만 덩굴이 감김. 크기마다 한 번만 그려 둠
-  const panels = new Map();
-  function panelArt(w, h, RS) {
-    const id = [Math.round(w), Math.round(h), RS, !!A.terrain()].join(); let cv = panels.get(id); if (cv) return cv; if (panels.size > 7) { for (const k of panels.values()) k.width = 0; panels.clear(); }
-    const P = 12; cv = canvas((w + P * 2) * RS, (h + P * 2) * RS); const c = cv.getContext('2d'), r = rng('panel' + Math.round(w)); c.scale(RS, RS); c.translate(P, P);
-    const edge = o => { c.beginPath(); const n = (a, b) => (r() - 0.5) * 2.2, q = [[14, o], [w - 14, o], [w - o, 14], [w - o, h - 14], [w - 14, h - o], [14, h - o], [o, h - 14], [o, 14]]; q.forEach(([x, y], i) => { if (!i) { c.moveTo(x, y); return; } const [a, b] = q[i - 1], L = Math.hypot(x - a, y - b); if (i % 2) { const m = Math.max(1, Math.round(L / 46)); for (let k = 1; k <= m; k++) { const u = (k - 0.5) / m, v = k / m; c.quadraticCurveTo(a + (x - a) * u + n(), b + (y - b) * u + n(), a + (x - a) * v, b + (y - b) * v); } } else c.quadraticCurveTo(i === 2 ? w - o : i === 4 ? w - o : i === 6 ? o : o, i === 2 ? o : i === 4 ? h - o : i === 6 ? h - o : o, x, y); }); c.quadraticCurveTo(o, o, 14, o); c.closePath(); };
-    edge(0); c.save(); c.clip(); const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(18,35,36,0.96)'); g.addColorStop(1, 'rgba(6,14,16,0.96)'); c.fillStyle = g; c.fillRect(-2, -2, w + 4, h + 4);
-    if (A.terrain()) { c.globalAlpha = 0.2; const t = rock('#1d3a38', '#5b8a7a'); for (let y = 0; y < h; y += 576) for (let x = 0; x < w; x += 1024) c.drawImage(t, x, y); c.globalAlpha = 1; } brushFill(c, 0, 0, w, h, 0.16, 1.7);
-    const v = c.createRadialGradient(w / 2, h * 0.44, Math.min(w, h) * 0.25, w / 2, h / 2, Math.max(w, h) * 0.62); v.addColorStop(0, 'rgba(3,9,11,0.34)'); v.addColorStop(0.7, 'rgba(3,9,11,0.1)'); v.addColorStop(1, 'rgba(3,9,11,0.5)'); c.fillStyle = v; c.fillRect(0, 0, w, h); c.restore();
-    c.lineJoin = 'round'; edge(0); c.strokeStyle = '#0a1614'; c.lineWidth = 3; c.stroke(); edge(1.4); c.strokeStyle = 'rgba(143,214,176,0.34)'; c.lineWidth = 1.2; c.stroke(); edge(7); c.strokeStyle = 'rgba(236,228,204,0.14)'; c.lineWidth = 1; c.stroke();
-    for (const [x, y, sx, sy] of [[0, 0, 1, 1], [w, 0, -1, 1], [0, h, 1, -1], [w, h, -1, -1]]) {   // 귀퉁이 덩굴
-      c.save(); c.translate(x, y); c.scale(sx, sy); for (const [a, b, l] of [[1, 0, 58], [0, 1, 46]]) { const Q = u => { const o = Math.sin(u * 7) * 2.4 + 1.6; return a ? [3 + l * u, o] : [o, 3 + l * u]; }; c.beginPath(); for (let u = 0; u <= 1; u += 0.05) c.lineTo(...Q(u)); c.strokeStyle = '#0a1614'; c.lineWidth = 4; c.lineCap = 'round'; c.stroke(); c.strokeStyle = '#5b8a6a'; c.lineWidth = 1.9; c.stroke();
-        for (let u = 0.16, i = 0; u < 1.05; u += 0.17, i++) { const [px, py] = Q(Math.min(1, u)), d = i % 2 ? 1 : -1, an = (a ? 0 : Math.PI / 2) + d * 0.85, z = 9 - u * 3.4; c.save(); c.translate(px, py); c.rotate(an); c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(z * 0.5, -z * 0.42, z, 0); c.quadraticCurveTo(z * 0.5, z * 0.42, 0, 0); c.fillStyle = i % 3 ? '#79a86a' : '#5b8a6a'; c.fill(); c.strokeStyle = '#0a1614'; c.lineWidth = 0.9; c.stroke(); c.restore(); } }
-      E(c, '#0a1614', 4, 4, 4.4); E(c, '#8fe0c0', 4, 4, 2.9); E(c, 'rgba(255,255,255,0.7)', 3.2, 3.2, 0.9); c.restore();
-    }
-    panels.set(id, cv); return cv;
-  }
-  Object.assign(A, { brushFill, panelArt, scene, enter, drawFar, drawBack, drawGround, drawFront, frontAlpha, floorsOf, unify, daub, rimOf, lineCol, inkOf, glowSprite, tinted, dabs, paintLayer, LAND, KIT, palette, HOURS, scenery: () => cur });
+  Object.assign(A, { brushFill, scene, enter, drawFar, drawBack, drawGround, drawFront, frontAlpha, floorsOf, unify, daub, rimOf, lineCol, inkOf, glowSprite, tinted, dabs, paintLayer, LAND, KIT, palette, HOURS, scenery: () => cur });
 })();

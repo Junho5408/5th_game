@@ -16,15 +16,15 @@
       hp: 170, w: 64, h: 72, flag: 'coilDead', tune: 'crab', light: ['#ffb27a', '#ffd06a'], pad: 62,
       combos: { 1: ['<sweep', 'hoop', '<sweep spring', 'spin', '>hoop spring', 'vents', '>spin sweep'], 2: ['lid sweep', 'hoop spin', '<sweep sweep spring', 'spring spring', 'vents hoop', 'lid spin', 'spin vents'] },
       come: { at: 1.7, stir: [0.45, 0.9, 1.35], col: '#ffb27a', sfx: 'rock', roar: ['roar', 'crumble'], name: '흙타래', line: '끝내 가마에 들지 못한 큰 항아리' },
-      rage: { col: '#7ae0d0', name: '흙타래', line: '쌓인 띠마다 유약이 흘러, 저 혼자 구워지기 시작한다', roar: ['roar', 'flame'], next: 'idle' },
-      die: { pop: 1.5, end: 2.9, col: '#ffcf9a', sfx: 'rock', cry: 'crumble', shards: 40, flag: 'coilDead', room: 'kiln9', line: '물레가 멎고, 마침내 제 모양으로 굳었다' }, echo: ['kiln9', 6, 19],
+      rage: { col: '#7ae0d0', name: '흙타래', line: '몸이 저절로 구워지고 있다', roar: ['roar', 'flame'], next: 'idle' },
+      die: { pop: 1.5, end: 2.9, col: '#ffcf9a', sfx: 'rock', cry: 'crumble', shards: 40, flag: 'coilDead', room: 'kiln9', line: '물레가 멎고, 그릇 하나가 남았다' }, echo: ['kiln9', 6, 19],
     },
     ear: {
       hp: 230, w: 50, h: 82, flag: 'earDead', tune: 'hart', light: ['#e6dcff', '#ffd6a0'], pad: 60,
       combos: { 1: ['<pound', 'hops', '>stars', 'ears', '<pound pound', '>throw', 'stars hops', 'ears pound'], 2: ['moons', 'hops ears', '<pound pound hops', 'throw stars', 'ears ears', 'moons pound', '>throw hops', 'stars ears'] },
       come: { at: 1.8, stir: [0.5, 1, 1.45], col: '#d9ccff', sfx: 'toll', roar: ['roar', 'star'], name: '겹귀', line: '두 달을 한 귀씩 듣는 방아꾼' },
-      rage: { col: '#ff9ad0', name: '겹귀', line: '못 속의 그림자가, 따로 방아를 찧기 시작한다', roar: ['roar', 'release'], next: 'idle' },
-      die: { pop: 1.6, end: 3, col: '#e6dcff', sfx: 'star', cry: 'release', shards: 50, flag: 'earDead', room: 'moon7', line: '공이를 내려놓고, 달 한가운데로 돌아갔다' }, echo: ['moon7', 12, 19],
+      rage: { col: '#ff9ad0', name: '겹귀', line: '못 속의 그림자가 따로 움직인다', roar: ['roar', 'release'], next: 'idle' },
+      die: { pop: 1.6, end: 3, col: '#e6dcff', sfx: 'star', cry: 'release', shards: 50, flag: 'earDead', room: 'moon7', line: '공이를 내려놓고 달로 돌아갔다' }, echo: ['moon7', 12, 19],
     },
   };
   const POSES = { hop3: 'air', mid: 'idle' };
@@ -276,8 +276,8 @@
     { id: 'coil', icon: 'kiln', name: '제 모양', desc: '흙타래를 잠재우기', hide: true, prog: s => [s.coilDead ? 1 : 0, 1] }, { id: 'ear', icon: 'moon', name: '달방아를 멈추다', desc: '겹귀를 잠재우기', hide: true, prog: s => [s.earDead ? 1 : 0, 1] },
     { id: 'wells', icon: 'moon', name: '고인 달빛', desc: '달 웅덩이 둘에 모두 몸 담그기', prog: s => [Object.keys(s.wells || {}).length, 2] });
   (window.MORE_EN ||= []).push({
-    '흙타래': 'Claycoil', '끝내 가마에 들지 못한 큰 항아리': 'The great jar that never reached the fire', '쌓인 띠마다 유약이 흘러, 저 혼자 구워지기 시작한다': 'Glaze runs down every coil, and it begins to fire itself', '물레가 멎고, 마침내 제 모양으로 굳었다': 'The wheel stopped, and at last it set in its own shape',
-    '겹귀': 'Twain-Ear', '두 달을 한 귀씩 듣는 방아꾼': 'A miller who hears one moon with each ear', '못 속의 그림자가, 따로 방아를 찧기 시작한다': 'The shadow in the pool begins to pound on its own', '공이를 내려놓고, 달 한가운데로 돌아갔다': 'It set down the pestle and went home to the middle of the moon',
+    '흙타래': 'Claycoil', '끝내 가마에 들지 못한 큰 항아리': 'The great jar that never reached the fire', '몸이 저절로 구워지고 있다': 'It is firing itself', '물레가 멎고, 그릇 하나가 남았다': 'The wheel stopped, and one pot was left',
+    '겹귀': 'Twain-Ear', '두 달을 한 귀씩 듣는 방아꾼': 'A miller who hears one moon with each ear', '못 속의 그림자가 따로 움직인다': 'The shadow in the pool is moving on its own', '공이를 내려놓고 달로 돌아갔다': 'It set down the pestle and went home to the moon',
     '제 모양': 'Its Own Shape', '흙타래를 잠재우기': 'Lay Claycoil to rest', '달방아를 멈추다': 'Still the Moon Mill', '겹귀를 잠재우기': 'Lay Twain-Ear to rest', '고인 달빛': 'Pooled Moonlight', '달 웅덩이 둘에 모두 몸 담그기': 'Bathe in both moonwells',
     '“아직이야. 아직 덜 됐어. 손을 떼면 무너져.”': '"Not yet. I\'m not done. If the hands let go, I fall."', '“…아. 이런 모양이었구나, 나.”': '"...Ah. So this was my shape."', '“다시 빚어 줄 텐가? 이번엔 예쁘게.”': '"Will you shape me again? Prettier, this time."',
     '“한 귀는 온다 하고, 한 귀는 간다 하네. 너는 어느 쪽이냐?”': '"One ear says coming, one ear says going. Which are you?"', '“이제야… 두 귀가 같은 소리를 듣는구나.”': '"At last... both ears hear the same sound."', '“떡은 다 쪘다. 한 판 더 뛰자.”': '"The rice cake\'s done. Come, one more hop."',

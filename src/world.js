@@ -71,7 +71,7 @@
     r.ent('R', 6, 19);
     r.mark('a', 37, 19);
     r.text(6, 14, '[left] [right] 이동   [jump] 점프');
-    r.text(20, 8, '[attack] 공격   [up] [down] 누른 채 [attack] 위아래 베기', '[attack] 마우스가 가리키는 쪽 베기 (위·아래도)');
+    r.text(20, 8, '[attack] 공격   [up] [down] 누른 채 [attack] 위아래 베기', '[attack] 마우스가 가리키는 쪽 베기 (위아래도)');
     r.text(6, 11, '휴식처에서 [up] 쉬고 저장하기');
     r.links.right = { to: 'hall', at: 'a' };
     rooms.start = r;
@@ -800,7 +800,7 @@
     r.ent('A', 31, 19);
     r.mark('a', 2, 19).mark('b', 44, 19);
     r.text(4, 14, '꺼지지 않은 불씨 하나가 남아 있다');
-    r.text(14, 12, '[skill] 불씨 던지기 — 마른 뿌리는 잘 탄다');
+    r.text(14, 12, '마른 뿌리에 [skill]');
     r.text(24, 9, '화로를 모두 켜기. [up] 누른 채 던지면 위로', '화로를 모두 켜기. 마우스를 위에 두고 던지면 위로');
     r.links.left = { to: 'ember2', at: 'b' };
     r.links.right = { to: 'ember5', at: 'a' };
@@ -818,7 +818,7 @@
     r.ent('G', 31, 6);
     r.ent('T', 51, 11).ent('A', 54, 19);
     r.mark('a', 2, 19).mark('b', 57, 19);
-    r.text(8, 13, '공중에서 [jump] 한 번 더 누르고 있기 — 갓 활공');
+    r.text(8, 13, '떨어지면서 [jump] 누르고 있기');
     r.text(19, 11, '열기 위에서 갓을 펴면 떠오른다');
     r.links.left = { to: 'ember6', at: 'b' };
     r.links.right = { to: 'ember11', at: 'a' };
@@ -874,7 +874,7 @@
     r.ent('G', 33, 5);
     r.ent('g', 56, 19).ent('V', 57, 8);
     r.mark('a', 2, 19).mark('b', 61, 19);
-    r.text(5, 13, '별 고리가 빛날 때 [skill] — 별 덩굴');
+    r.text(5, 13, '별 고리가 빛나면 [skill]');
     r.text(30, 14, '날아가는 중에 [jump] 누르면 더 높이');
     r.links.left = { to: 'frost2', at: 'b' };
     r.links.right = { to: 'frost5', at: 'a' };
@@ -896,7 +896,7 @@
     r.hooks = [{ x: 30, y: 11 }, { x: 30, y: 1 }];
     r.ent('g', 58, 19);
     r.mark('a', 2, 19).mark('b', 61, 19).mark('c', 29, 19);
-    r.text(5, 13, '[shade] 달그림자 — 빛과 그림자가 자리를 바꾼다');
+    r.text(5, 13, '[shade] 누르면 발판이 바뀐다');
     r.text(15, 9, '뛰어오른 다음 공중에서 뒤집기');
     r.links.left = { to: 'frost3', at: 'b' };
     r.links.right = { to: 'frost11', at: 'a' };
@@ -1016,17 +1016,17 @@
 
   // 문양(장착 강화) — 슬롯 3칸
   const sigils = {
-    '1': { name: '질풍 포자', cost: 1, desc: '대시 재사용 대기시간이 절반이 된다' },
+    '1': { name: '질풍 포자', cost: 1, desc: '대시를 두 배 자주 쓴다' },
     '2': { name: '결정 자석', cost: 1, desc: '포자 결정을 멀리서 끌어오고, 25% 더 얻는다' },
-    '3': { name: '균사 칼날', cost: 2, desc: '잎칼 공격력 +1' },
-    '4': { name: '광석 껍질', cost: 1, desc: '피격 후 무적 시간이 1.6배' },
+    '3': { name: '균사 칼날', cost: 2, desc: '잎칼이 한 단계 세진다' },
+    '4': { name: '광석 껍질', cost: 1, desc: '한 번 맞으면 조금 더 오래 버틴다' },
     '6': { name: '산들바람 망토', cost: 1, desc: '달리기가 12% 빨라지고, 맞바람에 절반만 밀린다' },
     '5': { name: '올빼미 깃털', cost: 1, desc: '공중에서 공격하면 잠깐 떠오른다 (점프마다 2번)' },
     '7': { name: '늪이끼 신', cost: 1, desc: '물속에서도 느려지지 않고, 물에서 더 높이 뛰어오른다' },
-    '9': { name: '불씨 주머니', cost: 1, desc: '체력이 2 이하일 때 잎칼 공격력 +1' },
+    '9': { name: '불씨 주머니', cost: 1, desc: '체력이 두 칸 아래로 내려가면 잎칼이 한 단계 세진다' },
     '0': { name: '별똥 꼬리', cost: 2, desc: '대시하는 동안에는 다치지 않는다' },
     '8': { name: '등롱 심지', cost: 2, desc: '회복이 35% 빨라지고, 회복하는 동안 주변을 밝힌다' },
-    'A': { name: '금빛 갓', cost: 0, desc: '완벽하게 피할 때마다 체력 한 칸 회복 (칸을 차지하지 않음)' },   // 완벽 회피 기록 아홉 칸을 다 모으면 얻음
+    'A': { name: '금빛 갓', cost: 0, desc: '완벽하게 피할 때마다 체력이 한 칸 찬다' },   // 완벽 회피 기록 아홉 칸을 다 모으면 얻음
   };
 
   window.WORLD = { T, rooms, mapLayout, sigils, startRoom: 'start', makeRoom };   // 이어지는 방: world-a.js(1스테이지), world-b.js(2·3스테이지)

@@ -298,15 +298,15 @@
     function drawCycle(t) {
       const c = C(), X = 150, Y = 92, W = 660, H = 344; c.fillStyle = 'rgba(3,7,9,0.78)'; c.fillRect(0, 0, 960, 540); G.panel(X, Y, W, H); c.save(); c.translate(480, Y + 58); halo(60, '#dfe6ff', 0.35); c.restore(); dots('#eef2ff', [[480, Y + 50, 17]]); dots('#101c20', [[488 + sw(t, 0.5) * 3, Y + 46, 14]]);
       put(tr(UT.cycT), 480, Y + 108, 32, '#fff', G.DISPLAY, 'center'); let y = Y + 144; UT.cycL.forEach((s, i) => { y = block(s, X + 56, y, 16, i === 3 ? '#ffb8a0' : i ? '#ffe9b8' : bone, W - 112, 1.42) + 7; });
-      [[UT.cycNo, 0], [UT.cycGo, 1]].forEach(([s, i]) => { const x = 480 - 100 + i * 200, by = Y + H - 40, on = win.sel === i, w = put(tr(s), x, by, 26, on ? '#fff' : dim, G.DISPLAY, 'center'); if (on) for (const d of [-1, 1]) G.knot(x + d * (w / 2 + 20), by - 9, 4 + sw(t, 5) * 0.7, gold, true); G.zone(x - 90, by - 34, 180, 56, () => { if (win) i ? depart() : close(); }, () => { if (win && win.sel !== i) { win.sel = i; snd('tick'); } }); });
+      [[UT.cycNo, 0], [UT.cycGo, 1]].forEach(([s, i]) => { const x = 480 - 100 + i * 200, by = Y + H - 40, on = win.sel === i, w = put(tr(s), x, by, 26, on ? '#fff' : dim, G.DISPLAY, 'center'); if (on) window.UIK.mark(x - w / 2 - 10, by - 9); G.zone(x - 90, by - 34, 180, 56, () => { if (win) i ? depart() : close(); }, () => { if (win && win.sel !== i) { win.sel = i; snd('tick'); } }); });
     }
     const relics = { n: LIST.length, cols: 8, get name() { return UT.tab; },
       draw({ X, Y, W, H, top, sel, pick, t }) {   // 선반 두 줄에 놓인 물건들. 아직 못 찾은 자리는 먼지 자국만
-        const c = C(), s = G.S; for (const y of [top + 92, top + 196]) { mass(poly([[X + 30, y], [X + W - 30, y - 1], [X + W - 32, y + 9], [X + 32, y + 10]]), '#7a553c', X + 30, y, W - 60, 10, { lw: 1.4, s: 2 }); }
-        LIST.forEach((r, i) => { const x = X + 32 + (i % 8) * 101.5 + 47, y = top + Math.floor(i / 8) * 104 + 62, on = sel === i, g = gotKey(s, r.key); if (on) { c.save(); c.translate(x, y); halo(54, '#ffd89a', 0.42); c.restore(); }
-          c.save(); c.translate(x, y - (on && g ? 6 + sw(t, 2.4) : 0)); if (g) { c.scale(2.1, 2.1); pic(r, on ? t : 0.6); } else dots(on ? 'rgba(236,228,204,0.4)' : 'rgba(236,228,204,0.14)', [[0, 26, 20, 0.22]]); c.restore(); G.zone(x - 49, y - 50, 98, 92, () => pick(i)); });
+        const c = C(), s = G.S, ink = window.UIK.inkOf, put0 = put, block0 = block; { const put = (a, x, y, z, col, ...r) => put0(a, x, y, z, ink(col), ...r), block = (a, x, y, z, col, ...r) => block0(a, x, y, z, ink(col), ...r); for (const y of [top + 92, top + 196]) { mass(poly([[X + 30, y], [X + W - 30, y - 1], [X + W - 32, y + 9], [X + 32, y + 10]]), '#7a553c', X + 30, y, W - 60, 10, { lw: 1.4, s: 2 }); }
+        LIST.forEach((r, i) => { const x = X + 32 + (i % 8) * 101.5 + 47, y = top + Math.floor(i / 8) * 104 + 62, on = sel === i, g = gotKey(s, r.key); if (on) { c.save(); c.translate(x, y); halo(54, '#fff6d8', 0.7); c.restore(); }
+          c.save(); c.translate(x, y - (on && g ? 6 + sw(t, 2.4) : 0)); if (g) { c.scale(2.1, 2.1); pic(r, on ? t : 0.6); } else dots(on ? 'rgba(156,47,28,0.4)' : 'rgba(43,26,24,0.16)', [[0, 26, 20, 0.22]]); c.restore(); G.zone(x - 49, y - 50, 98, 92, () => pick(i)); });
         const r = LIST[sel], g = gotKey(s, r.key), y = top + 240; put(g ? tr(r.name) : '? ? ?', X + 36, y, 28, g ? '#fff' : dim, G.DISPLAY); put(tr(UT.kinds[r.kind]), X + W - 38, y - 4, 16, '#ffdf9a', G.FONT, 'right'); if (g) { const y1 = block(r.desc, X + 36, y + 34, 18, bone, W - 74); put(`${tr(UT.where)}   ${tr(WD.rooms[r.room].name)}`, X + 36, y1 + 8, 15, dim); } else put(tr(UT.none), X + 36, y + 34, 18, dim);
-        put(`${count(s)} / ${LIST.length}`, X + W - 38, Y + H - 24, 16, dim, G.FONT, 'right');
+        put(`${count(s)} / ${LIST.length}`, X + W - 38, Y + H - 24, 16, dim, G.FONT, 'right'); }
       } };
     // 소문 지도: 안 가 본 방의 자리와 남은 물건 수
     function map(R, ids, time) {

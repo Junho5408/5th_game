@@ -38,7 +38,7 @@
   // ───────────── 게임패드 ─────────────
   // 표준 매핑(0 아래 1 오른쪽 2 왼쪽 3 위 / 4·5 어깨 / 6·7 방아쇠 / 8 Select 9 Start / 12~15 십자키). 100~103은 왼쪽 스틱을 단추처럼 본 것
   const PAD_KEY = 'sporewood-pad-v1', PAD_DEF = { jump: [0], attack: [2], dash: [1, 7], skill: [3], shade: [4], heal: [6, 5], journal: [11] };
-  const PAD_NAME = { jump: '점프', attack: '공격', dash: '대시', skill: '불씨·덩굴', shade: '달그림자', heal: '회복 (꾹)', journal: '기록장' };
+  const PAD_NAME = { jump: '점프', attack: '공격', dash: '대시', skill: '기술 (불씨, 덩굴)', shade: '달그림자', heal: '회복 (꾹)', journal: '기록장' };
   const clone = o => JSON.parse(JSON.stringify(o));
   let padBinds = clone(PAD_DEF); { const b = LS.json(PAD_KEY, null); if (b && !b.journal) b.journal = [[11, 10, 9, 8].find(i => !Object.values(b).flat().includes(i))];   /* 기록장 단추가 생기기 전의 설정 */ if (b && Object.keys(PAD_DEF).every(a => Array.isArray(b[a]) && b[a].length && b[a].every(Number.isInteger))) padBinds = b; }
   const GLYPH = {
@@ -205,10 +205,10 @@
   let io = null;
   function openIO(n, load) {
     closeIO(); io = document.createElement('div'); io.id = 'pf-io'; io.setAttribute('role', 'dialog');
-    io.innerHTML = `<div class="box"><div class="th"><b>${load ? '저장 불러오기' : '저장 내보내기'}</b><button type="button" data-io="close" aria-label="닫기">✕</button></div>
+    io.innerHTML = `<div class="box"><div class="th"><b>${load ? '저장 불러오기' : '저장 내보내기'}</b><button type="button" data-io="close"><kbd>Esc</kbd>닫기</button></div>
       <p class="tnote">${load ? '내보내 둔 글을 붙여 넣거나 파일을 고르세요.' : '이 글을 복사해 두거나 파일로 저장해 두면, 이 기기의 저장이 지워져도 되살릴 수 있어요.'}</p>
       <textarea spellcheck="false" ${load ? '' : 'readonly'} aria-label="저장 글"></textarea><p class="tnote" id="io-msg"></p>
-      <div class="tp" data-row>${load ? '<button type="button" data-io="apply">이 글로 불러오기</button><button type="button" data-io="pick">파일 고르기</button>' : '<button type="button" data-io="copy">글자 복사</button><button type="button" data-io="file">파일로 저장</button>'}<button type="button" data-io="close">닫기</button></div><input type="file" accept=".txt,.spore,text/plain" hidden></div>`;
+      <div class="tp" data-row>${load ? '<button type="button" data-io="apply">이 글로 불러오기</button><button type="button" data-io="pick">파일 고르기</button>' : '<button type="button" data-io="copy">글자 복사</button><button type="button" data-io="file">파일로 저장</button>'}</div><input type="file" accept=".txt,.spore,text/plain" hidden></div>`;
     document.body.append(io);
     const ta = io.querySelector('textarea'), msg = t => { io.querySelector('#io-msg').textContent = t; }, file = io.querySelector('input');
     if (!load) ta.value = exportText(n);
@@ -252,14 +252,14 @@
   const ACH_KEY = 'sporewood-ach-v1', yes = v => [v ? 1 : 0, 1], FAST = 2 * 3600;
   const ACH = [
     { id: 'dash', icon: 'wing', name: '첫 바람', desc: '바람의 날개를 얻기', prog: s => yes(s.dash) },
-    { id: 'skills', icon: 'flame', name: '네 가지 재주', desc: '불씨 던지기 · 갓 활공 · 별 덩굴 · 달그림자를 모두 익히기', prog: s => [['ember', 'glide', 'vine', 'shade'].filter(k => s[k]).length, 4] },
+    { id: 'skills', icon: 'flame', name: '네 가지 재주', desc: '기술 네 가지를 다 익히기', prog: s => [['ember', 'glide', 'vine', 'shade'].filter(k => s[k]).length, 4] },
     { id: 'warden', icon: 'gem', name: '금 간 수정', desc: '광맥 수호자를 잠재우기', prog: s => yes(s.wardenDead) },
     { id: 'owl', icon: 'bell', name: '마지막 종소리', desc: '종지기 올빼미를 잠재우기', prog: s => yes(s.owlDead) },
     { id: 'keeper', icon: 'lamp', name: '등불을 끄고', desc: '늪의 등롱지기를 잠재우기', prog: s => yes(s.fenDead) },
     { id: 'lord', icon: 'cap', name: '오래된 주인', desc: '균사 군주를 잠재우기', prog: s => yes(s.bossDead) },
     { id: 'crab', icon: 'kiln', name: '식은 가마', desc: '화로지기를 잠재우기', hide: true, prog: s => yes(s.crabDead) },
     { id: 'hart', icon: 'moon', name: '달을 돌려주다', desc: '월식의 흰 사슴을 잠재우기', hide: true, prog: s => yes(s.hartDead) },
-    { id: 'bosses', icon: 'crown', name: '모두 잠든 밤', desc: '여섯 수호자를 모두 잠재우기', prog: s => [BOSSES.filter(b => s[b[0]]).length, BOSSES.length] },
+    { id: 'bosses', icon: 'crown', name: '모두 잠든 밤', desc: '여섯 보스를 모두 잠재우기', prog: s => [BOSSES.filter(b => s[b[0]]).length, BOSSES.length] },
     { id: 'perfect1', icon: 'spark', name: '한 끗 차이', desc: '큰 기술 하나를 완벽하게 피하기', prog: s => yes(Object.keys(s.perfect || {}).length) },
     { id: 'perfect', icon: 'star', name: '스치지도 않게', desc: '모든 큰 기술을 완벽하게 피하기', prog: s => [Object.keys(s.perfect || {}).length, G.BIG_N] },
     { id: 'nail', icon: 'blade', name: '벼린 잎', desc: '휴식처에서 잎칼을 벼리기', prog: s => yes(s.nail) },
@@ -329,7 +329,7 @@
   const LESSONS = [
     { id: 'heal', max: 3, str: () => opt.healTap ? '땅에 서서 [heal] 회복' : '땅에 서서 [heal] 꾹 눌러 회복', cue: () => G.P.hp < G.S.maxHp && G.P.gauge >= G.HEAL_COST },
     { id: 'pogo', max: 1, str: () => G.mouse() ? '뛰어올라 마우스로 발밑을 가리키고 [attack] 베면 튕겨 오른다' : '뛰어올라 [down] 누른 채 [attack] 베면 튕겨 오른다', cue: () => !G.fighting && !G.P.onGround && foeAt((x, y) => Math.abs(x) < 50 && y > 20 && y < 150) },
-    { id: 'aim', max: 1, str: () => '[attack] 마우스가 가리키는 쪽을 벤다 — 위와 아래도', cue: () => G.mouse() && !G.touch && !G.fighting && foeAt((x, y) => Math.abs(x) < 200 && Math.abs(y) > 50 && Math.abs(y) < 180), done: () => G.mouse() && G.P.atkT > 0 && G.P.atkDir !== 'side' },
+    { id: 'aim', max: 1, str: () => '[attack] 마우스가 가리키는 쪽을 벤다. 위와 아래도 된다', cue: () => G.mouse() && !G.touch && !G.fighting && foeAt((x, y) => Math.abs(x) < 200 && Math.abs(y) > 50 && Math.abs(y) < 180), done: () => G.mouse() && G.P.atkT > 0 && G.P.atkDir !== 'side' },
     { id: 'map', max: 1, str: () => '[map] 지나온 길을 지도로 보기', cue: () => { const n = Object.keys(G.S.visited).length; return n >= 4 && n <= 14 && !G.fighting && calmNow(); }, done: () => G.mode === 'map' },
     { id: 'journal', max: 1, str: () => G.touch ? '만난 이들의 이야기는 멈춤 메뉴의 기록장에' : '[journal] 만난 이들의 이야기를 기록장에서 보기', cue: () => { const n = Object.keys((G.S.story || {}).met || {}).length; return n >= 1 && n <= 3 && !G.fighting && calmNow(); }, done: () => G.mode === 'journal' },
   ];
@@ -354,7 +354,7 @@
   // 처음 켰을 때 한 번: 언어·난이도·글자 크기
   const HELLO = 'sporewood-hello-v1', TEXTS = [1, 1.2, 1.4]; let firstI = 0;
   const FIRST = () => [
-    { name: '언어 · Language', opts: ['한국어', 'English'], at: () => window.L10N.lang === 'en' ? 1 : 0, set: i => { window.L10N.set(i ? 'en' : 'ko', true); G.snd('tick'); } },
+    { name: 'Language', opts: ['한국어', 'English'], at: () => window.L10N.lang === 'en' ? 1 : 0, set: i => { window.L10N.set(i ? 'en' : 'ko', true); G.snd('tick'); } },
     { name: '난이도', opts: DIFF_N, at: () => DIFF_N.indexOf(G.difficulty), set: setDiff, note: () => G.DIFFS[G.difficulty].desc },
     { name: '글자 크기', opts: ['보통', '크게', '아주 크게'], at: () => Math.max(0, TEXTS.indexOf(opt.text)), set: i => { setOpt('text', TEXTS[i]); syncPanel(); G.snd('tick'); }, note: () => '안내 글과 대화가 이 크기로 보여요', big: true },
   ];
@@ -427,15 +427,15 @@
   // 타이틀 메뉴
   function titleItems() {
     const used = slotsUsed(), cur = slotInfo(slot) ? slot : used.sort((a, b) => slotInfo(b).at - slotInfo(a).at)[0], v = cur && slotInfo(cur);
-    return [v ? { label: '이어하기', sub: `${cur}번 칸 · ${v.room} · ${v.pct}%`, act: () => { setSlot(cur); G.begin(cur); } } : { label: '새 게임', sub: G.touch ? `난이도 ${G.difficulty}` : `‹ 난이도 ${G.difficulty} ›`, side: diffStep, act: () => { setSlot(1); G.begin(null); } },
-      { label: v ? '새 게임 · 저장 칸' : '저장 칸', act: () => open('slots', !!v) }, { label: '설정', act: () => G.toggleTune(true) }, { label: '업적', act: () => open('ach') }, { label: '제작 정보', act: () => open('credits') }];
+    return [v ? { label: '이어하기', sub: v.room, act: () => { setSlot(cur); G.begin(cur); } } : { label: '새 게임', sub: G.touch ? `난이도 ${G.difficulty}` : `‹ 난이도 ${G.difficulty} ›`, side: diffStep, act: () => { setSlot(1); G.begin(null); } },
+      { label: v ? '다른 칸' : '저장 칸', act: () => open('slots', !!v) }, { label: '설정', act: () => G.toggleTune(true) }, { label: '업적', act: () => open('ach') }, { label: '제작 정보', act: () => open('credits') }];
   }
 
   // ───────────── 설정 창 ─────────────
   // 한 줄 = 이름 + 고르는 단추들. data-live: 옆으로 옮기면 바로 바뀜
   const seg = (k, name, note, list) => `<div class="kr" data-row><span>${name}${note ? `<small>${note}</small>` : ''}</span><div class="seg" data-live data-opt="${k}">${list.map(([v, l]) => `<button type="button" data-v='${JSON.stringify(v)}'>${l}</button>`).join('')}</div></div>`;
   const html = {
-    screen: () => seg('text', '글자 크기', '안내 글과 대화', [[1, '보통'], [1.2, '크게'], [1.4, '아주 크게']]) + seg('tips', '도움말', '처음만: 처음 볼 때와 그 기술에 맞은 다음', [['all', '항상'], ['first', '처음만'], ['off', '끄기']]) + seg('lang', '언어 · Language', '', [['ko', '한국어'], ['en', 'English']]) + (fsCan() ? `<div class="kr" data-row><span>전체 화면<small>Alt + Enter로도 바뀌어요</small></span><button type="button" id="pf-fs">켜기</button></div>` : '') + seg('sharp', '그림 선명도', '느린 기기에서는 가볍게', [[2, '선명하게'], [1, '가볍게']]),
+    screen: () => seg('text', '글자 크기', '안내 글과 대화', [[1, '보통'], [1.2, '크게'], [1.4, '아주 크게']]) + seg('tips', '도움말', '처음만: 처음 볼 때와 그 기술에 맞은 다음', [['all', '항상'], ['first', '처음만'], ['off', '끄기']]) + seg('lang', 'Language', '', [['ko', '한국어'], ['en', 'English']]) + (fsCan() ? `<div class="kr" data-row><span>전체 화면<small>Alt + Enter로도 바뀌어요</small></span><button type="button" id="pf-fs">켜기</button></div>` : '') + seg('sharp', '그림 선명도', '느린 기기에서는 가볍게', [[2, '선명하게'], [1, '가볍게']]),
     pad: () => `<div id="pad-sec"><div class="tsec">게임패드</div><p class="tnote" id="pad-state"></p>${Object.entries(PAD_NAME).map(([a, n]) => `<div class="kr" data-row><span>${n}</span><output id="pad-${a}"></output><button type="button" data-padbind="${a}">바꾸기</button></div>`).join('')}
       ${seg('rumble', '진동', '', [[1, '세게'], [0.45, '약하게'], [0, '끄기']])}${seg('glyph', '단추 그림', '', [['auto', '자동'], ['xbox', 'A B X Y'], ['ps', '✕ ○ □ △'], ['nin', 'B A Y X']])}${seg('dead', '스틱 여유', '저절로 걸으면 넓게', [[0.2, '좁게'], [0.3, '보통'], [0.45, '넓게']])}
       <div class="kr" data-row><span></span><button type="button" id="pad-reset">패드 단추 처음대로</button></div></div>`,
@@ -457,7 +457,7 @@
   function syncPanel() {
     if (!panel) return;
     panel.querySelectorAll('[data-opt]').forEach(g => { const k = g.dataset.opt, v = JSON.stringify(k === 'lang' ? window.L10N.lang : opt[k]); g.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); }); });
-    for (const a in PAD_NAME) panel.querySelector('#pad-' + a).textContent = padBinds[a].map(i => GLYPH[style()][i]).join(' · ');
+    for (const a in PAD_NAME) panel.querySelector('#pad-' + a).textContent = padBinds[a].map(i => GLYPH[style()][i]).join(', ');
     panel.querySelectorAll('[data-padbind]').forEach(b => { b.textContent = '바꾸기'; b.classList.remove('on'); });
     panel.querySelector('#pad-state').textContent = pads().length ? '게임패드가 연결되어 있어요. 이동은 왼쪽 스틱이나 십자키예요.' : '게임패드를 연결하고 아무 단추나 누르면 바로 쓸 수 있어요.';
     const fb = panel.querySelector('#pf-fs'); if (fb) fb.textContent = fsEl() ? '끄기' : '켜기';

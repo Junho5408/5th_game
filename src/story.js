@@ -217,7 +217,7 @@
 
   // 화면 글
   const UI = {
-    talk: '말 걸기', look: '기억 만지기', next: '다음', skip: '건너뛰기', pick: '고르기', ok: '결정', flip: '빛과 그늘 뒤집기', light: '밝은 쪽', shade: '그늘 쪽', close: '닫기', mem: '기억', tapNext: '화면을 눌러 넘기기',
+    talk: '말 걸기', look: '기억 만지기', next: '다음', skip: '건너뛰기', pick: '고르기', ok: '결정', flip: '빛과 그늘 뒤집기', light: '밝은 쪽', shade: '그늘 쪽', close: '닫기', mem: '기억', turn: '넘기기', tapNext: '화면을 눌러 넘기기',
     took: '부탁을 맡았다', done: '부탁을 들어주었다', gem: '포자 결정', deliver: '편지를 곁에 놓아두었다', enough: '들려줄 이야기가 생겼다', chain: '이어 울린 고리',
     journal: '기록장', tabs: ['인물', '부탁', '기억', '모은 것'], nobody: '아직 만난 이가 없다', noquest: '아직 맡은 부탁이 없다', unknown: '? ? ?', where: '지금 있는 곳', riding: '갓 위', charm: '정표', reward: '받은 것', prog: '지금까지', dawn: '마중', flipNote: '달그림자를 얻으면 뒤집어 볼 수 있다', notyet: '어딘가에 아직 떠 있다', view: '펼쳐 보기', garland: '끝낸 부탁의 정표는 숲 입구 휴식처에 걸린다',
   };
@@ -316,7 +316,7 @@
       if (D.end) D.end();
     }
     function accept(id) { st().q[id] = 1; G.snd('item'); G.popup(tr(QUESTS[id].name), tr(UI.took)); }
-    function finish(id) { const s = st(); if (s.q[id] === 2) return; s.q[id] = 2; G.S.shards += QUESTS[id].gem; G.snd('ability'); G.popup(tr(QUESTS[id].name), `${tr(UI.done)}  ·  ${tr(UI.gem)} +${QUESTS[id].gem}`); G.save(); }
+    function finish(id) { const s = st(); if (s.q[id] === 2) return; s.q[id] = 2; G.S.shards += QUESTS[id].gem; G.snd('ability'); G.popup(tr(QUESTS[id].name), `${tr(UI.done)}, ${tr(UI.gem)} +${QUESTS[id].gem}`); G.save(); }
     // 창을 닫을 때: 넘기느라 누르고 있던 공격·점프가 그대로 이어지지 않게
     function cut() { for (const a of ['attack', 'jump', 'dash', 'up', 'heal', 'skill', 'shade']) { G.held[a] = false; G.pressed[a] = false; } Object.assign(P, { atkBuf: 0, jumpBuf: 0, dashBuf: 0, skillBuf: 0, shadeBuf: 0 }); }
     function back() { cut(); G.mode = 'play'; hush = 0.25; }
@@ -411,7 +411,7 @@
     }
     function tell() {
       const k = facts(), s = k.s, ready = { gems: k.gems >= 3, geode: k.geode, letters: k.letters >= 3, rings: k.rings >= 3, under: k.under >= 6, glow4: k.mem >= 4, glow8: k.mem >= 8, glow12: k.mem >= 12 };
-      for (const id in ready) { const q = id.replace(/\d+/, ''); if (ready[id] && s.q[q] === 1 && !s.told[id]) { s.told[id] = 1; const node = nextNode(QUESTS[q].who, k); if (id.startsWith('glow') && !/^m\d/.test(node ? node.id : '')) continue; say(`${tr(QUESTS[q].name)}  ·  ${tr(UI.enough)}`, '#ffe9a8', 3.2); G.snd('ready'); return; } }
+      for (const id in ready) { const q = id.replace(/\d+/, ''); if (ready[id] && s.q[q] === 1 && !s.told[id]) { s.told[id] = 1; const node = nextNode(QUESTS[q].who, k); if (id.startsWith('glow') && !/^m\d/.test(node ? node.id : '')) continue; say(`${tr(QUESTS[q].name)}. ${tr(UI.enough)}`, '#ffe9a8', 3.2); G.snd('ready'); return; } }
     }
     function voice(id, letter) { if (letter || !id) { G.snd('step', 0); return; } G.snd(WHO[id].voice, here.find(h => h.id === id)?.x ?? null); }
 
@@ -710,23 +710,25 @@
     const center = (text, x, y, size, col, font = G.FONT, maxW = 0) => { const c = G.ctx; c.font = `${size}px ${font}`; c.textAlign = 'center'; c.fillStyle = col; const ls = maxW ? even(text, maxW) : [text]; ls.forEach((s, i) => c.fillText(s, x, y + i * size * 1.45)); return ls.length; };
     // 배우는 손짓이 없는 휴대폰에서는 '화면을 눌러'로
     function hintRow(list, x, y) { G.hints(G.TOUCH ? [['↑', tr(UI.tapNext)]].concat(list.filter(l => l[2])).map(l => l.slice(0, 2)) : list.map(l => l.slice(0, 2)), x, y, DIM); }
-    function tapButton(label, x, y, w, act) { const c = G.ctx; G.roundRect(x, y, w, 34, 9); c.fillStyle = 'rgba(9,18,20,0.75)'; c.fill(); c.strokeStyle = 'rgba(236,228,204,0.4)'; c.lineWidth = 1; c.stroke(); center(label, x + w / 2, y + 22, 14, BONE); G.zone(x, y, w, 34, act); }
+    // 상자 없는 글자 단추 (src/ui.js). 터치에서도 넉넉히 눌리게 자리는 그대로
+    function tapButton(label, x, y, w, act, mat) { center(label, x + w / 2, y + 23, 17, mat ? INKS.fg : BONE, G.DISPLAY); G.zone(x, y - 4, w, 42, act); }
+    // 기록장은 종이라 글이 먹색이다. 어둠 위에서 쓰는 색을 넘겨도 종이에 맞는 먹으로 바뀜
+    const INKS = window.UIK.INK, inkOf = window.UIK.inkOf;
     function drawTalk(t) {
       const D = talk, c = G.ctx, line = D.lines[D.i]; if (!line) return;
       const x = 48, y = 372, w = 864, h = 154, letter = !!line.w, full = D.n >= line.text.length, sp = !full && !letter ? Math.abs(sw(t, 17)) : 0;
       const g = c.createLinearGradient(0, 330, 0, 430); g.addColorStop(0, 'rgba(3,7,9,0)'); g.addColorStop(1, 'rgba(3,7,9,0.97)'); c.save(); c.globalAlpha = ez(D.t / 0.3); c.fillStyle = g; c.fillRect(0, 330, W0, 210); c.restore();
-      G.panel(x, y, w, h);
-      c.save(); c.beginPath(); c.arc(x + 82, y + 74, 58, 0, 7); const rg = c.createRadialGradient(x + 70, y + 50, 6, x + 82, y + 74, 60); rg.addColorStop(0, letter ? '#54688a' : '#4d7a68'); rg.addColorStop(1, '#0f2224'); c.fillStyle = rg; c.fill(); c.clip();
-      if (letter) { c.save(); c.translate(x + 82, y + 76); c.scale(4.6, 4.6); CHARM.letters(t); c.restore(); } else if (D.who) { const k = facts(); big(D.who, x + 82 + FACE[D.who][1], y + 124 + FACE[D.who][2], FACE[D.who][0], 1, t, { ...stateOf(D.who, k, D.npc), talk: sp, bow: D.who === 'post' ? Math.max(0, sw(D.t, 1.7)) * 0.7 : 0, ride: false }); }
-      c.restore(); c.beginPath(); c.arc(x + 82, y + 74, 58, 0, 7); c.strokeStyle = 'rgba(236,228,204,0.5)'; c.lineWidth = 2; c.stroke();
-      const name = tr(letter ? LETTERS[line.w].to : WHO[D.who].name); c.textAlign = 'left'; c.font = `24px ${G.DISPLAY}`; c.fillStyle = GOLD; c.fillText(name, x + 164, y + 40); const nw = c.measureText(name).width; if (!letter) { c.font = `13px ${G.FONT}`; c.fillStyle = DIM; c.fillText(tr(WHO[D.who].kind), x + 176 + nw, y + 39); }
+      c.save(); c.translate(x + 82, y + 84); G.draw.halo(92, letter ? '#7a94c4' : '#6fae98', 0.4); c.restore();   // 틀 없이, 말하는 이가 어둠 속에 서 있음
+      if (letter) { c.save(); c.translate(x + 82, y + 76); c.scale(4.6, 4.6); CHARM.letters(t); c.restore(); } else if (D.who) { const k = facts(); c.save(); c.beginPath(); c.rect(x - 48, 0, 236, H0); c.clip(); big(D.who, x + 82 + FACE[D.who][1], y + 124 + FACE[D.who][2], FACE[D.who][0], 1, t, { ...stateOf(D.who, k, D.npc), talk: sp, bow: D.who === 'post' ? Math.max(0, sw(D.t, 1.7)) * 0.7 : 0, ride: false }); c.restore(); }
+      const name = tr(letter ? LETTERS[line.w].to : WHO[D.who].name); c.textAlign = 'left'; c.font = `24px ${G.DISPLAY}`; c.fillStyle = BONE; c.fillText(name, x + 164, y + 40); const nw = c.measureText(name).width; if (!letter) { c.font = `13px ${G.FONT}`; c.fillStyle = DIM; c.fillText(tr(WHO[D.who].kind), x + 176 + nw, y + 39); }
       const face0 = letter ? G.DISPLAY : G.FONT, key0 = line.text + G.textScale(); if (D.wrapKey !== key0) { D.wrapKey = key0; D.size = fit(line.text, letter ? 25 : 23, face0, 660, z => z > 27 ? 2 : 3); c.font = `${D.size}px ${face0}`; D.wrapped = G.wrap(line.text, 660); } c.font = `${D.size}px ${face0}`; const lh0 = D.wrapped.length > 2 ? 33 : Math.max(33, D.size * 1.36);
       let left = Math.floor(D.n); c.fillStyle = letter ? '#fff3d8' : '#fbf6e6'; D.wrapped.forEach((s, i) => { if (left > 0) c.fillText(s.slice(0, left), x + 164, y + (D.wrapped.length > 2 ? 72 : 78) + i * lh0); left -= s.length + 1; });
       if (full && !asking()) { c.save(); c.translate(x + w - 38, y + h - 30 + sw(t, 5) * 2.4); poly([[-8, -4], [8, -4], [0, 7]])(); c.fillStyle = GOLD; c.fill(); c.restore(); }
       if (asking()) {
-        const n = D.ask.length, bw = 330, bh = 44, bx = x + w - bw, by = y - 14 - n * (bh + 8);
-        D.ask.forEach((a, i) => { const yy = by + i * (bh + 8), sel = i === D.sel; G.roundRect(bx, yy, bw, bh, 11); c.fillStyle = sel ? 'rgba(66,52,22,0.97)' : 'rgba(12,24,26,0.94)'; c.fill(); c.strokeStyle = sel ? GOLD : 'rgba(236,228,204,0.35)'; c.lineWidth = sel ? 2 : 1.2; c.stroke(); c.textAlign = 'left'; c.font = `20px ${G.FONT}`; c.fillStyle = sel ? '#fff' : BONE; c.fillText(tr(a), bx + 40, yy + 29); if (sel) G.knot(bx + 22, yy + bh / 2, 4.4, GOLD, true); G.zone(bx, yy, bw, bh, () => { talk && asking() && choose(i); }, () => { if (talk && talk.sel !== i) { talk.sel = i; G.snd('tick'); } }); });
-        if (!G.TOUCH) G.hints([[G.sys('move'), tr(UI.pick)], [G.lab('jump'), tr(UI.ok)]], bx + bw / 2, by - 18, DIM);
+        const n = D.ask.length, U = window.UIK, bh = 44, by = y - 14 - n * (bh + 8); c.font = `22px ${G.DISPLAY}`; const bw = Math.min(520, Math.max(...D.ask.map(a => c.measureText(tr(a)).width)) + 70), bx = x + w - bw;
+        U.pool(bx - 10, by - 6, bw + 20, n * (bh + 8) + 12, 0.95);
+        D.ask.forEach((a, i) => { const yy = by + i * (bh + 8), sel = i === D.sel; U.word(tr(a), bx + 40, yy + 30, { size: 22, on: sel, max: bw - 60, act: null }); G.zone(bx, yy, bw, bh, () => { talk && asking() && choose(i); }, () => { if (talk && talk.sel !== i) { talk.sel = i; G.snd('tick'); } }); });
+        if (!G.TOUCH) G.hints([[G.sys('move'), tr(UI.pick)], [G.lab('jump'), tr(UI.ok)]], x + w - 126, y + 32, DIM);
       } else { if (G.TOUCH) tapButton(tr(UI.skip), x + w - 124, y + 16, 104, skipTalk); else G.hints([[G.lab('jump'), tr(UI.next)], [G.lab('dash'), tr(UI.skip)]], x + w - 126, y + 32, DIM); G.zone(0, 0, W0, H0, advance); }
     }
     function dark(a = 1) { const c = G.ctx; c.fillStyle = `rgba(5,8,11,${a})`; c.fillRect(0, 0, W0, H0); }
@@ -734,7 +736,7 @@
       const o = scene, m = o.m, c = G.ctx, open = ez(o.t0 = Math.max(o.t0 || 0, o.t / 0.5)); dark(open);
       c.save(); c.globalAlpha = open; theatre(m.id, o.side, o.t + (o.side ? 2 : 0), SX, SY, 1, o.flipT);
       const lines = m[o.side ? 'shade' : 'light'], n = memShown();
-      c.textAlign = 'left'; c.font = `17px ${G.DISPLAY}`; c.fillStyle = GOLD; c.fillText(tr(m.title), SX + 6, SY - 10); c.textAlign = 'right'; c.font = `14px ${G.FONT}`; c.fillStyle = o.side ? '#b9c4ff' : '#ffdf9a'; if (G.S.shade) c.fillText(tr(o.side ? UI.shade : UI.light), SX + SW - 6, SY - 11);
+      c.textAlign = 'left'; c.font = `17px ${G.DISPLAY}`; c.fillStyle = BONE; c.fillText(tr(m.title), SX + 6, SY - 10); c.textAlign = 'right'; c.font = `14px ${G.FONT}`; c.fillStyle = o.side ? '#b9c4ff' : '#ffdf9a'; if (G.S.shade) c.fillText(tr(o.side ? UI.shade : UI.light), SX + SW - 6, SY - 11);
       lines.forEach((s, i) => { if (i >= n) return; c.save(); c.globalAlpha = open * cl((o.t - 0.5 - i * 1.7) / 0.6); center(tr(s), W0 / 2, 432 + i * 38, fit(tr(s), 24, G.DISPLAY, 880, () => 1, 1.2), o.side ? '#dfe6ff' : '#fff3d8', G.DISPLAY); c.restore(); });
       c.restore(); const y = 524;
       if (G.TOUCH) { if (G.S.shade) tapButton(tr(UI.flip), W0 / 2 - 100, 494, 200, flipMem); tapButton(tr(UI.close), SX + SW - 90, 494, 90, closeScene); } else G.hints([[G.lab('jump'), tr(o.t < 2.4 ? UI.next : UI.close)], ...(G.S.shade ? [[G.lab('shade'), tr(UI.flip)]] : [])], W0 / 2, y, DIM);
@@ -742,7 +744,7 @@
     }
     function drawIntro(t) {
       const o = scene, k = o.cards[o.i], c = G.ctx, D = CARD(o), a = cl(o.t / 0.45) * cl((D - o.t) / 0.4); dark(1); c.save(); c.globalAlpha = a; theatre(k.pic, 0, o.t + 0.6); c.globalAlpha = a * cl((o.t - 0.35) / 0.5); center(tr(k.text), W0 / 2, 452, 28, '#fff3d8', G.DISPLAY, 860); c.restore();
-      for (let j = 0; j < o.cards.length; j++) G.knot(W0 / 2 + (j - (o.cards.length - 1) / 2) * 18, 494, j === o.i ? 3.5 : 2.5, j <= o.i ? GOLD : 'rgba(236,228,204,0.35)', j === o.i); skipHint();
+      skipHint();
     }
     function skipHint() { if (G.TOUCH) tapButton(tr(UI.skip), W0 - 128, 494, 108, () => { scene && (scene.i = scene.cards.length, closeScene()); }); else G.hints([[G.lab('jump'), tr(UI.next)], [G.lab('dash'), tr(UI.skip)]], W0 - 130, 520, DIM); G.zone(0, 0, W0, H0, () => { if (scene && scene.t > 0.25) nextCard(); }); }
     // 뒷이야기: 아침이 오는 숲. 만난 이들이 하나씩, 기억을 다 모았으면 마중 장면
@@ -791,18 +793,20 @@
       G.on(q.getContext('2d'), () => { G.ctx.scale(0.5, 0.5); c = G.ctx; paper(id, side, 2.4); }); return thumbs[k] = q;
     }
     function circleFace(id, x, y, r, t, k, dim) {
-      const c = G.ctx; c.save(); c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = dim ? '#101c1e' : '#28504a'; c.fill(); c.clip();
+      const c = G.ctx; c.save(); c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = dim ? 'rgba(43,26,24,0.16)' : '#2f5a50'; c.fill(); c.clip();
       if (!dim) big(id, x + FACE[id][1] * r / 58, y + (50 + FACE[id][2]) * r / 58, FACE[id][0] * r / 58, 1, t, { ...stateOf(id, k), ride: false }); c.restore();
-      c.beginPath(); c.arc(x, y, r, 0, 7); c.strokeStyle = dim ? 'rgba(236,228,204,0.22)' : 'rgba(236,228,204,0.5)'; c.lineWidth = 1.6; c.stroke();
+      c.beginPath(); c.arc(x, y, r, 0, 7); c.strokeStyle = dim ? INKS.dim : INKS.fg; c.lineWidth = 1.6; c.stroke();
     }
-    const put = (s, x, y, size, col, font = G.FONT, align = 'left') => { const c = G.ctx; c.font = `${size}px ${font}`; c.textAlign = align; c.fillStyle = col; c.fillText(s, x, y); return c.measureText(s).width; };
-    const block = (s, x, y, size, col, w, lh = 1.6) => { const c = G.ctx; c.font = `${size}px ${G.FONT}`; c.textAlign = 'left'; c.fillStyle = col; const ls = G.wrap(s, w); ls.forEach((v, i) => c.fillText(v, x, y + i * size * lh)); return y + ls.length * size * lh; };
-    function rowBox(x, y, w, h, on, act, i) { const c = G.ctx; G.roundRect(x, y, w, h, 10); c.fillStyle = on ? 'rgba(242,195,91,0.17)' : 'rgba(236,228,204,0.045)'; c.fill(); c.strokeStyle = on ? 'rgba(242,195,91,0.8)' : 'rgba(236,228,204,0.16)'; c.lineWidth = 1.1; c.stroke(); G.zone(x, y, w, h, () => { if (!jr) return; if (jr.sel[jr.tab] === i) act && act(); else { jr.sel[jr.tab] = i; G.snd('tick'); if (G.TOUCH && act) act(); } }); }
+    const put = (s, x, y, size, col, font = G.FONT, align = 'left') => { const c = G.ctx; c.font = `${size}px ${font}`; c.textAlign = align; c.fillStyle = inkOf(col); c.fillText(s, x, y); return c.measureText(s).width; };
+    const block = (s, x, y, size, col, w, lh = 1.6) => { const c = G.ctx; c.font = `${size}px ${G.FONT}`; c.textAlign = 'left'; c.fillStyle = inkOf(col); const ls = G.wrap(s, w); ls.forEach((v, i) => c.fillText(v, x, y + i * size * lh)); return y + ls.length * size * lh; };
+    // 기록장의 줄: 상자 없음. 고른 줄 앞에만 붉은 먹으로 잎칼
+    const dot = (x, y, r, full) => { const c = G.ctx; c.beginPath(); c.arc(x, y, r, 0, 7); if (full) { c.fillStyle = INKS.fg; c.fill(); } else { c.strokeStyle = INKS.mid; c.lineWidth = 1.4; c.stroke(); } };
+    function rowBox(x, y, w, h, on, act, i) { if (on) window.UIK.mark(x + 5, y + h / 2, 'paper', 18); G.zone(x, y, w, h, () => { if (!jr) return; if (jr.sel[jr.tab] === i) act && act(); else { jr.sel[jr.tab] = i; G.snd('tick'); if (G.TOUCH && act) act(); } }); }
     function drawJournal(t) {
-      const c = G.ctx, k = facts(), s = k.s, X = 44, Y = 26, W = 872, H = 488; c.fillStyle = '#060d0f'; c.fillRect(0, 0, W0, H0); G.panel(X, Y, W, H);
+      const c = G.ctx, k = facts(), s = k.s, X = 44, Y = 26, W = 872, H = 488; c.fillStyle = '#060a0d'; c.fillRect(0, 0, W0, H0); window.UIK.paper(X, Y, W, H);
       put(tr(UI.journal), X + 34, Y + 50, 30, BONE, G.DISPLAY);
-      UI.tabs.forEach((n, i) => { const x = X + 210 + i * 132, on = jr.tab === i; put(tr(n), x + 58, Y + 48, 21, on ? '#fff' : DIM, G.DISPLAY, 'center'); if (on) { c.fillStyle = GOLD; c.fillRect(x + 22, Y + 58, 72, 2); G.knot(x + 58, Y + 59, 3.6, GOLD, true); } G.zone(x, Y + 16, 118, 48, () => setTab(i)); });
-      if (G.TOUCH) tapButton(tr(UI.close), X + W - 122, Y + 24, 92, closeJournal); else put(`${tr(UI.mem)} ${k.mem} / ${MEMS.length}`, X + W - 34, Y + 48, 15, DIM, G.FONT, 'right');
+      UI.tabs.forEach((n, i) => { const x = X + 210 + i * 132, on = jr.tab === i; put(tr(n), x + 58, Y + 48, 21, on ? '#fff' : DIM, G.DISPLAY, 'center'); if (on) { const tw = c.measureText(tr(n)).width; c.strokeStyle = INKS.hot; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); c.moveTo(x + 58 - tw / 2 - 3, Y + 57); c.quadraticCurveTo(x + 58, Y + 60, x + 58 + tw / 2 + 4, Y + 56); c.stroke(); } G.zone(x, Y + 16, 118, 48, () => setTab(i)); });
+      if (G.TOUCH) tapButton(tr(UI.close), X + W - 122, Y + 24, 92, closeJournal, 1); else put(`${tr(UI.mem)} ${k.mem} / ${MEMS.length}`, X + W - 34, Y + 48, 15, DIM, G.FONT, 'right');
       const top = Y + 82, DX = X + 346, DW = W - 346 - 38;
       if (jr.tab === 0) {
         IDS.forEach((id, i) => { const y = top + i * 60, met = s.met[id], on = jr.sel[0] === i; rowBox(X + 28, y, 290, 53, on, null, i); circleFace(id, X + 60, y + 26, 21, on ? t : i, k, !met); put(met ? tr(WHO[id].name) : tr(UI.unknown), X + 94, y + 34, 21, met ? (on ? '#fff' : BONE) : DIM, G.DISPLAY); });
@@ -816,10 +820,10 @@
       } else if (jr.tab === 1) {
         const list = Object.keys(QUESTS).filter(q => k.q(q)).sort((a, b) => k.q(a) - k.q(b)); jr.sel[1] = Math.min(jr.sel[1], Math.max(0, list.length - 1));
         if (!list.length) put(tr(UI.noquest), W0 / 2, top + 170, 18, DIM, G.FONT, 'center');
-        list.forEach((q, i) => { const y = top + i * 38, on = jr.sel[1] === i, fin = k.q(q) === 2; rowBox(X + 28, y, 290, 34, on, null, i); G.knot(X + 48, y + 17, 4, fin ? GOLD : 'rgba(236,228,204,0.5)', fin); put(tr(QUESTS[q].name), X + 66, y + 24, 18, on ? '#fff' : fin ? DIM : BONE, G.DISPLAY); if (QUESTS[q].max > 1) put(`${progress(q, k)} / ${QUESTS[q].max}`, X + 304, y + 23, 13, DIM, G.FONT, 'right'); });
+        list.forEach((q, i) => { const y = top + i * 38, on = jr.sel[1] === i, fin = k.q(q) === 2; rowBox(X + 28, y, 290, 34, on, null, i); dot(X + 48, y + 17, 4, fin); put(tr(QUESTS[q].name), X + 66, y + 24, 18, on ? '#fff' : fin ? DIM : BONE, G.DISPLAY); if (QUESTS[q].max > 1) put(`${progress(q, k)} / ${QUESTS[q].max}`, X + 304, y + 23, 13, DIM, G.FONT, 'right'); });
         const q = list[jr.sel[1]]; if (q) {
           const o = QUESTS[q], fin = k.q(q) === 2; circleFace(o.who, DX + 44, top + 44, 42, t, k); put(tr(o.name), DX + 106, top + 42, 30, '#fff', G.DISPLAY); put(tr(WHO[o.who].name), DX + 108, top + 68, 16, DIM); let y = block(tr(o.desc), DX, top + 128, 18, fin ? DIM : BONE, DW);
-          if (o.max > 1) { put(tr(UI.prog), DX, y + 22, 15, DIM); for (let i = 0; i < o.max; i++) G.knot(DX + 100 + i * 20, y + 17, 5, i < progress(q, k) ? GOLD : 'rgba(236,228,204,0.25)', i < progress(q, k)); y += 34; }
+          if (o.max > 1) { put(tr(UI.prog), DX, y + 22, 15, DIM); for (let i = 0; i < o.max; i++) dot(DX + 100 + i * 20, y + 17, 5, i < progress(q, k)); y += 34; }
           if (fin) { y = block(tr(o.done), DX, y + 24, 18, '#ffe9a8', DW); c.save(); c.translate(DX + 24, y + 26); c.scale(1.7, 1.7); CHARM[q](t); c.restore(); put(`${tr(UI.charm)}   ${tr(o.charm)}`, DX + 58, y + 32, 16, BONE); }
         }
         put(tr(UI.garland), X + 34, Y + H - 24, 14, DIM);
@@ -828,12 +832,12 @@
         const cw = 192, ch = 88, n = MEMS.length + (s.dawn ? 1 : 0);
         for (let i = 0; i < n; i++) {
           const m = MEMS[i], col = i % 4, row = i < 12 ? Math.floor(i / 4) : 3, x = X + 32 + col * (cw + 13), y = top + row * (ch + 34), v = m && s.mem[m.id], on = jr.sel[2] === i; if (!m) { rowBox(X + W - 214, Y + H - 46, 180, 32, on, jrOpen, i); put(tr(UI.dawn), X + W - 124, Y + H - 24, 18, '#ffe9a8', G.DISPLAY, 'center'); continue; }
-          G.roundRect(x, y, cw, ch, 9); c.save(); c.clip(); if (v) c.drawImage(thumb(m.id, 0), x, y, cw, ch); else { c.fillStyle = 'rgba(236,228,204,0.05)'; c.fill(); } if (v === 3) { c.beginPath(); c.moveTo(x + cw, y); c.lineTo(x + cw, y + ch); c.lineTo(x + cw * 0.42, y + ch); c.lineTo(x + cw * 0.62, y); c.closePath(); c.clip(); c.drawImage(thumb(m.id, 1), x, y, cw, ch); } c.restore();
-          if (!v) orb(x + cw / 2, y + ch / 2, 9, 0.9, 0); G.roundRect(x, y, cw, ch, 9); c.strokeStyle = on ? GOLD : 'rgba(236,228,204,0.25)'; c.lineWidth = on ? 2.4 : 1.1; c.stroke();
+          G.roundRect(x, y, cw, ch, 9); c.save(); c.clip(); if (v) c.drawImage(thumb(m.id, 0), x, y, cw, ch); else { c.fillStyle = 'rgba(70,36,18,0.14)'; c.fill(); } if (v === 3) { c.beginPath(); c.moveTo(x + cw, y); c.lineTo(x + cw, y + ch); c.lineTo(x + cw * 0.42, y + ch); c.lineTo(x + cw * 0.62, y); c.closePath(); c.clip(); c.drawImage(thumb(m.id, 1), x, y, cw, ch); } c.restore();
+          if (!v) orb(x + cw / 2, y + ch / 2, 9, 0.9, 0); G.roundRect(x, y, cw, ch, 9); c.strokeStyle = on ? INKS.hot : INKS.dim; c.lineWidth = on ? 2.6 : 1.1; c.stroke(); if (on) window.UIK.mark(x + 20, y + ch + 16, 'paper', 18);
           put(v ? tr(m.title) : tr(UI.unknown), x + cw / 2, y + ch + 21, 16, v ? (on ? '#fff' : BONE) : DIM, G.DISPLAY, 'center'); G.zone(x, y, cw, ch + 28, () => { if (!jr) return; if (jr.sel[2] === i || G.TOUCH) { jr.sel[2] = i; jrOpen(); } else { jr.sel[2] = i; G.snd('tick'); } });
         }
       }
-      if (!G.TOUCH) { const list = [['←→', UI.tabs.map(tr).join(' · ')], ...(jr.tab === 2 && s.mem[(MEMS[jr.sel[2]] || {}).id] ? [[G.sys('ok'), tr(UI.view)]] : []), [G.sys('back'), tr(UI.close)]]; if (jr.tab !== 1) G.hints(list, jr.tab === 2 && s.dawn ? W0 / 2 - 120 : W0 / 2, Y + H - 20, DIM); else G.hints(list, W0 / 2 + 200, Y + H - 28, DIM); }
+      if (!G.TOUCH) { const list = [['←→', tr(UI.turn)], ...(jr.tab === 2 && s.mem[(MEMS[jr.sel[2]] || {}).id] ? [[G.sys('ok'), tr(UI.view)]] : []), [G.sys('back'), tr(UI.close)]]; if (jr.tab !== 1) G.hints(list, jr.tab === 2 && s.dawn ? W0 / 2 - 120 : W0 / 2, Y + H - 20, INKS.mid, 'paper'); else G.hints(list, W0 / 2 + 200, Y + H - 28, INKS.mid, 'paper'); }
     }
     // 플레이 중에 겹쳐 그리는 것: 말 걸기 표시, 짧은 말풍선, 아래 자막
     function pop(text, x, y, a) { const c = G.ctx; c.save(); c.globalAlpha = a; c.font = `16px ${G.FONT}`; const w = c.measureText(text).width + 26; x = Math.max(w / 2 + 8, Math.min(W0 - w / 2 - 8, x)); G.roundRect(x - w / 2, y - 26, w, 32, 11); c.fillStyle = 'rgba(255,248,226,0.95)'; c.fill(); poly([[x - 6, y + 5], [x + 6, y + 5], [x, y + 13]])(); c.fill(); c.textAlign = 'center'; c.fillStyle = '#2a1d1a'; c.fillText(text, x, y - 4); c.restore(); }

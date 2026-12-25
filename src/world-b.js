@@ -173,7 +173,7 @@
     r.lifts.push({ x: 21, y: 25, w: 4, to: [21, 16], v: 76, ph: 0 }, { x: 26, y: 15, w: 4, to: [26, 12], v: 40, ph: 0 });
     r.stars = [{ x: 30, y: 21, vx: -84, vy: 0, every: 2.6, ph: 0 }]; r.fill(35, 11, 39, 12, '#').fill(1, 13, 6, 14, '#').fill(8, 16, 9, 16, '=').fill(35, 26, 38, 26, '=').fill(28, 31, 30, 31, '=');
     r.ent('lamp', 27, 31).ent('lamp', 9, 27).ent('V', 24, 8).ent('g', 3, 12).ent('E', 26, 42).ent('G', 2, 12).ent('G', 37, 25);
-    r.text(3, 34, '언 폭포는 벽이 된다 — 벽 점프').text(21, 28, '물레는 빛에서만 돈다');
+    r.text(3, 34, '언 폭포는 벽처럼 탈 수 있다').text(21, 28, '물레는 빛에서만 돈다');
     r.links = { left: { to: 'moon2', at: 'b' }, right: { to: 'moon5', at: 'a' } };
   }
   // 빛살 회랑: 살을 에는 빛살이 그림자에서는 다리가 됨
@@ -194,7 +194,7 @@
     r.fill(40, 2, 41, 11, '#').fill(40, 12, 41, 19, 'q').gates.push({ x0: 40, y0: 12, x1: 41, y1: 19, g: 1 }); r.fill(22, 20, 28, 20, '.').fill(22, 21, 28, 21, '^');
     r.fill(47, 16, 51, 16, '='); r.stars = [{ x: 30, y: 12, vx: -70, vy: 26, every: 2.4, ph: 0, len: 16 }];
     r.ent('R', 6, 19).ent('lamp', 24, 8).ent('lamp', 36, 9).ent('g', 36, 19).ent('i', 12, 10).ent('H', 49, 15);
-    r.text(10, 14, '폭포를 얼리고 화로를 켜기').text(50, 12, '별길 시험 — 넘어져도 잃는 것은 없다');
+    r.text(10, 14, '폭포를 얼리고 화로를 켜기').text(50, 12, '별길 시험. 넘어져도 괜찮다');
     r.links = { left: { to: 'moon3', at: 'b' }, right: { to: 'moon6', at: 'a' } };
   }
   // 별길 시험: 별 덩굴·활공·달그림자를 쉬지 않고 이어 쓰는 길
@@ -207,7 +207,7 @@
     r.wind.push({ x0: 43, x1: 46, y0: 4, y1: 21, fy: -280, glide: true, by: 0 }, { x0: 55, x1: 58, y0: 4, y1: 21, fy: -280, glide: true, by: 1 });
     r.falls = [{ x0: 50, x1: 51, y0: 2, y1: 21 }]; r.flips = [{ x0: 62, x1: 65, y0: 18, y1: 18, s: 0 }, { x0: 72, x1: 75, y0: 18, y1: 18, s: 1, burn: true }, { x0: 84, x1: 87, y0: 17, y1: 17, s: 1, burn: true }, { x0: 90, x1: 90, y0: 2, y1: 21, s: 0 }];
     r.ent('k', 110, 19);
-    r.text(2, 14, '고리에서 고리로, 멈추지 않기').text(35, 14, '빛의 바람 · 그림자의 바람').text(105, 14, '나가는 문은 샘으로 이어진다 →');
+    r.text(2, 14, '고리에서 고리로, 멈추지 않기').text(35, 14, '바람도 빛과 그림자를 탄다').text(105, 14, '나가는 문은 샘으로 이어진다 →');
     r.links = { left: { to: 'moon5', at: 'b' }, right: { to: 'moon5', at: 'c' } };
   }
   // 기억의 회랑: 이긴 보스의 기억이 매달린 복도
@@ -254,7 +254,7 @@
   });
   Object.assign(sigils, {
     j: { name: '겹불씨', cost: 2, desc: '불씨를 던지면 위로 하나 더 날아간다' },
-    k: { name: '굳은 별빛', cost: 2, desc: '달그림자를 쓰면 곁의 탄이 게이지가 된다' },
+    k: { name: '굳은 별빛', cost: 2, desc: '달그림자로 날아오는 것을 삼켜 봉오리를 채운다' },
   });
 
   for (const id in rooms) if (rooms[id].still) rooms[id].flips ||= [];   // 뒤집을 발판이 없어도 빛/그림자는 뒤집힘
@@ -268,7 +268,7 @@
   // ───────────── 글 ─────────────
   const TXT = {
     rushTitle: '기억의 회랑', rushSub: '여섯 보스와 잇달아 겨루기', rushLock: n => `아직 만나지 못한 기억이 있다 (${n} / 6)`, rushGo: '회랑으로 들어가기',
-    rushFirst: '쓰러져도 잃는 것은 없다', rushNext: '숨을 돌렸다 · 체력 +2', wakeT: '기억에서 깨어났다', wakeS: n => n ? `보스 ${n}명을 넘었다 · 버섯 앞에서 다시` : '버섯 앞에서 다시 겨룰 수 있다',
+    rushFirst: '쓰러져도 잃는 것은 없다', rushNext: '숨을 돌려 체력 두 칸을 채웠다', wakeT: '기억에서 깨어났다', wakeS: n => n ? `보스 ${n}명을 넘었다. 버섯 앞에서 다시` : '버섯 앞에서 다시 겨룰 수 있다',
     grade: ['금빛', '은빛', '구릿빛'], doneT: g => `${g} 기억`, scarfOn: '기억 목도리 두르기', scarfOff: '기억 목도리 풀기', best: '최고 기록', none: '아직 기록이 없다',
     trialT: '별길 시험', trialOk: '별길을 끝까지 걸었다', trialBest: '새 기록', hits: n => `맞음 ${n}`,
   };
@@ -473,7 +473,7 @@
       const r = rush, S = E.S, g = gradeOf(r), old = S.rush, first = !old; rush = null;
       const rec = { t: Math.round(r.t * 10) / 10, hits: r.hits, grade: g, n: (old ? old.n : 0) + 1 };
       S.rush = old && (old.grade < g || (old.grade === g && old.t <= rec.t)) ? { ...old, n: rec.n } : rec;
-      home(); S.shards += first ? 120 : 40; snd('ability'); burst(cx(P), P.y, 50, SCARF[g], 320, 1.3, 4, -20); E.showBanner(TXT.doneT(TXT.grade[g]), `${clock(r.t)} · ${TXT.hits(r.hits)}${first ? ' · 기억 목도리를 얻었다' : ''}`, 5); E.saveGame();
+      home(); S.shards += first ? 120 : 40; snd('ability'); burst(cx(P), P.y, 50, SCARF[g], 320, 1.3, 4, -20); E.showBanner(TXT.doneT(TXT.grade[g]), `${clock(r.t)}, ${TXT.hits(r.hits)}${first ? '. 기억 목도리를 얻었다' : ''}`, 5); E.saveGame();
     }
     function home() { AUoff(); E.resetPlayer(); E.loadRoom('memory', { x: 22, y: 19 }); }
     const AUoff = () => E.AU.duck(false);
@@ -668,7 +668,7 @@
       const s = R.hall && spotNow(); shown = lerp(shown, s ? 1 : 0, E.rdt * 9);
       if (R.hall) {
         for (const [i, tx] of ORB.entries()) { const x = tx * T + 12 - E.cam.x, d = Math.abs(cx(P) - tx * T - 12); if (d < 60) { const kind = ECHO[RUSH[i]][0]; c.globalAlpha = 1 - d / 60; note(S[FLAG[kind]] ? RAGE[kind].name : '?', x, (7.4 + (i % 2) * 1.6) * T + 54 - E.cam.y, 14, '#dfe8ff'); c.globalAlpha = 1; } }
-        if (s === 'cap') { const n = beaten(), x = R.hall.x * T + 12 - E.cam.x, y = R.hall.y * T - 170 - E.cam.y, r = S.rush; c.globalAlpha = shown; note(TXT.rushTitle, x, y - 18, 22, '#dfe8ff'); note(n < 6 ? TXT.rushLock(n) : TXT.rushSub, x, y + 4, 14, UI.bone); if (n >= 6) { note(r ? `${TXT.best}  ${TXT.grade[r.grade]} · ${clock(r.t)} · ${TXT.hits(r.hits)}` : TXT.none, x, y + 24, 13, r ? SCARF[r.grade] : 'rgba(236,228,204,0.7)'); E.hints([[E.TOUCH ? '↑' : E.lab('up'), TXT.rushGo]], x, y + 48, '#cfdcff'); } }
+        if (s === 'cap') { const n = beaten(), x = R.hall.x * T + 12 - E.cam.x, y = R.hall.y * T - 170 - E.cam.y, r = S.rush; c.globalAlpha = shown; note(TXT.rushTitle, x, y - 18, 22, '#dfe8ff'); note(n < 6 ? TXT.rushLock(n) : TXT.rushSub, x, y + 4, 14, UI.bone); if (n >= 6) { note(r ? `${TXT.best}  ${TXT.grade[r.grade]}, ${clock(r.t)}, ${TXT.hits(r.hits)}` : TXT.none, x, y + 24, 13, r ? SCARF[r.grade] : 'rgba(236,228,204,0.7)'); E.hints([[E.TOUCH ? '↑' : E.lab('up'), TXT.rushGo]], x, y + 48, '#cfdcff'); } }
         else if (s === 'peg') { c.globalAlpha = shown; E.hints([[E.TOUCH ? '↑' : E.lab('up'), S.scarfOff ? TXT.scarfOn : TXT.scarfOff]], R.hall.peg * T + 12 - E.cam.x, 20 * T - 72 - E.cam.y, SCARF[S.rush.grade]); }
       }
       c.restore();

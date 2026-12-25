@@ -36,7 +36,7 @@
     ['jumpCut', '점프 끊기', 0.2, 1, 0.05, 0.45, '×', '버튼을 일찍 떼면 상승 속도에 곱함'],
     ['coyote', '코요테 타임', 0, 0.2, 0.01, 0.1, '초', '발판을 벗어난 뒤에도 점프 가능한 시간'],
     ['jumpBuf', '점프 선입력', 0, 0.25, 0.01, 0.12, '초', '착지 직전 누른 점프를 기억'],
-    ['actBuf', '공격·대시 선입력', 0, 0.25, 0.01, 0.12, '초', '쿨다운 중 누른 입력을 기억'],
+    ['actBuf', '공격과 대시 선입력', 0, 0.25, 0.01, 0.12, '초', '쿨다운 중 누른 입력을 기억'],
     ['dashV', '대시 속도', 400, 1200, 10, 780, 'px/s', ''],
     ['dashT', '대시 시간', 0.08, 0.3, 0.01, 0.16, '초', ''],
     ['dashCd', '대시 재사용', 0.1, 1.2, 0.05, 0.45, '초', ''],
@@ -54,9 +54,9 @@
   };
   // 난이도: 보스 체력 · 공격 예고 시간 · 피격 후 무적 시간 · 포자 게이지 차는 양 배율
   const DIFFS = {
-    '편하게': { hp: 0.7, tele: 1.35, inv: 1.4, gauge: 1.5, desc: '보스 체력 -30% · 예고 1.35배 길게 · 무적 1.4배 · 회복 게이지 1.5배' },
-    '보통': { hp: 1, tele: 1, inv: 1, gauge: 1, desc: '처음 설계한 그대로' },
-    '도전': { hp: 1.25, tele: 0.85, inv: 0.85, gauge: 0.85, desc: '보스 체력 +25% · 예고 짧게 · 무적·회복 게이지 줄어듦' },
+    '편하게': { hp: 0.7, tele: 1.35, inv: 1.4, gauge: 1.5, desc: '보스가 덜 버티고, 공격을 더 일찍 알려 준다' },
+    '보통': { hp: 1, tele: 1, inv: 1, gauge: 1, desc: '보통 빠르기' },
+    '도전': { hp: 1.25, tele: 0.85, inv: 0.85, gauge: 0.85, desc: '보스가 더 버티고, 알려 주는 시간이 짧다' },
   };
   const DIFF_KEY = 'sporewood-diff-v1';
   let diffName = '보통';
@@ -108,7 +108,7 @@
   let TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches;
   // 키는 동작마다 여러 개를 둘 수 있고, 설정 창에서 바꿀 수 있음(브라우저에 저장). 이동은 방향키와 WASD 둘 다.
   // 점프·공격·대시는 서로 다른 손가락(엄지·검지·새끼)에 놓아 헷갈려 누르지 않게 함. Mouse0/2 = 왼쪽/오른쪽 클릭
-  const ACTIONS = { left: '왼쪽', right: '오른쪽', up: '위 · 쉬기', down: '아래', jump: '점프', attack: '공격', dash: '대시', heal: '회복 (꾹)', skill: '불씨·덩굴', shade: '달그림자' };
+  const ACTIONS = { left: '왼쪽', right: '오른쪽', up: '위, 쉬기', down: '아래', jump: '점프', attack: '공격', dash: '대시', heal: '회복 (꾹)', skill: '기술 (불씨, 덩굴)', shade: '달그림자' };
   const KEYSETS = {
     '기본': { left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'], jump: ['Space'], attack: ['KeyX', 'KeyJ', 'Mouse0'], dash: ['ShiftLeft', 'ShiftRight', 'Mouse2'], heal: ['KeyF'], skill: ['KeyE', 'KeyK'], shade: ['KeyQ', 'KeyL'] },
     '예전 (Z X C)': { left: ['ArrowLeft'], right: ['ArrowRight'], up: ['ArrowUp'], down: ['ArrowDown'], jump: ['KeyZ', 'Space'], attack: ['KeyX'], dash: ['KeyC', 'ShiftLeft'], heal: ['KeyA'], skill: ['KeyS'], shade: ['KeyD'] },
@@ -266,7 +266,7 @@
     const n = [];
     for (const [k, room, past, more] of [['ember', 'ember9', ['ember5', 'ember3', 'ember7', 'frost1']], ['glide', 'ember10', ['ember7', 'ember4', 'frost1', 'frost3'], 'ember11'], ['vine', 'frost9', ['frost5', 'frost3', 'frost6', 'frost4']], ['shade', 'frost10', ['frost6', 'frost7', 'frost4'], 'frost11']])
       if (!s[k] && !V[room] && past.some(id => V[id])) { s[k] = true; n.push(SKILLS[k].name); open(room); if (more) open(more); }
-    if (n.length) s.gift = n.join(' · ');
+    if (n.length) s.gift = n.join(', ');
     return s;
   }
   function loadSave(n) {
@@ -384,8 +384,8 @@
   }
   function showBanner(text, sub, dur = 2.6, y = 0) { banner = { text, sub, t: dur, max: dur, y }; }
   // 스테이지 카드: 새 스테이지에 처음 들어설 때와, 보스를 이겨 통과했을 때
-  function showStage(n) { showBanner(STAGES[n].name, WD.rooms[STAGES[n].first].name, 3.4); banner.card = STAGES[n].col; banner.top = `${n}스테이지`; if (n === 2) banner.y = 100; /* 첫 방의 결정 더미와 겹치지 않게 위로 */ }
-  function stageClear(n) { if (echo) return; showBanner(`${n}스테이지 통과`, `${STAGES[n + 1].after}  →`, 4, P.y - cam.y < 190 ? 330 : 104); snd('ability'); saveGame(); }
+  function showStage(n) { showBanner(STAGES[n].name, WD.rooms[STAGES[n].first].name, 3.4); banner.card = STAGES[n].col; banner.y = Math.abs(P.y - cam.y - 220) < 120 ? 104 : 240; if (n === 2) banner.y = 100; /* 첫 방의 결정 더미와 겹치지 않게 위로 */ }
+  function stageClear(n) { if (echo) return; showBanner(STAGES[n + 1].after, '', 4, P.y - cam.y < 190 ? 330 : 104); snd('ability'); saveGame(); }
   function openDoor() {
     if (!room.door || tileAt(...room.door.tiles[0]) !== 'd') return;
     for (const [x, y] of room.door.tiles) { grid[y][x] = '.'; burst(x * T + 6, y * T + 12, 16, STAGES[stageOf(room.links.right.to)].col, 240, 0.9, 4); }
@@ -1935,12 +1935,12 @@
   // 힘 모으기 → RAGE_POP에서 폭발(색·음악이 바뀜) → 숨 고르기. 그동안 보스는 공격하지도 다치지도 않고, 닿아도 아프지 않음. 플레이어는 계속 움직일 수 있음
   const RAGE_T = 1.8, RAGE_POP = 0.55;
   const RAGE = {
-    boss: { col: '#ffb648', name: '균사 군주', line: '갈라진 갓 사이로, 묻어 둔 불씨가 깨어난다', roar: ['roar'], next: 'idle' },
-    warden: { col: '#ff9ae0', name: '광맥 수호자', line: '달아오른 수정이 갑옷 밑에서 울기 시작한다', roar: ['roar'], next: 'idle' },
-    owl: { col: '#ff8a4a', name: '종지기 올빼미', line: '깨진 종이 울고, 깃털마다 노을이 옮겨붙는다', roar: ['roar', 'toll'], next: 'hover' },
-    keeper: { col: '#ff8a5a', name: '늪의 등롱지기', line: '등불이 붉게 물들고, 고요하던 늪이 끓어오른다', roar: ['roar', 'croak'], next: 'recover' },
-    crab: { col: '#ffc24a', name: '화로지기', line: '등에 진 가마가 하얗게 달아올라, 바닥까지 끓는다', roar: ['roar', 'flame'], next: 'idle' },
-    hart: { col: '#ff9ac8', name: '월식의 흰 사슴', line: '뿔에 걸린 달이 그림자에 먹히고, 별들이 떨어진다', roar: ['roar', 'star'], next: 'idle' },
+    boss: { col: '#ffb648', name: '균사 군주', line: '묻어 둔 불씨가 깨어났다', roar: ['roar'], next: 'idle' },
+    warden: { col: '#ff9ae0', name: '광맥 수호자', line: '갑옷 속 수정이 달아올랐다', roar: ['roar'], next: 'idle' },
+    owl: { col: '#ff8a4a', name: '종지기 올빼미', line: '깃털에 불이 붙었다', roar: ['roar', 'toll'], next: 'hover' },
+    keeper: { col: '#ff8a5a', name: '늪의 등롱지기', line: '늪이 끓는다', roar: ['roar', 'croak'], next: 'recover' },
+    crab: { col: '#ffc24a', name: '화로지기', line: '바닥까지 끓는다. 발밑을 볼 것', roar: ['roar', 'flame'], next: 'idle' },
+    hart: { col: '#ff9ac8', name: '월식의 흰 사슴', line: '별이 떨어진다. 머리 위를 볼 것', roar: ['roar', 'star'], next: 'idle' },
   };
   const isHot = b => b.phase === 2 && !(b.rage > RAGE_T - RAGE_POP);
   const ragePose = (b, gather, pop) => b.state === 'wake' && b.come ? (comeQ(b) < b.come.at * 0.5 ? 'sleep' : comeQ(b) < b.come.at ? gather : pop) : !(b.rage > 0) ? POSE[b.state] || b.state : b.rage > RAGE_T - RAGE_POP ? gather : pop;
@@ -2067,11 +2067,11 @@
   // ───────────── 보스가 잠드는 순간 ─────────────
   // 마지막 한 방(멈춤 + 느린 시간) → 몸에서 빛이 새어 나옴(gaps) → pop에서 빛으로 풀려남 → 보상·자막. 이겼으면 가시가 아닌 것에는 다치지 않음
   const DIE = {
-    warden: { pop: 1.35, end: 2.7, col: '#d9b8ff', sfx: 'clink', cry: 'roar', shards: 28, item: 'U', flag: 'wardenDead', room: 'mine4', line: '무거운 갑옷을 벗고, 깊은 땅의 꿈으로 돌아갔다' },
-    owl: { pop: 1.45, end: 2.8, col: '#ffcf7a', sfx: 'feather', cry: 'toll', shards: 30, item: '5', flag: 'owlDead', room: 'belfry', line: '마지막 종소리와 함께, 긴 파수를 마쳤다' },
-    keeper: { pop: 1.5, end: 2.9, col: '#ffe08a', sfx: 'pop', cry: 'croak', shards: 30, item: '8', flag: 'fenDead', room: 'fen4', line: '붉던 등불이 꺼지고, 늪이 다시 고요해졌다' },
-    boss: { pop: 1.9, end: 4.7, col: '#ffd98a', sfx: 'ready', cry: 'roar', shards: 40, flag: 'bossDead', line: '숲의 오래된 주인이 마침내 눈을 감았다' },
-    crab: { pop: 1.7, end: 4.5, col: '#ffb870', sfx: 'crunch', cry: 'roar', shards: 45, flag: 'crabDead', line: '가마의 불이 스러지고, 깊은 땅이 식어 간다' },
+    warden: { pop: 1.35, end: 2.7, col: '#d9b8ff', sfx: 'clink', cry: 'roar', shards: 28, item: 'U', flag: 'wardenDead', room: 'mine4', line: '품고 있던 연장을 내려놓았다' },
+    owl: { pop: 1.45, end: 2.8, col: '#ffcf7a', sfx: 'feather', cry: 'toll', shards: 30, item: '5', flag: 'owlDead', room: 'belfry', line: '종을 한 번 더 치고 내려왔다' },
+    keeper: { pop: 1.5, end: 2.9, col: '#ffe08a', sfx: 'pop', cry: 'croak', shards: 30, item: '8', flag: 'fenDead', room: 'fen4', line: '등불을 끄고 뱃머리를 돌렸다' },
+    boss: { pop: 1.9, end: 4.7, col: '#ffd98a', sfx: 'ready', cry: 'roar', shards: 40, flag: 'bossDead', line: '군주는 세던 것을 그만두었다' },
+    crab: { pop: 1.7, end: 4.5, col: '#ffb870', sfx: 'crunch', cry: 'roar', shards: 45, flag: 'crabDead', line: '가마 문을 열어 불을 꺼뜨렸다' },
     hart: { pop: 2.1, end: 4, col: '#e6ebff', sfx: 'star', cry: 'roar', shards: 60, flag: 'hartDead' },
   };
   let slowT = 0;
@@ -4863,7 +4863,7 @@
       const wx = t.x * T + w / 2, wy = t.y * T + 10, d = Math.hypot(Math.max(0, Math.abs(cx(P) - wx) - w / 2), (cy(P) - wy) * 0.8);
       const over = (o, pad) => Math.abs(cx(o) - wx) < w / 2 + 20 + pad && Math.abs(cy(o) - 4 - wy) < 22 + o.h / 2;
       const show = t.top ? 1 : over(P, 14) ? 0.1 : enemies.some(e => over(e, 6)) ? 0.4 : 1;   // 싸움이나 이동을 가리지 않게 옅어짐
-      t.a = lerp(t.a || 0, (t.top ? t.on : d < 230) && !P.dead && mode === 'play' && !(banner && (banner.top || t.lesson) && banner.t > 0.5) ? show : 0, rdt * (show < 1 ? 14 : 6)); if (t.a < 0.02) continue;
+      t.a = lerp(t.a || 0, (t.top ? t.on : d < 230) && !P.dead && mode === 'play' && !popup && !(banner && (banner.card || t.lesson) && banner.t > 0.5) ? show : 0, rdt * (show < 1 ? 14 : 6)); if (t.a < 0.02) continue;
       const fit = Math.min(1, (VW - 48) / w);   // 글자를 키웠거나 긴 글이면 화면 너비에 맞춤
       let x = t.top ? (VW - w) / 2 : Math.max(24, Math.min(VW - w - 24, t.x * T - cam.x)); const y = (t.top ? 84 : Math.max(96, Math.min(VH - 60, wy - cam.y))) + (1 - t.a) * 6;
       ctx.save(); ctx.globalAlpha = t.a;
@@ -5021,20 +5021,8 @@
     ctx.stroke();
   }
   // 가운데 매듭이 달린 장식 실 (제목 밑줄)
-  function flourish(cxp, y, half, color) {
-    thread(cxp - half, y, cxp - 10, 2.5, hexA(color, 0.55), 1.5);
-    thread(cxp + 10, y, cxp + half, 2.5, hexA(color, 0.55), 1.5);
-    knot(cxp - half, y, 2, hexA(color, 0.7)); knot(cxp + half, y, 2, hexA(color, 0.7));
-    knot(cxp, y, 4, UI.gold, true);
-  }
   function panel(x, y, w, h) {
     UIK.plain(x + 14, y + 14, w - 28, h - 28, 0.88, 34);   // 틀 없는 어둠 (src/ui.js). 새 화면은 UIK의 재료를 골라 쓸 것
-  }
-  function selRow(x, y, w, h) {
-    const g = ctx.createLinearGradient(x, 0, x + w, 0);
-    g.addColorStop(0, 'rgba(242,195,91,0.24)'); g.addColorStop(1, 'rgba(242,195,91,0)');
-    ctx.fillStyle = g; roundRect(x, y, w, h, 9); ctx.fill();
-    knot(x + 14, y + h / 2, 4 + Math.sin(uiT * 5) * 0.7, UI.gold, true);
   }
   // 키 모양 안내: [Z] 점프
   const keyW = label => { ctx.font = `bold 12px ${FONT}`; return Math.max(24, ctx.measureText(label).width + 14); };
@@ -5046,12 +5034,12 @@
     ctx.fillStyle = mat ? '#2b1a18' : UI.bone; ctx.textAlign = 'center'; ctx.fillText(label, x + w / 2, y + 3.5);
     return w;
   }
-  function hints(list, cxp, y, color = 'rgba(236,228,204,0.72)') {
+  function hints(list, cxp, y, color = 'rgba(236,228,204,0.72)', mat) {
     const parts = list.map(([k, l]) => { ctx.font = `bold 12px ${FONT}`; const kw = Math.max(24, ctx.measureText(k).width + 14); ctx.font = `13px ${FONT}`; return { k, l, kw, lw: ctx.measureText(l).width }; });
     const total = parts.reduce((s, p) => s + p.kw + 6 + p.lw, 0) + (parts.length - 1) * 18;
     let x = cxp - total / 2;
     for (const p of parts) {
-      keycap(x, y, p.k); x += p.kw + 6;
+      keycap(x, y, p.k, mat); x += p.kw + 6;
       ctx.font = `13px ${FONT}`; ctx.textAlign = 'left'; ctx.fillStyle = color; ctx.fillText(p.l, x, y + 4); x += p.lw + 18;
     }
   }
@@ -5160,20 +5148,19 @@
     if (banner) {
       const a = Math.max(0, Math.min(1, (banner.max - banner.t) * 2.5, banner.t * 1.5));
       ctx.globalAlpha = a; ctx.textAlign = 'center';
-      if (!banner.y) banner.y = banner.top ? (Math.abs(P.y - cam.y - 220) < 120 ? 104 : 240) : P.y - cam.y < 190 ? 330 : 104;   // 위쪽으로 들어오면 주인공을 가리지 않게 아래에
-      const by = banner.y + (banner.card ? 14 : 0), bandH = banner.card ? 150 : banner.sub ? 110 : 84;
+      if (!banner.y) banner.y = P.y - cam.y < 190 ? 330 : 104;   // 위쪽으로 들어오면 주인공을 가리지 않게 아래에
+      const by = banner.y + (banner.card ? 24 : 8), bandH = banner.card ? 150 : banner.sub ? 110 : 84;
       // 가로로 납작한 타원형 어둠 (가운데 진하고 가장자리로 사라짐)
       const cyb = by - 14 + bandH / 2 - 20, gb = ctx.createRadialGradient(0, 0, 4, 0, 0, 1);
       gb.addColorStop(0, 'rgba(3,8,10,0.6)'); gb.addColorStop(1, 'rgba(3,8,10,0)');
       ctx.save(); ctx.translate(VW / 2, cyb); ctx.scale(340, bandH * 0.75); ctx.fillStyle = gb; ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.fill(); ctx.restore();
       ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 16 * RS;
-      ctx.font = `${banner.card ? 66 : 48}px ${DISPLAY}`; ctx.fillStyle = UI.bone;
+      ctx.font = `${banner.card ? 66 : 46}px ${DISPLAY}`; ctx.fillStyle = UI.bone;
       if (banner.card) {   // 보스 이름 카드: 글자가 하나씩 내려꽂힘
         const wide = ctx.measureText(banner.text).width + 5 * [...TR(banner.text)].length; if (wide > 620) ctx.font = `${Math.floor(66 * 620 / wide)}px ${DISPLAY}`;   // 긴 이름은 왼쪽 위 체력·결정과 겹치지 않게 줄임
         const e = banner.max - banner.t, chars = [...TR(banner.text)], gap = 5, W = chars.map(c => ctx.measureText(c).width + gap); let x = VW / 2 - (W.reduce((a, v) => a + v, 0) - gap) / 2;
         ctx.textAlign = 'left'; chars.forEach((c, i) => { const u = Math.max(0, Math.min(1, (e - i * Math.min(0.05, 0.5 / chars.length)) / 0.18)); ctx.globalAlpha = a * u; ctx.shadowColor = u < 1 ? banner.card : 'rgba(0,0,0,0.85)'; ctx.fillText(c, x, by - 22 * (1 - u) ** 2); x += W[i]; }); ctx.globalAlpha = a; ctx.textAlign = 'center';
       } else ctx.fillText(banner.text, VW / 2, by);
-      if (banner.top) { ctx.font = `20px ${DISPLAY}`; ctx.fillStyle = banner.card || UI.gold; ctx.fillText(banner.top, VW / 2, by - 66); ctx.font = `66px ${DISPLAY}`; }
       ctx.shadowBlur = 0;
       if (banner.sub) { PF.big(true); ctx.font = `16px ${FONT}`; ctx.fillStyle = 'rgba(236,228,204,0.8)'; ctx.fillText(banner.sub, VW / 2, by + 32, VW - 60); PF.big(false); }
       ctx.globalAlpha = 1;
@@ -5296,7 +5283,7 @@
         if (S.visited[to] && !here(to)) {   // 다른 스테이지로 이어지는 길: 화살표와 이름
           const n = stageOf(to), d = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[side], L = Math.max(14, S0 * 0.4), X = A.x + d[0] * L, Y = A.y + d[1] * L, col = STAGES[n].col;
           ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(X, Y); ctx.stroke(); ctx.save(); ctx.translate(X, Y); ctx.rotate(Math.atan2(d[1], d[0])); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(-2, -6); ctx.lineTo(-2, 6); ctx.fill(); ctx.restore();
-          ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = col; ctx.textAlign = d[0] < 0 ? 'right' : d[0] ? 'left' : 'center'; ctx.fillText(`${n}스테이지`, X + d[0] * 14, Y + 4 + d[1] * 18); ctx.textAlign = 'center';
+          ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = col; ctx.textAlign = d[0] < 0 ? 'right' : d[0] ? 'left' : 'center'; ctx.fillText(STAGES[n].name, X + d[0] * 14, Y + 4 + d[1] * 18); ctx.textAlign = 'center';
         } else if (S.visited[to]) {
           const key = [id, to].sort().join('|'); if (drawn.has(key)) continue; drawn.add(key);
           const b = doorAt(to, OPP[side]), B = P2(to, b.x, b.y);
@@ -5379,7 +5366,7 @@
       else { shake = 4; snd('deny'); }
       SND.pick();
     } else if (it.kind === 'nail') {
-      if (S.shards >= NAIL_UPGRADE_COST) { S.shards -= NAIL_UPGRADE_COST; S.nail = 1; SND.item(); showPopup('잎칼 벼리기', '잎칼 공격력 +1'); menuIdx = 0; }
+      if (S.shards >= NAIL_UPGRADE_COST) { S.shards -= NAIL_UPGRADE_COST; S.nail = 1; SND.item(); showPopup('잎칼 벼리기', '잎칼이 한 단계 세진다'); menuIdx = 0; }
       else { shake = 4; snd('deny'); }
     }
     saveGame();
@@ -5589,7 +5576,7 @@
     if (document.body.dataset.mode !== mode) document.body.dataset.mode = mode;   // 터치 단추는 플레이 중에만 (index.html의 CSS)
     // 터치 대시 버튼은 대시를 얻은 뒤에만
     if (dashBtn) dashBtn.style.visibility = mode === 'title' || !S || !S.dash ? 'hidden' : '';
-    if (skillBtn) skillBtn.style.visibility = S && (S.ember || S.vine) ? '' : 'hidden'; if (shadeBtn) shadeBtn.style.visibility = S && S.shade ? '' : 'hidden';
+    fadePads(); if (skillBtn) skillBtn.style.visibility = S && (S.ember || S.vine) ? '' : 'hidden'; if (shadeBtn) shadeBtn.style.visibility = S && S.shade ? '' : 'hidden';
     if (mode === 'title' || !room) { INK = '#10201e'; RIM = 'rgba(200,255,232,0.75)'; drawTitle(time); }
     else {
       const covered = mode === 'ending' && endT >= END_BLOOM + 1.3 || ST.covers();   // 에필로그가 화면을 다 덮은 뒤에는 방을 그리지 않음
@@ -5640,7 +5627,7 @@
         <input type="range" id="tune-${k}" min="${min}" max="${max}" step="${st}">
       </label>`).join('');
     tuneEl.innerHTML = `<div class="box">
-      <div class="th"><b>설정</b><button type="button" id="tune-close" aria-label="닫기">✕</button></div>
+      <div class="th"><b>설정</b><button type="button" id="tune-close" ><kbd>Esc</kbd>닫기</button></div>
       <div class="tabs" role="tablist">${['게임', '소리', '조작', '접근성', '고급'].map(k => `<button type="button" data-go="${k}">${k}</button>`).join('')}</div>
       <div class="tbody">
       <section data-tab="게임">
@@ -5654,8 +5641,8 @@
       <label class="tr" data-row><span class="tl">환경음</span><output id="vv-amb"></output><input type="range" id="vol-amb" min="0" max="1" step="0.05"></label>
       </section>
       <section data-tab="조작">
-      <div class="kr" id="tune-odd" data-row hidden><span>조작감 값이 바뀌어 있어요<small>예전에 조절한 점프·대시 값이에요</small></span><button type="button" id="tune-back">처음대로</button></div>
-      <div class="tkeys"><div class="tsec">키보드 · 마우스</div><div class="tp" id="key-sets" data-row>${Object.keys(KEYSETS).map(k => `<button type="button" data-keyset="${k}">${k}</button>`).join('')}</div>
+      <div class="kr" id="tune-odd" data-row hidden><span>조작감 값이 바뀌어 있어요<small>예전에 조절한 점프와 대시 값이에요</small></span><button type="button" id="tune-back">처음대로</button></div>
+      <div class="tkeys"><div class="tsec">키보드와 마우스</div><div class="tp" id="key-sets" data-row>${Object.keys(KEYSETS).map(k => `<button type="button" data-keyset="${k}">${k}</button>`).join('')}</div>
       ${Object.entries(ACTIONS).map(([a, n]) => `<div class="kr" data-row><span>${n}</span><output id="key-${a}"></output><button type="button" data-bind="${a}">바꾸기</button></div>`).join('')}
       <div class="kr" data-row><span>마우스 공격 방향</span><div class="seg" data-live><button type="button" data-aim="1">포인터 쪽</button><button type="button" data-aim="">방향키</button></div></div>
       <p class="tnote" id="key-msg"></p></div>
@@ -5666,7 +5653,7 @@
       <section data-tab="고급">
       <div class="tsec">사운드 테스트</div>
       <div class="tp" data-row><select id="snd-track">${Object.keys(TRACK_NAMES).map(k => `<option value="${k}">${TRACK_NAMES[k]}</option>`).join('')}</select>
-        <button type="button" id="snd-play">▶ 듣기</button><button type="button" id="snd-stop">■ 원래 곡</button></div>
+        <button type="button" id="snd-play">듣기</button><button type="button" id="snd-stop">원래 곡</button></div>
       <div class="tp tsfx" data-row>${SFX_TEST.map(([k, n]) => `<button type="button" data-sfx="${k}">${n}</button>`).join('')}</div>
       <div class="tsec">조작감</div>
       <div class="tp" data-row>${presets}</div>
@@ -5674,7 +5661,7 @@
       ${rows}
       <div class="tp" data-row><button type="button" id="tune-copy">값 복사</button><span id="tune-msg"></span></div>
       </section></div>
-      <p class="tfoot">방향키로 고르고 Enter로 바꿔요 · Q E 칸 이동 · Esc 닫기</p></div>`;
+      <p class="tfoot"><span><kbd>방향키</kbd>고르기</span><span><kbd>Enter</kbd>바꾸기</span><span><kbd>Q</kbd><kbd>E</kbd>다른 갈래</span></p></div>`;
     tuneEl.querySelector('#tune-back').addEventListener('click', () => { tuneDefaults(); saveTune(); refreshTune(); snd('select'); });
     for (const [k, , , , , , unit] of TUNE_DEFS) {
       const inp = tuneEl.querySelector('#tune-' + k);
@@ -5682,7 +5669,7 @@
     }
     const showDiff = () => {
       tuneEl.querySelectorAll('[data-diff]').forEach(b => b.classList.toggle('on', b.dataset.diff === diffName));
-      tuneEl.querySelector('#diff-desc').textContent = DIFFS[diffName].desc + ' (보스 체력은 다음 보스전부터)';
+      tuneEl.querySelector('#diff-desc').textContent = DIFFS[diffName].desc + (mode === 'title' ? '' : '. 다음 보스부터 바뀐다');
     };
     tuneEl.querySelectorAll('[data-diff]').forEach(b => b.addEventListener('click', () => { setDifficulty(b.dataset.diff); showDiff(); snd('select'); }));
     showDiff(); PF.onDiff = showDiff;
@@ -5702,7 +5689,7 @@
     // 조작 키: 바꾸기를 누르면 다음에 누르는 키(또는 마우스 단추)로
     const KEYMSG = '바꾸기를 누른 뒤 원하는 키나 마우스 단추를 누르세요. 이미 쓰던 키를 고르면 서로 바뀌어요.', keyMsg = t => { tuneEl.querySelector('#key-msg').textContent = t || KEYMSG; };
     const showKeys = () => {
-      for (const a in ACTIONS) tuneEl.querySelector('#key-' + a).textContent = [...new Set(binds[a].map(keyName))].join(' · ');
+      for (const a in ACTIONS) tuneEl.querySelector('#key-' + a).textContent = [...new Set(binds[a].map(keyName))].join(', ');
       tuneEl.querySelectorAll('[data-bind]').forEach(b => { b.textContent = '바꾸기'; b.classList.remove('on'); });
       tuneEl.querySelectorAll('[data-keyset]').forEach(b => b.classList.toggle('on', JSON.stringify(KEYSETS[b.dataset.keyset]) === JSON.stringify(binds)));
     };
@@ -5748,9 +5735,9 @@
     if (r.dist >= 8.3) warn.push('대시 없이 가시 구덩이(9칸)를 건널 수 있어서 길막힘이 풀려요');
     if (r.dist + r.dashDist < 9.5) warn.push('대시를 써도 가시 구덩이를 건너기 빠듯해요');
     tuneEl.querySelector('#tune-read').innerHTML =
-      `<div>점프 높이 <b>${r.height.toFixed(1)}칸</b> · 체공 <b>${r.air.toFixed(2)}초</b></div>` +
-      `<div>제자리 점프 가로 거리 <b>${r.dist.toFixed(1)}칸</b> · 대시 거리 <b>${r.dashDist.toFixed(1)}칸</b></div>` +
-      warn.map(w => `<div class="twarn">⚠ ${w}</div>`).join('');
+      `<div>점프 높이 <b>${r.height.toFixed(1)}칸</b>, 체공 <b>${r.air.toFixed(2)}초</b></div>` +
+      `<div>제자리 점프 가로 거리 <b>${r.dist.toFixed(1)}칸</b>, 대시 거리 <b>${r.dashDist.toFixed(1)}칸</b></div>` +
+      warn.map(w => `<div class="twarn">${w}</div>`).join('');
   }
   const TRACK_NAMES = { title: '타이틀', rest: '휴식처', forest: '숲', fungus: '버섯 동굴', dusk: '황혼 협곡', stone: '돌 굴뚝', grove: '이끼 정원',
     royal: '왕궁', mine: '광산', crystal: '수정 동굴', boss: '보스전', warden: '수호자전', owl: '종탑전', sky: '바람 고원', fen: '반딧불 늪', keeper: '등롱지기전', ember: '잿불 심층', frost: '서리별 정원', crab: '화로지기전', hart: '흰 사슴전', ending: '엔딩' };
@@ -5781,6 +5768,23 @@
     if (open) refreshTune();
     else { capture = null; if (previewing) restoreMusic(); }
     if (open !== was) PF.panelShown(open);
+  }
+  // 터치 단추: 기술은 그림으로, 손이 나그네나 휴식처를 가리면 옅어짐
+  const touchPads = [...document.querySelectorAll('#touch .pad, #touch .acts')];
+  function drawTouchKeys() {
+    const was = ctx; for (const b of document.querySelectorAll('#touch canvas')) { const k = b.dataset.g, id = k === 'skill' ? S && S.vine && !S.ember ? 'vine' : 'ember' : k; if (b.dataset.id === id) continue; b.dataset.id = id; ctx = b.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, 96, 96); ctx.translate(48, 48);
+      const line = f => { for (const [c, w] of [['rgba(8,16,18,0.9)', 9], ['#ece4cc', 4]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = ctx.lineJoin = 'round'; ctx.beginPath(); f(); ctx.stroke(); } };
+      if (k === 'skill' || k === 'shade') { ctx.scale(2.5, 2.5); skillGlyph(id, 0.4); }
+      else if (k === 'attack') { ctx.rotate(-0.8); mass(blade(62, 22, 0.42), '#a5e06a', -31, -12, 62, 24, { lw: 4, s: 3 }); }
+      else if (k === 'jump') line(() => { ctx.moveTo(-20, 8); ctx.quadraticCurveTo(0, -34, 20, 8); ctx.moveTo(-20, 8); ctx.quadraticCurveTo(0, 14, 20, 8); ctx.moveTo(0, 12); ctx.lineTo(0, 28); });
+      else if (k === 'dash') line(() => { for (const [y, x] of [[-14, 22], [0, 30], [14, 16]]) { ctx.moveTo(-28, y); ctx.quadraticCurveTo(-6, y - 6, x, y); } });
+      else line(() => { ctx.moveTo(0, -26); ctx.bezierCurveTo(26, -8, 22, 26, 0, 26); ctx.bezierCurveTo(-22, 26, -26, -8, 0, -26); ctx.moveTo(0, -8); ctx.lineTo(0, 12); ctx.moveTo(-10, 2); ctx.lineTo(10, 2); }); }
+    ctx = was;
+  }
+  let padSeen = 0;
+  function fadePads() {
+    if (!TOUCH || mode !== 'play' || uiT - padSeen < 0.25 && uiT >= padSeen) return; padSeen = uiT; drawTouchKeys(); const r = cv.getBoundingClientRect(), k = r.width / VW, L = [[cx(P), cy(P)]]; for (const e of room.ents) if (e.type === 'R') L.push([e.x * T + 12, e.y * T]);
+    for (const el of touchPads) { const q = el.getBoundingClientRect(), m = 14, on = L.some(([x, y]) => { const X = r.left + (x - cam.x) * k, Y = r.top + (y - cam.y) * k; return X > q.left - m && X < q.right + m && Y > q.top - m && Y < q.bottom + m; }); el.classList.toggle('thru', on); }
   }
   const dashBtn = document.querySelector('#touch [data-a="dash"]'), skillBtn = document.querySelector('#touch [data-a="skill"]'), shadeBtn = document.querySelector('#touch [data-a="shade"]');
 
@@ -5833,7 +5837,7 @@
   // platform.js에 건네주는 도구
   PF.attach({
     WD, P, UI, FONT, DISPLAY, VW, VH, AU, STAGES, COLLECTIBLES, BIG_N, HEAL_COST, held, pressed, press, release, consume, snd, wake: audioInit, stageOf, newSave, loadSave, toggleTune, begin: beginGame,
-    panel, flourish, thread, knot, roundRect, keycap, hints, zone, clearZones() { clickZones = []; }, get ctx() { return ctx; },
+    panel, thread, knot, roundRect, keycap, hints, zone, clearZones() { clickZones = []; }, get ctx() { return ctx; },
     get mode() { return mode; }, get S() { return S; }, get room() { return room; }, get shake() { return shake; }, get busy() { return !!transition; }, get touch() { return TOUCH; }, get echo() { return !!echo; }, get difficulty() { return diffName; }, DIFFS, setDifficulty, mouse: () => mouseUser(), get enemies() { return enemies; }, get bouncers() { return bouncers; }, get popup() { return popup; }, get talking() { return ST.caps.length > 0; }, get topBusy() { return !!(banner || tip && tip.on); }, get fighting() { return !!activeBoss(); }, capturing: () => !!capture,
     setInput(touch, d) { TOUCH = touch; if (d === 'pad') atkBy = 'pad'; else if (atkBy === 'pad') atkBy = null; }, setSharp(v) { rsCap = v; },
     pause() { mode = 'pause'; pauseIdx = 0; for (const k in held) held[k] = false; },

@@ -58,7 +58,7 @@
   }
   // 갈림길: 뚜껑의 걸쇠가 위에도 있음
   { const r = rooms.ember2; r.levers = [{ x: 14, y: 19, g: 'lid', also: 'kiln4:gate:lid' }]; for (const id of ['ember2', 'kiln4']) for (const g of rooms[id].gates) if (g.g === 'lid') g.key = true;
-    r.mural = { x: 8.6, y: 14.4, keys: ['red', 'blue'], look: 'hearth' }; r.text(3, 9, '화로 문의 밑불은 둘 — 하나는 재 너머 숨은 풀무에, 하나는 옹기골 아랫가마에'); }
+    r.mural = { x: 8.6, y: 14.4, keys: ['red', 'blue'], look: 'hearth' }; r.text(3, 9, '화로 문에는 밑불이 둘 든다. 재 너머 풀무와 옹기골 아랫가마'); }
   rooms.ember12.keys = [{ x: 37, y: 18, k: 'red' }]; rooms.ember12.braz.forEach(b => { b.hold = 12; });
   { const r = rooms.ember11; r.fill(39, 4, 39, 6, 'q'); r.gates.push({ x0: 39, y0: 4, x1: 39, y1: 6, g: 'seal', key: true }); r.seal = { x: 38, y: 6, keys: ['red', 'blue'], look: 'hearth' }; }
 
@@ -84,7 +84,7 @@
     const f = rooms.frost6; f.fill(30, 20, 32, 21, 'q').mark('d', 31, 19); (f.gates ||= []).push({ x0: 30, y0: 20, x1: 32, y1: 21, g: 'lid', key: true }); f.hatches = [{ x0: 30, x1: 32, y: 20, g: 'lid' }]; f.links.down = { to: 'moon3', at: 'u' }; r.links.up = { to: 'frost6', at: 'd' };
     f.fill(35, 2, 36, 13, '#').fill(35, 14, 36, 19, 'q').gates.push({ x0: 35, y0: 14, x1: 36, y1: 19, g: 'seal', key: true }); f.seal = { x: 36, y: 19, keys: ['lit', 'dim'], look: 'moons' };
   }
-  { const r = rooms.frost10; r.mural = { x: 30.6, y: 15.2, keys: ['lit', 'dim'], look: 'moons' }; r.text(24, 7, '겹달 문의 반달은 둘 — 하나는 별자리 사이에, 하나는 골짜기 바닥에'); }
+  { const r = rooms.frost10; r.mural = { x: 30.6, y: 15.2, keys: ['lit', 'dim'], look: 'moons' }; r.text(24, 7, '겹달 문에는 반달이 둘 든다. 별자리 사이와 골짜기 바닥'); }
   rooms.frost12.keys = [{ x: 36, y: 10, k: 'lit' }];
 
   // ───────────── 달 웅덩이: 3스테이지의 기술로 아래 스테이지에 되돌아올 이유 ─────────────
@@ -346,8 +346,8 @@
     '언제든 다시 겨룰 수 있다': 'Come back for another bout anytime', '넘겨 보기': 'Turn page', '전체': 'All',
     '물레간': 'The Wheel Loft', '불숨 고개': 'Firebreath Pass', '덜 빚은 가마': 'The Unfinished Kiln', '마주 걷는 그림자': 'The Shadow That Walks Opposite', '달 뜨는 못': 'Moonrise Pool', '뿌리 위의 달 웅덩이': 'Moonwell Above the Roots', '재 위의 달 웅덩이': 'Moonwell Above the Ash',
     '물레의 축을 베면 거꾸로 돈다': 'Strike a wheel\'s post to turn it back', '공이가 들린 사이에': 'Go while the pestle is up', '불숨이 오기 전에 벽 뒤로': 'Get behind a wall before the fire breathes',
-    '화로 문의 밑불은 둘 — 하나는 재 너머 숨은 풀무에, 하나는 옹기골 아랫가마에': 'The hearth door needs two bedfires — one at the hidden bellows past the ash, one in the kiln below Potter\'s Hollow',
-    '겹달 문의 반달은 둘 — 하나는 별자리 사이에, 하나는 골짜기 바닥에': 'The twin-moon door needs two half-moons — one among the constellations, one on the valley floor',
+    '화로 문에는 밑불이 둘 든다. 재 너머 풀무와 옹기골 아랫가마': 'The hearth door needs two bedfires — one at the hidden bellows past the ash, one in the kiln below Potter\'s Hollow',
+    '겹달 문에는 반달이 둘 든다. 별자리 사이와 골짜기 바닥': 'The twin-moon door needs two half-moons — one among the constellations, one on the valley floor',
     '건너편의 나는 빛에 닿으면 안 된다': 'The me across the way must not touch the light', '아래로': 'Down', '딛고, 뒤집고, 다음 뿌리로': 'Step, flip, on to the next root', '빛살은 그림자에서만 다리가 된다': 'Light beams turn to bridges only in shadow',
     '붉은 밑불': 'Red Bedfire', '재 속에 묻어 두어도 꺼지지 않는 불': 'A fire that lives on even buried in ash', '푸른 밑불': 'Blue Bedfire', '가마 속에서 가장 뜨겁던 불': 'The hottest fire the kiln ever held', '환한 반달': 'Bright Half-Moon', '빛 쪽의 달 조각': 'The moon\'s piece on the side of light', '그늘진 반달': 'Shaded Half-Moon', '그림자 쪽의 달 조각': 'The moon\'s piece on the side of shadow',
     '밑불이 모자라다': 'A bedfire is missing', '달이 이지러져 있다': 'The moon is not whole', '붉은 밑불은 재의 협곡 위, 숨은 풀무에': 'The Red Bedfire is at the hidden bellows above Ash Ravine', '푸른 밑불은 옹기골 아래, 덜 빚은 가마에': 'The Blue Bedfire is in the Unfinished Kiln below Potter\'s Hollow', '환한 반달은 뒤집힌 연못 위, 별자리 사이에': 'The Bright Half-Moon is among the constellations above the Upturned Pond', '그늘진 반달은 겹달 골짜기 바닥, 달 뜨는 못에': 'The Shaded Half-Moon is at Moonrise Pool, the floor of Twin-Moon Valley',

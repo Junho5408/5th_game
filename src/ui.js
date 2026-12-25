@@ -224,7 +224,7 @@
   const en = () => window.L10N && window.L10N.lang === 'en';
   // 시간을 말로: 저장 칸과 결과 화면이 같은 꼴
   const span = s => { const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return en() ? h ? `${h} hour${h > 1 ? 's' : ''} ${m} minute${m === 1 ? '' : 's'}` : `${m} minute${m === 1 ? '' : 's'}` : h ? `${h}시간 ${m}분` : `${m}분`; };
-  const TENS = ['', '열', '스물', '서른', '마흔', '쉰', '예순', '일흔', '여든', '아흔'], ONES = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉'], times = n => n > 99 || n < 1 ? String(n) : n === 20 ? '스무' : TENS[Math.floor(n / 10)] + ONES[n % 10];
+  const [TENS, ONES] = ' 열 스물 서른 마흔 쉰 예순 일흔 여든 아흔/ 한 두 세 네 다섯 여섯 일곱 여덟 아홉'.split('/').map(v => v.split(' ')), times = n => n > 99 || n < 1 ? String(n) : n === 20 ? '스무' : TENS[Math.floor(n / 10)] + ONES[n % 10];
   function head(title, close_, side) {
     const c = G.ctx; c.textAlign = 'left'; c.font = disp(T.xl); c.fillStyle = BONE; c.fillText(title, 60, 62); const w = c.measureText(title).width; if (side) { c.font = body(T.m); c.fillStyle = MID; c.fillText(side, 60 + w + 16, 61); } if (close_) close(close_, null, 60);
   }
@@ -311,9 +311,26 @@
     const m = S.deaths, eng = en(), t1 = eng ? m ? `You walked for ${span(S.time)} and fell ${m === 1 ? 'once' : m === 2 ? 'twice' : m + ' times'}.` : `You walked for ${span(S.time)} and never fell.` : m ? `${span(S.time)}을 걸었고, ${times(m)} 번 쓰러졌다.` : `${span(S.time)}을 걸었고, 한 번도 쓰러지지 않았다.`, t2 = eng ? `You found ${E.cs.got} of ${E.cs.total} hidden things.` : `숨은 것 ${E.cs.total}개 중 ${E.cs.got}개를 찾았다.`;
     c.font = body(17); c.fillStyle = BONE; c.globalAlpha = a(0.9); c.fillText(t1 + (E.newTime ? eng ? ' Your quickest yet.' : ' 이제까지 가장 빠른 걸음이었다.' : ''), 420, 284, 520); c.globalAlpha = a(1.5); c.fillText(t2, 420, 310, 520);
     c.globalAlpha = a(2.1); c.fillStyle = MID; c.font = body(T.m); c.fillText(E.full ? '이제 숲에 불 꺼진 갓은 하나도 없다.' : '아직 꺼진 갓이 남아 있다. 숲은 기다릴 것이다.', 420, 335, 520);
-c.globalAlpha = a(2.4); c.font = disp(T.l); const ws = o.opts.map(([, l]) => c.measureText(l).width), gap = 72; let X = 480 - (ws.reduce((p, v) => p + v, 0) + gap * (ws.length - 1)) / 2; o.opts.forEach(([, l], i) => { word(l, X, 504, { on: i === o.sel, act: res > 0.9 ? () => o.act(i) : null, hover: () => o.hover(i), pad: 10 }); X += ws[i] + gap; });
+    c.globalAlpha = a(2.4); c.font = disp(T.l); const ws = o.opts.map(([, l]) => c.measureText(l).width), gap = 72; let X = 480 - (ws.reduce((p, v) => p + v, 0) + gap * (ws.length - 1)) / 2; o.opts.forEach(([, l], i) => { word(l, X, 504, { on: i === o.sel, act: res > 0.9 ? () => o.act(i) : null, hover: () => o.hover(i), pad: 10 }); X += ws[i] + gap; });
     c.restore();
   }
 
-  window.UIK = { attach(g) { G = g; }, T, INK, BONE, MID, DIM, LIT, plain, pool, soil, paper, branch, mark, word, list, close, rich, hud, hudNear, budAt, popup, bench, pause, head, value, slotRow, dialog, ach, news, credits, hintRow, title, results, span, sigilCol, pod, disp, body, clamp, ease, rnd };
+  // 어둠 위에서 쓰던 색 → 종이 위의 먹색
+  const ONPAPER = { '#fff': INK.hot, [BONE]: INK.fg, 'rgba(236,228,204,0.68)': INK.mid }, inkOf = col => ONPAPER[col] || (/^#[c-f]/.test(col) ? '#7a3b12' : col);
+  window.UIK = { attach(g) { G = g; }, inkOf, T, INK, BONE, MID, DIM, LIT, plain, pool, soil, paper, branch, mark, word, list, close, rich, hud, hudNear, budAt, popup, bench, pause, head, value, slotRow, dialog, ach, news, credits, hintRow, title, results, span, sigilCol, pod, disp, body, clamp, ease, rnd };
 })();
+
+// ═════════════ 영어 ═════════════
+(window.MORE_EN ||= []).push({
+  '[dash] 바람처럼 내닫는다. 공중에서도 한 번 된다.': '[dash] Dash. It works once in the air, too.', '벽에 붙어 [jump] 누르면 벽을 차고 오른다.': 'Cling to a wall and press [jump] to kick off it.', '꼬투리가 하나 더 열렸다.': 'One more seedpod has opened.',
+  '공중에서 [jump] 한 번 더 누르면 다시 뛴다.': 'Press [jump] again in the air to jump a second time.', '[skill] 마른 것은 타고, 화로는 켜진다.': '[skill] Dry things burn. Braziers light.', '공중에서 [jump] 누르고 있으면 갓을 펴고 천천히 내려온다.': 'Hold [jump] in the air to open your cap and drift down.',
+  '별 고리가 빛날 때 [skill] 누르면 고리로 날아간다.': 'When a star ring glows, [skill] pulls you to it.', '[shade] 빛과 그림자를 맞바꾼다. 그 순간엔 맞지 않는다.': '[shade] Swap light and shadow. Nothing can hit you as they turn.', '불씨가 더 뜨거워지고, 달그림자가 빨리 돌아온다.': 'Your embers burn hotter, and Moonshade comes back sooner.',
+  '문양 꽂을 자리가 하나 늘었다.': 'You can set one more sigil.', ', 지금 여기': ', you are here', '한 장으로': 'All on one sheet', '방 {}곳 중 {}곳, 숨은 것 {}개 중 {}개': '{1} of {0} rooms, {3} of {2} hidden things', '완벽하게 피한 큰 기술 {} / {}': 'Great attacks dodged perfectly {0} / {1}',
+  '이야기와 규칙, 그림, 소리를 모두 이 게임을 위해 새로 만들었습니다': 'Story, rules, art and sound were all made new for this game', '캐릭터, 보스, 화면': 'Characters, bosses, screens', '음악과 효과음': 'Music and sound', '송명, 고운돋움, Noto Sans (SIL 오픈 글꼴 라이선스, assets/fonts)': 'Song Myung, Gowun Dodum, Noto Sans (SIL Open Font License, assets/fonts)',
+  '빼면 자리가 빈다': 'Take it out to free the space', '목도리 {}칸': 'Takes {0} on the scarf', '{}칸이 필요하다': 'Needs {0} free', '자리를 차지하지 않는다': 'Takes no space', '결정 {}개를 갈아 날을 세운다. 칼이 한 단계 세진다.': 'Grind {0} crystals into the edge. The blade gets one step stronger.', '쉬어 본 다른 휴식처로 뿌리를 타고 간다.': 'Ride the roots to another haven you have rested at.',
+  '몸이 낫고, 여기까지 저장되었다.': 'You are healed, and your journey is saved up to here.', '몸이 낫고, 여기까지 저장되었다. 문양을 찾으면 이 가지에 걸린다.': 'You are healed, and your journey is saved. Sigils you find will hang on this branch.', '빼기': 'Take out', '꽂기': 'Set', '정하기': 'Choose',
+  '아직 아무도 앉지 않은 의자': 'No one has sat here yet', '{}개 가운데 {}개': '{1} of {0}', '아직 못 가 본 곳에 있다': "Somewhere you haven't been yet", '달이 지지 않는 밤': 'The night the moon would not set', '아직 꺼진 갓이 남아 있다. 숲은 기다릴 것이다.': 'Some caps are still dark. The forest will wait.', '넘기기': 'Turn', '다른 갈래': 'Other pages', '듣기': 'Listen', '원래 곡': 'Original track', '바꾸기 ': 'Change',
+  '화로 문에는 밑불이 둘 든다. 재 너머 풀무와 옹기골 아랫가마': 'The hearth door takes two bedfires. One past the ash, one in the lower kiln', '겹달 문에는 반달이 둘 든다. 별자리 사이와 골짜기 바닥': 'The twin-moon door takes two half-moons. One among the stars, one on the valley floor',
+  // 숫자를 말로 붙인 문장은 ui.js가 두 언어로 따로 만듦 (아래는 검사용 짝)
+  '열 스물 서른 마흔 쉰 예순 일흔 여든 아흔/ 한 두 세 네 다섯 여섯 일곱 여덟 아홉': 'ten twenty thirty', '스무': 'twenty', '{}시간 {}분': '{0} hours {1} minutes', '{}분': '{0} minutes', '{}을 걸었고, {} 번 쓰러졌다.': 'You walked for {0} and fell {1} times.', '{}을 걸었고, 한 번도 쓰러지지 않았다.': 'You walked for {0} and never fell.', '숨은 것 {}개 중 {}개를 찾았다.': 'You found {1} of {0} hidden things.', '이제까지 가장 빠른 걸음이었다.': 'Your quickest yet.',
+});
