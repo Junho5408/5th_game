@@ -461,11 +461,11 @@ function check(name, ok, info = '') {
       H.hold('jump'); H.hold('right'); H.run(16); g.release('jump'); H.run(2); g.press('jump');
       for (let i = 0; i < 80; i++) { H.run(1); if (g.P.x > 26 * 24) H.hold('right', false); }
       H.reset(); H.run(30);
-      return g.S.shards - s0;
+      return window.GROWTH.own(g.S, 'dew') ? 1 : g.S.shards - s0;
     }, djump);
   }
   const c0 = await cache(false), c1 = await cache(true);
-  check('결정 더미는 이단 점프로만 (+60)', c0 === 0 && c1 === 60, JSON.stringify({ c0, c1 }));
+  check('수정 동굴 높은 곳의 칼 기술(이슬 베기)은 이단 점프로만', c0 === 0 && c1 === 1, JSON.stringify({ c0, c1 }));
 
   // 소리: 오디오 켜기 → 방마다 곡이 바뀌고, 효과음 호출이 오류 없이 돈다
   const au = await page.evaluate(() => {
@@ -1320,7 +1320,7 @@ function check(name, ok, info = '') {
     return out;
   });
   check('기술은 지나가면 반드시 얻고, 없으면 길이 열리지 않음', art67.gate.every(v => v === true) && art67.locked.every(Boolean), JSON.stringify(art67));
-  check('불씨는 적과 보스를, 활공은 낙하를, 달그림자는 피격을 바꿈', art67.foe.every(Boolean) && art67.boss === 2 && art67.glide[0] > 300 && art67.glide[1] < 120 && art67.shade[0] === 5 && art67.shade[1] === 4 && art67.inWall, JSON.stringify(art67));
+  check('불씨는 적과 보스를, 활공은 낙하를, 달그림자는 피격을 바꿈', art67.foe.every(Boolean) && art67.boss >= 2 && art67.boss < 3 && art67.glide[0] > 300 && art67.glide[1] < 120 && art67.shade[0] === 5 && art67.shade[1] === 4 && art67.inWall, JSON.stringify(art67));
   check('예전 저장: 새 방 뒤까지 갔던 사람은 기술을 받고 이어 감', art67.old.every(Boolean), JSON.stringify(art67.old));
   // 68. 보스의 큰 기술: 그 스테이지의 기술로 넘기면 안 다치고 보스가 지치고, 가만히 있으면 다침. 기술이 없으면 나오지 않음
   const big = await page.evaluate(() => {

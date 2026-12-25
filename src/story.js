@@ -311,7 +311,7 @@
         if (n.quest && !s.q[n.quest]) accept(n.quest);
         if (n.done) finish(n.done);
         G.save(); if (n.then === 'dawn' && G.S.hartDead) return openScene({ kind: 'epi', cards: DAWN.map((v, i) => ({ dawn: i, text: v })) });
-        if (n.then === 'shop') return G.shop();
+        if (n.then === 'shop' || D.who === 'post' && G.shop && s.seen['post:shop']) return G.shop();   // 소포 이야기를 들은 뒤로는 인사가 끝날 때마다 좌판이 열림
       }
       if (D.end) D.end();
     }
