@@ -275,7 +275,7 @@
       { const x = b.x1 * T, y = 20 * T, hot = q.st === 'warn' ? q.k : q.st === 'blow' ? 1 : 0.15; if (seen(x - 60, x + 90)) { c.save(); c.translate(x, y);   // 불숨이 나오는 벽돌 굴뚝: 바람구멍 셋
         mass(poly([[-16, 0], [-14, -430], [40, -430], [42, 0]]), '#8f5444', -16, -430, 58, 430, { lw: 2.6, s: 7 }); strokes('rgba(60,20,20,0.42)', 1.5, () => { for (let i = 1; i < 18; i++) { const yy = -i * 24; c.moveTo(-15, yy); c.lineTo(41, yy); c.moveTo(i % 2 ? 4 : 22, yy); c.lineTo(i % 2 ? 4 : 22, yy + 24); } });
         for (const vy of [-52, -190, -328]) { c.save(); c.translate(12, vy); mass(ell(0, 0, 25, 29), '#c4785a', -25, -29, 50, 58, { lw: 2.2, s: 4 }); c.fillStyle = '#2a0d10'; ell(-2, 0, 18, 22)(); c.fill(); c.fillStyle = hexA('#ffb04a', 0.2 + 0.75 * hot); ell(-2, 3, 14, 16)(); c.fill(); c.fillStyle = hexA('#fff0b0', 0.85 * hot); ell(-2, 6, 8, 9)(); c.fill(); halo(64, '#ff8a3c', 0.12 + 0.5 * hot); c.restore(); } c.restore(); } }
-      if (x1 <= x0) return; c.save();
+      if (x1 <= x0) return; c.save(); c.beginPath(); c.rect(x0, top - 40, x1 - x0, H + 80); c.clip();
       if (q.st === 'warn') { c.fillStyle = `rgba(255,130,50,${0.05 + 0.1 * q.k})`; c.fillRect(x0, top, x1 - x0, H); for (let i = 0; i < 26; i++) { const u = (time * (0.9 + (i % 5) * 0.12) + i * 0.377) % 1, x = x0 + u * (x1 - x0), y = top + 60 + (i * 97 % 350); dots(`rgba(255,190,110,${0.8 * q.k * Math.sin(u * Math.PI)})`, [[x, y, 1.6 + i % 3]]); strokes(`rgba(255,190,110,${0.35 * q.k})`, 1.4, () => { c.moveTo(x, y); c.lineTo(x - 26, y); }); } }
       if (q.st === 'blow') {
         const a = Math.min(1, q.k / 0.1, (1 - q.k) / 0.18), front = b.x1 * T - Math.min(1, q.k / 0.12) * (b.x1 - b.x0) * T, xs = Math.max(x0, front); c.globalAlpha = a;
@@ -324,7 +324,7 @@
     function front(time) { const R = E.room; if (D.room !== R) return; for (const p of R.pestles || []) drawPestle(p, time); if (R.breath) drawBreath(time); }
     function hud() {
       const R = E.room; if (!R || !R.well || (E.S.wells || {})[R.id] || E.mode !== 'play' || !E.S.shade) return; const d = Math.abs(cx(P) - R.well.x * T - 12); if (d > 90 || Math.abs(P.y + P.h - (R.well.y + 1) * T) > 40) return;
-      E.hints([[E.lab('shade'), TXT.wellAsk]], R.well.x * T + 12 - E.cam.x, (R.well.y + 1) * T - 120 - E.cam.y, '#e6d6ff');
+      E.hints([[E.TOUCH ? '그림자' : E.lab('shade'), TXT.wellAsk]], Math.min(E.TOUCH ? 620 : 850, R.well.x * T + 12 - E.cam.x), (R.well.y + 1) * T - 120 - E.cam.y, '#e6d6ff');
     }
     function lights(L) {
       const R = E.room; if (D.room !== R) return; for (const e of D.exits) if (seen(e.x, e.x + e.w) && exitOpen(e)) L.push({ x: e.x + e.w / 2, y: e.dir === 'down' ? e.y - 18 : 3 * T, r: 90, i: 0.55 });

@@ -93,7 +93,7 @@
     return out;
   });
   check('새 방: 14개 이상, 자리 안 겹침, 문이 모두 이어짐, 적 45마리 이상이고 방마다 다른 조합', plan162.count >= 14 && plan162.stage && !plan162.overlap.length && !plan162.links.length && !plan162.falls.length && plan162.added >= 45 && plan162.mixes[0] === plan162.mixes[1] && plan162.names, JSON.stringify(plan162));
-  check('생명 그릇은 하나, 결정 더미와 휴식처가 있고, 곳간 뚜껑은 아래에서만 열림', plan162.bowls === 1 && plan162.gems >= 8 && plan162.benches.length >= 3 && plan162.lid0 && plan162.lid1, JSON.stringify(plan162));
+  check('생명 그릇은 하나, 결정 더미와 휴식처가 있고, 곳간 뚜껑은 걸쇠를 쳐야 열림', plan162.bowls === 1 && plan162.gems >= 8 && plan162.benches.length >= 3 && plan162.lid0 && plan162.lid1, JSON.stringify(plan162));
 
   // 163. 새 적 셋: 구르는 옹기, 풍로, 석등나방
   const foes163 = await page.evaluate(() => {
@@ -287,7 +287,7 @@
       g.MB.b.hp = 40; P.inv = 0; P.shadeT = 0; P.hp = 1; let n = 0; while (!P.dead && n++ < 1500) { P.inv = 0; P.x = g.MB.b.x + 10; g.frames(1); } L.lost = P.dead; n = 0; while (P.dead && n++ < 600) g.frames(1); g.frames(60); L.away = !g.S[flag]; g.cancelTransition(); g.loadRoom(room, { x: 12, y: 19 }); L.again = g.MB.b.hp === g.MB.b.maxHp;
       const b = g.MB.b; for (let i = 0; i < 300 && ['sleep', 'wake'].includes(b.state); i++) { P.inv = 9; g.frames(1); } b.hp = 0; g.defeat(b, kind); L.saved = g.loadSave()[flag] === true; for (let i = 0; i < 260; i++) { P.inv = 9; g.frames(1); } L.gone = !g.MB.b; L.open = g.grid[gy][gx] === '.'; L.stage = g.mode === 'play'; H.setup(room, 21, 19, { ...o, [flag]: true }); g.frames(5); L.key = g.S.got['key:' + key] === true; L.stay = !g.MB.b;
       // 기억 버섯
-      g.S.endPending = false; const [, ex, ey] = g.ECHO ? g.ECHO[room] : [0, kind === 'coil' ? 6 : 12, 19]; P.x = ex * 24 + 4; P.y = (ey + 1) * 24 - 30; g.frames(20); g.press('up'); g.frames(2); g.release('up'); n = 0; while (!g.echo && n++ < 200) g.frames(1); L.echo = !!g.echo && !!g.MB.b; if (g.MB.b) { const e = g.MB.b; for (let i = 0; i < 300 && ['sleep', 'wake'].includes(e.state); i++) { P.inv = 9; g.frames(1); } e.hp = 0; g.defeat(e, kind); for (let i = 0; i < 300; i++) { P.inv = 9; g.frames(1); g.render(i / 60); } L.echoEnd = !g.MB.b && g.mode === 'play'; }
+      g.S.endPending = false; const [, ex, ey] = g.ECHO ? g.ECHO[room] : [0, kind === 'coil' ? 6 : 12, 19]; P.x = ex * 24 + 4; P.y = (ey + 1) * 24 - 30; g.frames(20); for (let i = 0; i < 6; i++) g.render(2 + i / 6); g.press('up'); g.frames(2); g.release('up'); n = 0; while (!g.echo && n++ < 200) g.frames(1); L.echo = !!g.echo && !!g.MB.b; if (g.MB.b) { const e = g.MB.b; for (let i = 0; i < 300 && ['sleep', 'wake'].includes(e.state); i++) { P.inv = 9; g.frames(1); } e.hp = 0; g.defeat(e, kind); for (let i = 0; i < 300; i++) { P.inv = 9; g.frames(1); g.render(i / 60); } L.echoEnd = !g.MB.b && g.mode === 'play'; }
     }
     out.ach = g.PF && g.PF.ACH ? ['coil', 'ear', 'wells'].every(id => g.PF.ACH.some(a => a.id === id)) : 'none'; return out;
   });
