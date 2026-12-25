@@ -128,7 +128,7 @@
     im.src = `assets/bg/${THEMES[key].paint || key}.jpg`;
   }
   function loadKeyart() { const im = new Image(); im.onload = () => { keyartImg = im; }; im.src = 'assets/keyart.jpg'; }
-  if (typeof document !== 'undefined') { for (const k in THEMES) loadPainted(k); loadKeyart(); }
+  if (typeof document !== 'undefined') { for (const k in THEMES) if (!THEMES[k].paint || THEMES[k].tint) loadPainted(k); loadKeyart(); }
   const bgCache = {};
   const LAYER_W = 1400, LAYER_H = 700;
   function background(themeKey) {
@@ -179,7 +179,7 @@
       ctx.restore();
     }
     // 손그림 먼 풍경
-    const art = painted[ROOM_THEME[themeKey] || themeKey];
+    const art = painted[th.paint || ROOM_THEME[themeKey] || themeKey];
     if (art) {
       const W = art.width, ox = -(((cam.x * 0.12) % W) + W) % W;
       const oy = Math.max(VH - PAINT_H, -Math.min(PAINT_H - VH, cam.y * 0.06));

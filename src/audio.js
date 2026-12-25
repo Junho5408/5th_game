@@ -396,7 +396,7 @@
       cur.tr = { ...tr, bpm: tr.bpm * 1.1, root: tr.root + 1, hat: [...new Set([...(tr.hat || []), 0, 2, 4, 6, 8, 10, 12, 14])] };
     },
     get raging() { return !!(cur && cur.rage); },
-    room(id, ambKey) { const r = window.WORLD.rooms[id] || {}; startTrack(ROOM_TRACK[id] || r.track || (TRACKS[r.theme] ? r.theme : 'forest')); setAmbience(AMB[ambKey] ? ambKey : r.amb || 'stone'); },   // 이어지는 방은 방에 적힌 곡·환경음으로
+    room(id, ambKey) { const r = window.WORLD.rooms[id] || {}; const th = (window.WORLD.themes || {})[ambKey]; startTrack(ROOM_TRACK[id] || r.track || (TRACKS[r.theme] ? r.theme : 'forest')); setAmbience(th ? th.amb : AMB[ambKey] ? ambKey : r.amb || 'stone'); },   // 이어지는 방은 방에 적힌 곡·환경음으로
     hush(on) { if (AC) (on ? AC.suspend() : AC.resume()).catch(() => {}); },   // 창이 가려진 동안 조용히
     duck(on) {
       ducked = on; if (!AC) return;
