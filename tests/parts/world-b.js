@@ -46,7 +46,7 @@
   const bad160 = o => Object.entries(o).filter(([, v]) => !v.every(x => x === true)).map(([k, v]) => k + JSON.stringify(v));
   check('새 방 들머리와 옹기골 여섯 방: 내려가고, 되돌아오고, 끝까지 지나감 (이단 점프 없이)', !bad160(roads160).length, bad160(roads160).join(' '));
 
-  // 161. 3스테이지의 새 방: 별·폭포·빛살을 뒤집어 가며 실제 물리로 지나감
+  // (이어서) 3스테이지의 새 방: 별·폭포·빛살을 뒤집어 가며 실제 물리로 지나감. 위에서 만든 봇의 손발(R160)을 같이 씀
   const moon161 = await page.evaluate(() => {
     const g = window.__game, W = g.WB, out = {}, P = g.P, { go, walk, land, hop, glide, cast, cut, zip, until, flip, leave, drop, climb, tap, near, tx, row, steer, ok, board, swim, chimney, L } = window.R160;
     const V = { glide: true, vine: true }, A = { glide: true, vine: true, shade: true }, dark = v => { if ((g.phase === 1) !== v) flip(); return (g.phase === 1) === v; };
@@ -86,11 +86,13 @@
     out.gems = fresh.reduce((n, id) => n + R[id].ents.filter(e => e.type === 'G').length, 0); out.bowls = fresh.reduce((n, id) => n + R[id].ents.filter(e => e.type === 'H').length, 0); out.benches = fresh.filter(id => R[id].ents.some(e => e.type === 'R'));
     // 여섯 방의 들머리에 서 있을 때 화면 안 글은 한국어, 이름은 모두 다름
     out.names = new Set(ids.map(id => R[id].name)).size === ids.length;
+    // 땅에 사는 새 적은 모두 놓인 자리의 바닥을 딛고 있음
+    out.falls = fresh.concat(old).flatMap(id => R[id].ents.filter(e => e.type === 'jar' || e.type === 'stove').filter(e => R[id].grid[e.y][e.x] !== '.' || !'#='.includes((R[id].grid[e.y + 1] || '')[e.x] || ' ')).map(e => [id, e.type]));
     // 뚜껑은 처음에는 막혀 있고, 아래에서 열면 위에서도 지나갈 수 있음
     H.setup('ember2', 11, 19, {}); out.lid0 = g.grid[20][11] === 'q'; g.S.got['ember2:gate:lid'] = true; g.loadRoom('ember2', { x: 11, y: 19 }); g.clearEnemies(); out.lid1 = g.grid[20][11] === '=' && g.grid[21][11] === '.';
     return out;
   });
-  check('새 방: 14개 이상, 자리 안 겹침, 문이 모두 이어짐, 적 45마리 이상이고 방마다 다른 조합', plan162.count >= 14 && plan162.stage && !plan162.overlap.length && !plan162.links.length && plan162.added >= 45 && plan162.mixes[0] === plan162.mixes[1] && plan162.names, JSON.stringify(plan162));
+  check('새 방: 14개 이상, 자리 안 겹침, 문이 모두 이어짐, 적 45마리 이상이고 방마다 다른 조합', plan162.count >= 14 && plan162.stage && !plan162.overlap.length && !plan162.links.length && !plan162.falls.length && plan162.added >= 45 && plan162.mixes[0] === plan162.mixes[1] && plan162.names, JSON.stringify(plan162));
   check('생명 그릇은 하나, 결정 더미와 휴식처가 있고, 곳간 뚜껑은 아래에서만 열림', plan162.bowls === 1 && plan162.gems >= 8 && plan162.benches.length >= 3 && plan162.lid0 && plan162.lid1, JSON.stringify(plan162));
 
   // 163. 새 적 셋: 구르는 옹기, 풍로, 석등나방

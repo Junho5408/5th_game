@@ -244,7 +244,7 @@
     const r = rooms.frost4; r.fill(39, 17, 39, 19, '.').mark('r', 37, 19); r.door = { tiles: [[39, 17], [39, 18], [39, 19]], flag: 'hartDead' }; r.links.right = { to: 'memory', at: 'a' };
   }
   // 원래 방에도 새 적을 섞음
-  rooms.ember12.ent('stove', 20, 19); rooms.ember11.ent('jar', 6, 47); rooms.frost12.ent('lamp', 20, 9); rooms.frost5.ent('lamp', 40, 9);
+  rooms.ember12.ent('stove', 29, 19); rooms.ember11.ent('jar', 23, 29); rooms.frost12.ent('lamp', 20, 9); rooms.frost5.ent('lamp', 40, 9);
 
   Object.assign(mapLayout, {
     kiln1: { x: 32, y: -2, w: 4, h: 2 }, kiln2: { x: 36, y: 0, w: 7, h: 2 }, kiln3: { x: 43, y: -2, w: 3, h: 4 }, kiln4: { x: 26, y: -2, w: 6, h: 2 }, kiln5: { x: 46, y: -5, w: 8, h: 5 }, kiln6: { x: 21, y: -8, w: 4, h: 4 },
