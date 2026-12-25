@@ -5091,7 +5091,7 @@
     // 등불 둘레만 남기고 어둡게: 의자에 앉은 모습이 보이도록
     const hx = cx(P) + pose.dx - cam.x, hy = P.y - cam.y, dim = ctx.createRadialGradient(hx, hy, 34, hx, hy, 230);
     dim.addColorStop(0, 'rgba(2,6,8,0)'); dim.addColorStop(1, 'rgba(2,6,8,0.66)'); ctx.fillStyle = dim; ctx.fillRect(0, 0, VW, VH);
-    const list = benchMenu(), nS = S.owned.length, per = benchPer(), rows = Math.max(1, Math.min(per, nS)), rh = per > 6 ? 32 : per > 5 ? 38 : per > 4 ? 45 : 58, up = (58 - rh) / 2;
+    const list = benchMenu(), nS = S.owned.length, per = benchPer(), rows = Math.max(1, Math.min(per, nS)), rh = per > 6 ? 37 : per > 5 ? 38 : per > 4 ? 45 : 58, up = (58 - rh) / 2;
     const w = nS > 4 ? 780 : 640, h = (TOUCH ? 178 : 208) + rows * rh;
     // 창은 주인공을 피해 위로, 자리가 모자라면 옆으로도 비킴
     const y = Math.max(16, Math.min(VH / 2 - h / 2, hy - 34 - h)), x = y + h > hy - 30 ? (hx < VW / 2 ? VW - w - 20 : 20) : w <= 700 && y < 96 ? 240 : VW / 2 - w / 2;   // 왼쪽 위 체력 표시와도 겹치지 않게

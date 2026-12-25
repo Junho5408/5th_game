@@ -254,7 +254,7 @@
   });
   Object.assign(sigils, {
     j: { name: '겹불씨', cost: 2, desc: '불씨를 던지면 위로 하나 더 날아간다' },
-    k: { name: '굳은 별빛', cost: 2, desc: '달그림자를 쓰는 순간 곁의 탄이 결정이 되어 게이지를 채운다' },
+    k: { name: '굳은 별빛', cost: 2, desc: '달그림자를 쓰면 곁의 탄이 게이지가 된다' },
   });
 
   for (const id in rooms) if (rooms[id].still) rooms[id].flips ||= [];   // 뒤집을 발판이 없어도 빛/그림자는 뒤집힘
@@ -623,8 +623,8 @@
       }
       if (ice) for (const q of E.projs) if (!(q.delay > 0) && seen(q.x, q.x)) put(stamp('projIce', 26, () => mass(poly([[-18, -7], [18, -7], [12, 5], [0, 10], [-12, 5]]), '#cdb9ff', -18, -7, 36, 17, { lw: 1.7, s: 2.2, light: 'rgba(255,255,255,0.85)' })), cx(q), cy(q));
       for (const e of E.enemies) if (e.type === 'stove' && e.st === 'blow' && !e.dead) {   // 불바람: 입에서 점점 넓어지는 세 겹의 불
-        const L = BREATH * Math.min(1, e.t / 0.16) * (e.t > 0.9 ? Math.max(0, 1 - (e.t - 0.9) / 0.1) : 1), x = cx(e) + e.dir * 13, y = e.y + 4; c.save(); c.translate(x, y); c.scale(e.dir, 1);
-        for (const [k, col, j] of [[1, '#d8452a', 0], [0.76, '#ff8a34', 2], [0.44, '#ffe08a', 4]]) { const n = 8, side = d => Array.from({ length: n }, (_, i) => { const u = i / (n - 1); return [u * L * (0.7 + 0.3 * k), 5 + d * (4 + u * 13 * k) * (1 + 0.2 * Math.sin(u * 13 - time * 30 + j + d))]; }), a = side(-1), b = side(1).reverse(); c.fillStyle = col; c.beginPath(); a.forEach(([px, py], i) => i ? c.lineTo(px, py) : c.moveTo(px, py)); c.quadraticCurveTo(L * (0.9 + 0.28 * k), 5 + Math.sin(time * 24 + j) * 5, b[0][0], b[0][1]); b.forEach(([px, py]) => c.lineTo(px, py)); c.closePath(); if (!j) { c.strokeStyle = INK; c.lineWidth = 2.6; c.stroke(); } c.fill(); }
+        const L = BREATH * Math.min(1, e.t / 0.16) * (e.t > 0.9 ? Math.max(0, 1 - (e.t - 0.9) / 0.1) : 1), x = cx(e) + e.dir * 9, y = e.y + 4; c.save(); c.translate(x, y); c.scale(e.dir, 1);
+        for (const [k, col, j] of [[1, '#d8452a', 0], [0.76, '#ff8a34', 2], [0.44, '#ffe08a', 4]]) { const n = 8, side = d => Array.from({ length: n }, (_, i) => { const u = i / (n - 1); return [u * L * (0.7 + 0.3 * k), 5 + d * (1.5 + Math.min(1, u * 5) * 2.5 + u * 13 * k) * (1 + 0.2 * Math.sin(u * 13 - time * 30 + j + d))]; }), a = side(-1), b = side(1).reverse(); c.fillStyle = col; c.beginPath(); a.forEach(([px, py], i) => i ? c.lineTo(px, py) : c.moveTo(px, py)); c.quadraticCurveTo(L * (0.9 + 0.28 * k), 5 + Math.sin(time * 24 + j) * 5, b[0][0], b[0][1]); b.forEach(([px, py]) => c.lineTo(px, py)); c.closePath(); if (!j) { c.strokeStyle = INK; c.lineWidth = 2.6; c.stroke(); } c.fill(); }
         c.restore();
       }
     }
@@ -649,7 +649,7 @@
       });
       const x = R.hall.x * T + 12, y = (R.hall.y + 1) * T, br = Math.sin(time * 1.6), open = n >= 6; c.save(); c.translate(x, y - 60); halo(130 + br * 6, open ? '#a9c4ff' : '#5a6a90', open ? 0.55 : 0.25); c.restore();
       const cap = open ? '#a9c4ff' : '#66789c'; for (const [dx, h, r] of [[-46, 24, 11], [44, 30, 13], [-29, 40, 14], [30, 18, 9]]) toadstool(x + dx, y, h, r, window.ART.mix(cap, '#4a5aa0', 0.3), '#dfe6ff', dx * 0.08);
-      mass(poly([[x - 13, y], [x - 7, y - 30, x - 9, y - 76], [x + 9, y - 76], [x + 7, y - 30, x + 14, y]]), '#c3cfee', x - 13, y - 76, 27, 76, { lw: 1.8, s: 3.4 }); toadstool(x, y, 74 + br, 38, cap, 'rgba(0,0,0,0)', 0); dots('rgba(255,255,255,0.8)', [[x - 16, y - 100, 5, 0.7], [x + 8, y - 108, 6, 0.6], [x + 24, y - 92, 4, 0.8]]);
+      mass(poly([[x - 13, y], [x - 7, y - 30, x - 9, y - 76], [x + 9, y - 76], [x + 7, y - 30, x + 14, y]]), '#c3cfee', x - 13, y - 76, 27, 76, { lw: 1.8, s: 3.4 }); toadstool(x, y - 66, 8 + br, 38, cap, '#c3cfee', 0); dots('rgba(255,255,255,0.8)', [[x - 16, y - 100, 5, 0.7], [x + 8, y - 108, 6, 0.6], [x + 24, y - 92, 4, 0.8]]);
       if (open) for (let i = 0; i < 6; i++) { const a = time * 0.6 + i * Math.PI / 3; dots(hexA(RAGE[ECHO[RUSH[i]][0]].col, 0.9), [[x + Math.cos(a) * 62, y - 66 + Math.sin(a) * 18, 3]]); }
       if (S.rush) {   // 목도리 걸이
         const px = R.hall.peg * T + 12, py = 20 * T; mass(poly([[px - 3, py], [px - 2.4, py - 44], [px + 2.4, py - 44], [px + 3, py]]), '#8a7a92', px - 3, py - 44, 6, 44, { lw: 1.6, s: 1.3 }); mass(poly([[px - 14, py - 46], [px + 14, py - 46], [px + 13, py - 41], [px - 13, py - 41]]), '#a896b0', px - 14, py - 46, 28, 5, { lw: 1.5, s: 1.2 });
@@ -660,9 +660,11 @@
     function tone() { if (!E.room || !E.room.still) return; const c = E.ctx, k = k01; c.fillStyle = k > 0.5 ? `rgba(84,60,214,${0.2 * k})` : `rgba(255,190,104,${0.09 * (1 - k)})`; c.fillRect(0, 0, VW, VH); }
     function note(str, x, y, size, col, align = 'center') { const c = E.ctx; c.font = `${size}px ${FONT}`; c.textAlign = align; c.lineJoin = 'round'; c.strokeStyle = 'rgba(4,8,14,0.82)'; c.lineWidth = 4; c.strokeText(str, x, y); c.fillStyle = col; c.fillText(str, x, y); }
     function hud(time) {
-      const R = E.room, c = E.ctx, S = E.S; if (!R || E.mode !== 'play') return; c.save();
+      const R = E.room, c = E.ctx, S = E.S; if (!R || E.mode !== 'play') return; c.save(); const late = Math.max(0, Math.min(1, (B.t - 2.8) * 2)); c.globalAlpha = late;   // 방 이름이 사라진 뒤에
+     
       if (rush) { note(`${rush.i + 1} / 6   ${clock(rush.t)}   ${TXT.hits(rush.hits)}`, VW / 2, 30, 16, UI.bone); for (let i = 0; i < 6; i++) { c.fillStyle = i < rush.i ? UI.gold : i === rush.i ? '#cfe0ff' : 'rgba(236,228,204,0.3)'; c.beginPath(); c.arc(VW / 2 + (i - 2.5) * 14, 44, i === rush.i ? 4.4 : 3, 0, 7); c.fill(); } }
       if (trial) { const best = (S.trials || {})[R.id]; note(TXT.trialT, VW / 2, 28, 15, '#ffe9b4'); if (trial.on || trial.done) note(clock(trial.t), VW / 2, 52, 22, UI.bone); if (best) note(`${TXT.best} ${clock(best)}`, VW / 2, trial.on || trial.done ? 72 : 48, 13, 'rgba(236,228,204,0.75)'); }
+      c.globalAlpha = 1;
       const s = R.hall && spotNow(); shown = lerp(shown, s ? 1 : 0, E.rdt * 9);
       if (R.hall) {
         for (const [i, tx] of ORB.entries()) { const x = tx * T + 12 - E.cam.x, d = Math.abs(cx(P) - tx * T - 12); if (d < 60) { const kind = ECHO[RUSH[i]][0]; c.globalAlpha = 1 - d / 60; note(S[FLAG[kind]] ? RAGE[kind].name : '?', x, (7.4 + (i % 2) * 1.6) * T + 54 - E.cam.y, 14, '#dfe8ff'); c.globalAlpha = 1; } }
