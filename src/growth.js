@@ -289,9 +289,9 @@
       // 고른 것 하나: 이름, 값, 한 문장
       put(tr(q.name), 480, 440, 31, '#fff6df', G.DISPLAY, 'center', 620); const even = (s, z) => { c.font = `18px ${G.FONT}`; return G.wrap(tr(s), z); }, L = even(q.say, 720); L.forEach((v, i) => put(v, 480, 472 + i * 25, 18, q.state === 'locked' ? '#d9b7a0' : '#d9d2bb', G.FONT, 'center'));
       if (q.price) { const v = String(q.price), y = p.y + 40, tw = 74, x = p.x; c.save(); c.translate(x + sh, y - 4); c.rotate(-0.05); mass(poly([[-tw / 2, -12], [tw / 2 - 8, -13], [tw / 2, 0], [tw / 2 - 9, 13], [-tw / 2, 12]]), q.state === 'short' ? '#c9a08c' : '#efe0b8', -tw / 2, -13, tw, 26, { lw: 1.4, s: 2 }); gem(-17, 0, 4.2); put(v, 9, 6, 18, q.state === 'short' ? '#7a2c22' : '#3a281c', G.FONT, 'center'); c.restore(); }
-      const verb = q.state === 'ready' ? UT.take : q.state === 'own' ? (q.wear === 'scarf' ? UT.wear : UT.dust) : q.state === 'worn' ? (q.wear === 'scarf' ? UT.off : UT.wipe) : '', cw = put(String(G.S.shards), 922, 48, 24, bone, G.FONT, 'right'); gem(908 - cw, 40, 5);
-      if (q.state === 'short') put(tr(UT.short(q.price - G.S.shards)), 922, 74, 15, '#e0a490', G.FONT, 'right');
-      if (G.TOUCH) { word(tr(UT.close), 72, 512, close); if (verb) word(tr(verb), 872, 512, () => win && act(win.sel), true); } else G.hints([...(verb ? [[G.sys('ok'), tr(verb)]] : []), [G.sys('back'), tr(UT.close), close]], 480, 522, dim);
+      const verb = q.state === 'ready' ? UT.take : q.state === 'own' ? (q.wear === 'scarf' ? UT.wear : UT.dust) : q.state === 'worn' ? (q.wear === 'scarf' ? UT.off : UT.wipe) : '', cw = put(String(G.S.shards), 44, 33, 20, bone); gem(28, 26, 4.5);
+      if (q.state === 'short') put(tr(UT.short(q.price - G.S.shards)), 58 + cw, 32, 15, '#e0a490');
+      if (G.TOUCH) { window.UIK.close(close); if (verb) word(tr(verb), 872, 512, () => win && act(win.sel), true); } else G.hints([...(verb ? [[G.sys('ok'), tr(verb)]] : []), [G.sys('back'), tr(UT.close), close]], 480, 522, dim);
     }
     // 글씨만으로 된 단추: 밑에 실 한 줄
     function word(s, x, y, act2, strong) { const c = C(), w = put(s, x, y, 24, strong ? '#fff' : bone, G.DISPLAY, 'center'); strokes(strong ? gold : 'rgba(236,228,204,0.4)', 1.6, () => { c.moveTo(x - w / 2 - 6, y + 9); c.quadraticCurveTo(x, y + 13, x + w / 2 + 6, y + 8); }); G.zone(x - 64, y - 36, 128, 56, act2); return w; }
@@ -305,7 +305,7 @@
         const c = C(), s = G.S, ink = window.UIK.inkOf, put0 = put, block0 = block; { const put = (a, x, y, z, col, ...r) => put0(a, x, y, z, ink(col), ...r), block = (a, x, y, z, col, ...r) => block0(a, x, y, z, ink(col), ...r); for (const y of [top + 92, top + 196]) { mass(poly([[X + 30, y], [X + W - 30, y - 1], [X + W - 32, y + 9], [X + 32, y + 10]]), '#7a553c', X + 30, y, W - 60, 10, { lw: 1.4, s: 2 }); }
         LIST.forEach((r, i) => { const x = X + 32 + (i % 8) * 101.5 + 47, y = top + Math.floor(i / 8) * 104 + 62, on = sel === i, g = gotKey(s, r.key); if (on) { c.save(); c.translate(x, y); halo(54, '#fff6d8', 0.7); c.restore(); }
           c.save(); c.translate(x, y - (on && g ? 6 + sw(t, 2.4) : 0)); if (g) { c.scale(2.1, 2.1); pic(r, on ? t : 0.6); } else dots(on ? 'rgba(156,47,28,0.4)' : 'rgba(43,26,24,0.16)', [[0, 26, 20, 0.22]]); c.restore(); G.zone(x - 49, y - 50, 98, 92, () => pick(i)); });
-        const r = LIST[sel], g = gotKey(s, r.key), y = top + 240; put(g ? tr(r.name) : '? ? ?', X + 36, y, 28, g ? '#fff' : dim, G.DISPLAY); put(tr(UT.kinds[r.kind]), X + W - 38, y - 4, 16, '#ffdf9a', G.FONT, 'right'); if (g) { const y1 = block(r.desc, X + 36, y + 34, 18, bone, W - 74); put(`${tr(UT.where)}   ${tr(WD.rooms[r.room].name)}`, X + 36, y1 + 8, 15, dim); } else put(tr(UT.none), X + 36, y + 34, 18, dim);
+        const r = LIST[sel], g = gotKey(s, r.key), y = top + 240; if (g) put(tr(r.name), X + 36, y, 28, '#fff', G.DISPLAY); put(tr(UT.kinds[r.kind]), X + W - 38, y - 4, 16, '#ffdf9a', G.FONT, 'right'); if (g) { const y1 = block(r.desc, X + 36, y + 34, 18, bone, W - 74); put(`${tr(UT.where)}   ${tr(WD.rooms[r.room].name)}`, X + 36, y1 + 8, 15, dim); } else put(tr(UT.none), X + 36, y, 18, dim);
         put(`${count(s)} / ${LIST.length}`, X + W - 38, Y + H - 24, 16, dim, G.FONT, 'right'); }
       } };
     // 소문 지도: 안 가 본 방의 자리와 남은 물건 수

@@ -287,7 +287,7 @@
   const UI = {
     talk: '말 걸기', look: '기억 만지기', next: '다음', skip: '건너뛰기', pick: '고르기', ok: '정하기', flip: '빛과 그늘 뒤집기', light: '밝은 쪽', shade: '그늘 쪽', close: '닫기', mem: '기억', tapNext: '화면을 눌러 넘기기',
     took: '부탁을 맡았다', deliver: '편지를 곁에 놓아두었다', enough: '들려줄 이야기가 생겼다', chain: '이어 울린 고리',
-    journal: '기록장', tabs: ['인물', '부탁', '기억', '모은 것'], nobody: '아직 만난 이가 없다', noquest: '아직 맡은 부탁이 없다', unknown: '? ? ?', where: '지금 있는 곳', riding: '갓 위', charm: '정표', reward: '받은 것', prog: '지금까지', dawn: '마중', flipNote: '달그림자를 얻으면 뒤집어 볼 수 있다', notyet: '어딘가에 아직 떠 있다', view: '펼쳐 보기', garland: '끝낸 부탁의 정표는 숲 입구 휴식처에 걸린다', trace: '흔적', traces: '돌아오던 길의 흔적', hold: '꾹 눌러 건너뛰기', tabKeys: '칸 넘기기',
+    journal: '기록장', tabs: ['인물', '부탁', '기억', '모은 것'], nobody: '아직 만난 이가 없다', noquest: '아직 맡은 부탁이 없다', unmet: '아직 만나지 못했다', nowhere: '아직 모르는 곳', where: '지금 있는 곳', riding: '갓 위', charm: '정표', reward: '받은 것', prog: '지금까지', dawn: '마중', flipNote: '달그림자를 얻으면 뒤집어 볼 수 있다', notyet: '어딘가에 아직 떠 있다', view: '펼쳐 보기', garland: '끝낸 부탁의 정표는 숲 입구 휴식처에 걸린다', trace: '흔적', traces: '돌아오던 길의 흔적', hold: '꾹 눌러 건너뛰기', tabKeys: '칸 넘기기',
   };
   const TEXT = { MEMS, QUESTS, WHO, TEA, WINDTOP, RIDE, LETTERS, BOSS, STAGE, INTRO, EPILOGUE, NOTYET, DAWN, DUSK, TRACES, SHOUT, STILL, UI };
   window.STORY = { TEXT, SPOTS, MOON, KEEP, MEMS, TRACES, WINDMILL, GARLAND, create: G => create(G) };
@@ -444,7 +444,7 @@
       if (G.mode === 'ending') { if (G.endInfo && !G.endInfo.story && G.endT >= G.END_EPI - 0.12) { G.endInfo.story = true; startEpilogue(); } return; }
       if (G.mode !== 'play') return;
 
-      hush = Math.max(0, hush - dt); if (note && (note.t += dt) > note.dur) note = null; for (const m of marks) m.t += dt;
+      hush = Math.max(0, hush - dt); if (note && !G.bannerUp && (note.t += dt) > note.dur) note = null; for (const m of marks) m.t += dt;
       if (caps.length) { const c = caps[0]; c.t += dt; if (c.t > c.dur) caps.shift(); }
       if (bubble && (bubble.t -= dt) <= 0) bubble = null;
       const S = G.S, s = st();
@@ -755,10 +755,10 @@
     }
     // 작은 알림 그림: 위쪽 가운데, 틀 없이 어두운 바탕에 글 두 줄
     function drawNote() {
-      const n = note; if (!n) return; const c = G.ctx, k = G.TOUCH ? 1.15 : 1, a = cl(n.t / 0.25) * cl((n.dur - n.t) / 0.4), z = 14 * k * Math.min(1.25, G.textScale()); c.save(); c.globalAlpha = a; c.font = `${19 * k}px ${G.DISPLAY}`; const w1 = Math.min(420, c.measureText(n.title).width); c.font = `${z}px ${G.FONT}`; const w2 = Math.min(420, c.measureText(n.sub).width), ic = n.icon ? 46 : 0, w = Math.max(w1, w2) + ic, h = 54 * k, x = W0 / 2 - w / 2, y = 10 - 8 * (1 - ez(n.t / 0.25));
-      const g = c.createLinearGradient(x - 70, 0, x + w + 70, 0); g.addColorStop(0, 'rgba(4,8,10,0)'); g.addColorStop(0.18, 'rgba(4,8,10,0.72)'); g.addColorStop(0.82, 'rgba(4,8,10,0.72)'); g.addColorStop(1, 'rgba(4,8,10,0)'); c.fillStyle = g; c.fillRect(x - 70, y, w + 140, h);
+      const n = note; if (!n || G.bannerUp) return; const c = G.ctx, k = G.TOUCH ? 1.15 : 1, a = cl(n.t / 0.25) * cl((n.dur - n.t) / 0.4), z = 14 * k * Math.min(1.25, G.textScale()); c.save(); c.globalAlpha = a; c.font = `${19 * k}px ${G.DISPLAY}`; const w1 = Math.min(420, c.measureText(n.title).width); c.font = `${z}px ${G.FONT}`; const w2 = Math.min(420, c.measureText(n.sub).width), ic = n.icon ? 46 : 0, w = Math.max(w1, w2) + ic, h = 54 * k, x = W0 / 2 - w / 2, y = (G.TOUCH ? 64 : 54) - 8 * (1 - ez(n.t / 0.25));   // 위에 늘어진 체력 줄 아래
+      window.UIK.pool(x - 34, y - 4, w + 68, h + 8, 0.8);
       if (n.icon === 'orb') orb(x + 18, y + h / 2, 12, n.t, 1); else if (n.icon) c.drawImage(charmPic(n.icon), x - 6, y + h / 2 - 23, 46, 46);
-      c.textAlign = 'left'; c.font = `${19 * k}px ${G.DISPLAY}`; c.fillStyle = GOLD; c.fillText(n.title, x + ic, y + 24 * k, 420); c.font = `${z}px ${G.FONT}`; c.fillStyle = BONE; c.fillText(n.sub, x + ic, y + 43 * k, 420); c.restore();
+      c.textAlign = 'left'; c.font = `${19 * k}px ${G.DISPLAY}`; c.fillStyle = '#fff6df'; c.fillText(n.title, x + ic, y + 24 * k, 420); c.font = `${z}px ${G.FONT}`; c.fillStyle = BONE; c.fillText(n.sub, x + ic, y + 43 * k, 420); c.restore();
     }
     const charms = {};   // 줄에 걸린 정표는 한 번만 그려 둠
     function charmPic(id) { if (charms[id]) return charms[id]; const q = document.createElement('canvas'); q.width = q.height = 120; G.on(q.getContext('2d'), () => { G.ctx.translate(60, 60); G.ctx.scale(3, 3); CHARM[id](0.6); }); return charms[id] = q; }
@@ -1102,15 +1102,15 @@
     function drawJournal(t) {
       const c = G.ctx, k = facts(), s = k.s, X = 44, Y = 26, W = 872, H = 488; c.fillStyle = '#060a0d'; c.fillRect(0, 0, W0, H0); window.UIK.paper(X, Y, W, H);
       put(tr(UI.journal), X + 34, Y + 50, 30, BONE, G.DISPLAY);
-      UI.tabs.forEach((n, i) => { const x = X + 210 + i * 132, on = jr.tab === i; put(tr(n), x + 58, Y + 48, 21, on ? '#fff' : DIM, G.DISPLAY, 'center'); if (on) { const tw = c.measureText(tr(n)).width; c.strokeStyle = INKS.hot; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); c.moveTo(x + 58 - tw / 2 - 3, Y + 57); c.quadraticCurveTo(x + 58, Y + 60, x + 58 + tw / 2 + 4, Y + 56); c.stroke(); } G.zone(x, Y + 16, 118, 48, () => setTab(i)); });
-      made = 0; if (G.TOUCH) tapButton(tr(UI.close), X + W - 122, Y + 24, 92, closeJournal, 1); else put(`${tr(UI.mem)} ${k.mem} / ${MEMS.length}   ${tr(UI.trace)} ${k.trace} / ${TRACES.length}`, X + W - 34, Y + 48, 15, DIM, G.FONT, 'right');
+      UI.tabs.forEach((n, i) => { const x = X + 166 + i * 124, on = jr.tab === i; put(tr(n), x + 58, Y + 48, 21, on ? '#fff' : DIM, G.DISPLAY, 'center'); if (on) { const tw = c.measureText(tr(n)).width; c.strokeStyle = INKS.hot; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); c.moveTo(x + 58 - tw / 2 - 3, Y + 57); c.quadraticCurveTo(x + 58, Y + 60, x + 58 + tw / 2 + 4, Y + 56); c.stroke(); } G.zone(x, Y + 16, 118, 48, () => setTab(i)); });
+      made = 0; if (G.TOUCH) tapButton(tr(UI.close), X + W - 122, Y + 24, 92, closeJournal, 1); else put(jr.tab !== 2 ? '' : `${tr(UI.mem)} ${k.mem} / ${MEMS.length}`, X + W - 34, Y + 48, 15, DIM, G.FONT, 'right');
       const top = Y + 82, DX = X + 346, DW = W - 346 - 38;
       if (jr.tab === 0) {
-        IDS.forEach((id, i) => { const y = top + i * 46, met = s.met[id], on = jr.sel[0] === i; rowBox(X + 28, y, 290, 41, on, null, i); circleFace(id, X + 56, y + 20.5, 17, on ? t : i, k, !met); put(met ? tr(WHO[id].name) : tr(UI.unknown), X + 86, y + 28, 20, met ? (on ? '#fff' : BONE) : DIM, G.DISPLAY); });
-        const id = IDS[jr.sel[0]], w = WHO[id]; if (!s.met[id]) put(tr(Object.keys(s.met).length ? UI.unknown : UI.nobody), DX + DW / 2, top + 170, 18, DIM, G.FONT, 'center');
+        IDS.forEach((id, i) => { const y = top + i * 46, met = s.met[id], on = jr.sel[0] === i; rowBox(X + 28, y, 290, 41, on, null, i); circleFace(id, X + 56, y + 20.5, 17, on ? t : i, k, !met); if (met) put(tr(WHO[id].name), X + 86, y + 28, 20, on ? '#fff' : BONE, G.DISPLAY); });
+        const id = IDS[jr.sel[0]], w = WHO[id]; if (!s.met[id]) put(tr(Object.keys(s.met).length ? UI.unmet : UI.nobody), DX + DW / 2, top + 170, 18, DIM, G.FONT, 'center');
         else {
           circleFace(id, DX + 76, top + 78, 74, t, k); put(tr(w.name), DX + 176, top + 58, 34, '#fff', G.DISPLAY); put(tr(w.kind), DX + 178, top + 86, 16, DIM);
-          const spot = spotOf(id) || SPOTS[id][k.ch], room = ROOMS[spot.room], where = s.ride && id === 'bell' ? tr(UI.riding) : room && G.S.visited[spot.room] ? tr(room.name) : tr(UI.unknown); put(`${tr(UI.where)}   ${where}`, DX + 178, top + 116, 15, '#ffdca0');
+          const spot = spotOf(id) || SPOTS[id][k.ch], room = ROOMS[spot.room], where = s.ride && id === 'bell' ? tr(UI.riding) : room && G.S.visited[spot.room] ? tr(room.name) : tr(UI.nowhere); put(`${tr(UI.where)}   ${where}`, DX + 178, top + 116, 15, '#ffdca0');
           const mine = Object.keys(QUESTS).filter(q => QUESTS[q].who === id), all = mine.every(q => k.q(q) === 2); let y = block(tr(w.want), DX, top + 194, 18, BONE, DW); if (all || (k.ch === 4 && mine.some(q => k.q(q) === 2))) y = block(tr(w.after), DX, y + 14, 18, '#ffe9a8', DW);
           mine.filter(q => k.q(q) === 2).forEach((q, i) => { const w = mine.length > 2 ? 160 : 210, x = DX + 22 + i * w; c.save(); c.translate(x, top + 332); c.scale(1.5, 1.5); CHARM[q](t); c.restore(); put(tr(QUESTS[q].charm), x + 26, top + 338, 15, BONE, G.FONT, 'left', w - 32); });
         }
@@ -1126,12 +1126,12 @@
         put(tr(UI.garland), X + 34, Y + H - 24, 14, DIM);
       } else if (jr.tab === 3) G.relics.draw({ X, Y, W, H, top, sel: jr.sel[3], t, pick: i => { if (jr) { jr.sel[3] = i; G.snd('tick'); } } });   // 모은 것 (growth.js)
       else {
-        const cw = 124, ch = 54, n = ALL.length + (s.dawn ? 1 : 0); put(tr(UI.traces), X + 34, top + 218, 17, '#bfe8d8', G.DISPLAY); 
+        const cw = 124, ch = 54, n = ALL.length + (s.dawn ? 1 : 0); put(tr(UI.traces), X + 34, top + 218, 17, '#bfe8d8', G.DISPLAY); put(`${tr(UI.trace)} ${k.trace} / ${TRACES.length}`, X + W - 34, top + 218, 15, DIM, G.FONT, 'right'); 
         for (let i = 0; i < n; i++) {
           const m = ALL[i], col = i % 6, row = Math.floor(i / 6), x = X + 32 + col * (cw + 12.8), y = top + [0, 98, 242][Math.min(2, row)], v = m && bag(m)[m.id], on = jr.sel[2] === i; if (!m) { rowBox(X + W - 214, Y + H - 46, 180, 32, on, jrOpen, i); put(tr(UI.dawn), X + W - 124, Y + H - 24, 18, '#ffe9a8', G.DISPLAY, 'center'); continue; }
           G.roundRect(x, y, cw, ch, 9); c.save(); c.clip(); const th = v && thumb(m.id, 0), th2 = v === 3 && thumb(m.id, 1); if (th) c.drawImage(th, x, y, cw, ch); else { c.fillStyle = 'rgba(70,36,18,0.14)'; c.fill(); } if (th2) { c.beginPath(); c.moveTo(x + cw, y); c.lineTo(x + cw, y + ch); c.lineTo(x + cw * 0.42, y + ch); c.lineTo(x + cw * 0.62, y); c.closePath(); c.clip(); c.drawImage(th2, x, y, cw, ch); } c.restore();
           if (!v) orb(x + cw / 2, y + ch / 2, 8, 0.9, 0, i >= MEMS.length); G.roundRect(x, y, cw, ch, 9); c.strokeStyle = on ? INKS.hot : INKS.dim; c.lineWidth = on ? 2.6 : 1.1; c.stroke(); if (on) window.UIK.mark(x + 18, y + ch / 2, 'paper', 18);
-          put(v ? tr(m.title) : tr(UI.unknown), x + cw / 2, y + ch + 20, 15, v ? (on ? '#fff' : BONE) : DIM, G.DISPLAY, 'center', cw + 8); G.zone(x, y, cw, ch + 28, () => { if (!jr) return; if (jr.sel[2] === i || G.TOUCH) { jr.sel[2] = i; jrOpen(); } else { jr.sel[2] = i; G.snd('tick'); } });
+          if (v) put(tr(m.title), x + cw / 2, y + ch + 20, 15, on ? '#fff' : BONE, G.DISPLAY, 'center', cw + 8); G.zone(x, y, cw, ch + 28, () => { if (!jr) return; if (jr.sel[2] === i || G.TOUCH) { jr.sel[2] = i; jrOpen(); } else { jr.sel[2] = i; G.snd('tick'); } });
         }
       }
       if (!G.TOUCH) { const list = [['←→', tr(UI.tabKeys)], ...(jr.tab === 2 && ALL[jr.sel[2]] && bag(ALL[jr.sel[2]])[ALL[jr.sel[2]].id] ? [[G.sys('ok'), tr(UI.view)]] : []), [G.sys('back'), tr(UI.close), closeJournal]]; if (jr.tab !== 1) G.hints(list, jr.tab === 2 && s.dawn ? W0 / 2 - 120 : W0 / 2, Y + H - 20, INKS.mid, 'paper'); else G.hints(list, W0 / 2 + 200, Y + H - 28, INKS.mid, 'paper'); }
