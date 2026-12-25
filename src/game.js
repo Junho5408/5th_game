@@ -5777,7 +5777,7 @@
     const was = ctx; for (const b of document.querySelectorAll('#touch canvas')) { const k = b.dataset.g, id = k === 'skill' ? S && S.vine && !S.ember ? 'vine' : 'ember' : k; if (b.dataset.id === id) continue; b.dataset.id = id; ctx = b.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, 96, 96); ctx.translate(48, 48);
       const line = f => { for (const [c, w] of [['rgba(8,16,18,0.9)', 9], ['#ece4cc', 4]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = ctx.lineJoin = 'round'; ctx.beginPath(); f(); ctx.stroke(); } };
       if (k === 'skill' || k === 'shade') { ctx.translate(0, -2); ctx.scale(2.3, 2.3); skillGlyph(id, 0.4); }
-      else if (k === 'attack') { ctx.rotate(-0.8); mass(blade(62, 22, 0.42), '#a5e06a', -31, -12, 62, 24, { lw: 4, s: 3 }); }
+      else if (k === 'attack') { ctx.rotate(-0.8); ctx.translate(-30, 0); mass(blade(62, 22, 0.42), '#a5e06a', 0, -12, 62, 24, { lw: 4, s: 3 }); }
       else if (k === 'jump') line(() => { ctx.moveTo(-20, 8); ctx.quadraticCurveTo(0, -34, 20, 8); ctx.moveTo(-20, 8); ctx.quadraticCurveTo(0, 14, 20, 8); ctx.moveTo(0, 12); ctx.lineTo(0, 28); });
       else if (k === 'dash') line(() => { for (const [y, x] of [[-14, 22], [0, 30], [14, 16]]) { ctx.moveTo(-28, y); ctx.quadraticCurveTo(-6, y - 6, x, y); } });
       else line(() => { ctx.moveTo(0, -26); ctx.bezierCurveTo(26, -8, 22, 26, 0, 26); ctx.bezierCurveTo(-22, 26, -26, -8, 0, -26); ctx.moveTo(0, -8); ctx.lineTo(0, 12); ctx.moveTo(-10, 2); ctx.lineTo(10, 2); }); }
