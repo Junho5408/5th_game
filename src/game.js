@@ -2856,7 +2856,7 @@
   }
   // ───────────── 애니메이션 상태 (그리기 전용, 물리와 무관) ─────────────
   // 게임 상태(속도·땅·벽·대시·회복·피격·공격)에서 목표 자세를 정하고 부드럽게 따라간다.
-  const pose = { flow: 0, flowV: 0, bend: 0, lean: 0, crouch: 0, capLift: 0, idleT: 0, turn: 1, capA: 0, capV: 0, swing: null, alt: 1, dx: 0, dy: 0 };
+  const pose = { flow: 0, flowV: 0, bend: 0, lean: 0, crouch: 0, capLift: 0, idleT: 0, turn: 1, capA: 0, capV: 0, swing: null, alt: 1, dx: 0, dy: 0, cut: 0, held: 0 };
   const ghosts = [], healMotes = [];
   let rdt = 1 / 60, lastRT = 0;
   const lerp = (a, b, k) => a + (b - a) * Math.min(1, k);
@@ -2871,14 +2871,16 @@
     else if (atk) { lean = p.atkDir === 'side' ? 0.17 * f : p.atkDir === 'up' ? -0.1 * f : 0; crouch = p.atkDir === 'side' && p.onGround ? 1 : 0; }
     else if (p.wall) lean = -0.2 * p.wall;
     else if (air) { lean = Math.max(-0.16, Math.min(0.16, p.vx / 1500)); cap = p.vy > 140 ? 2.4 : 0; }
-    else if (moving) lean = 0.15 * Math.sign(p.vx);
+    else if (moving) lean = 0.25 * Math.sign(p.vx) + Math.sin(p.anim * 36) * 0.035 * f;   // 앞으로 쏟아지듯 달림
     pose.lean = lerp(pose.lean, lean, dt * 18); pose.crouch = lerp(pose.crouch, crouch, dt * 14); pose.capLift = lerp(pose.capLift, cap, dt * 10);
     // 돌아설 때 몸이 몇 프레임 동안 홱 돎 (공격은 즉시)
-    pose.turn = atk || p.dashT > 0 ? f : lerp(pose.turn, f, dt * 24);
+    if (pose.turn * f < 0 && !pose.swap) pose.capV -= 5.5 * f; pose.swap = pose.turn * f < 0; pose.turn = atk || p.dashT > 0 ? f : lerp(pose.turn, f, dt * 15);   // 돌아서면 갓이 한 박자 늦게 따라 돎
     // 갓은 몸보다 한 박자 늦게 따라오는 용수철
-    const want = Math.max(-0.2, Math.min(0.2, -p.vx * 0.0005)) + (air ? Math.max(-0.1, Math.min(0.1, p.vy * 0.0002)) * -f : 0);
-    pose.capV += ((want - pose.capA) * 260 - pose.capV * 17) * Math.min(dt, 0.03); pose.capA = Math.max(-0.35, Math.min(0.35, pose.capA + pose.capV * Math.min(dt, 0.03)));
-    if (p.swingHits !== pose.swing) { pose.swing = p.swingHits; pose.alt = -pose.alt; }   // 연속 베기: 내려 베고 올려 벰
+    const want = Math.max(-0.3, Math.min(0.3, -p.vx * 0.0009)) + (moving ? Math.sin(p.anim * 36 - 1.1) * 0.13 * f : 0) + (air ? Math.max(-0.1, Math.min(0.1, p.vy * 0.0002)) * -f : 0);
+    pose.capV += ((want - pose.capA) * 260 - pose.capV * 17) * Math.min(dt, 0.03); pose.capA = Math.max(-0.46, Math.min(0.46, pose.capA + pose.capV * Math.min(dt, 0.03)));
+    if (p.swingHits !== pose.swing) { pose.swing = p.swingHits; pose.alt = -pose.alt; pose.cut = 0; }   // 연속 베기: 내려 베고 올려 벰
+    // 맞아서 멈춘 동안: 칼이 끝까지 지나간 가장 큰 그림을 보여 줌 (판정·시간은 그대로)
+    if (atk && freeze > 0 && p.swingHits && p.swingHits.size) { pose.cut = 0.9; pose.held = 1; } else pose.held = Math.max(0, pose.held - dt * 9);
     // 천은 속도를 한 박자 늦게 따라와, 멈추거나 돌아서면 앞으로 한 번 쓸렸다가 가라앉음. 잎칼 끝은 휘두르는 반대쪽으로 휨
     { const h = Math.min(dt, 0.03); pose.flowV += ((-p.vx * 0.012 - pose.flow) * 150 - pose.flowV * 11) * h; pose.flow = Math.max(-5, Math.min(5, pose.flow + pose.flowV * h)); const e = atk ? Math.max(0, 1 - (1 - p.atkT / ATK_LIFE) / 0.6) : 0; pose.bend = lerp(pose.bend, atk ? -8 * e * pose.alt : Math.sin(lastRT * (moving ? 11 : 2.2)) * (moving ? 1.1 : 0.4) - Math.max(-2, Math.min(3, p.vy * 0.004)), dt * 30); }
     flourishes(p, { moving, air, atk }, dt);
@@ -2899,6 +2901,7 @@
     return { moving, air, hurt, idle, atk, sit };
   }
   // ── 흩날림(그리기 전용): 달릴 때 뒤로 끌리는 잎·눈·불티, 뛰고 내려앉고 돌아설 때 이는 먼지, 벨 때 튀는 잎조각 ──
+  const swingE = p => Math.max(pose.cut, 1 - (1 - Math.min(1, (1 - p.atkT / ATK_LIFE) / 0.55)) ** 2);   // 칼이 지나간 정도 0~1 (그림용)
   const wisps = [], fly = { air: 0, face: 1, step: 0, swing: null, dash: 0, wall: 0 };
   function wisp(kind, x, y, vx, vy, life, s) { if (wisps.length > (CALM ? 24 : 70)) wisps.shift(); wisps.push({ kind, x, y, vx, vy, t: 0, life, s, a: Math.random() * 6.3, va: (Math.random() - 0.5) * 9, c: Math.random() < 0.5 }); }
   function flourishes(p, st, dt) {
@@ -2924,7 +2927,7 @@
     ctx.globalAlpha = 1;
   }
   function drawGhost(g) {
-    ctx.save(); ctx.globalAlpha = Math.max(0, g.a); ctx.translate(g.x + 8, g.y + 30); ctx.scale(g.f, 1); ctx.rotate(0.3); ctx.fillStyle = '#62dcc4';
+    ctx.save(); ctx.globalAlpha = Math.max(0, g.a); ctx.translate(g.x + 8, g.y + 30); ctx.scale(g.f * 1.16, 0.9); ctx.strokeStyle = '#d9fff2'; ctx.lineCap = 'round'; for (const [y, l, w] of [[-22, 26, 1.6], [-14, 34, 2.4], [-7, 22, 1.4]]) { ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(-10, y); ctx.lineTo(-10 - l, y + 1); ctx.stroke(); } ctx.rotate(0.3); ctx.fillStyle = window.ART.mix('#62dcc4', '#f79a45', Math.max(0, g.a * 2 - 0.2));
     poly([[-8, -6], [-5, -15], [5, -15], [7, -6], [0, -3, -8, -6]])(); ctx.fill(); heroCap(0)(); ctx.fill();
     ctx.restore();
   }
@@ -2957,7 +2960,7 @@
     if (p.dashT > 0) P2 = { fa: [-3.4, -2.6], fb: [-7.6, -4.6], h: [-6.6, -10.2], a: Math.PI + 0.1, b: [8.4, -11.4], face: 'fierce' };
     if (st.sit) P2 = { fa: [6.4, 5 + Math.sin(time * 1.7) * 0.7], fb: [1.6, 5 - Math.sin(time * 1.7) * 0.7], h: [9.4, -4.4], a: 1.25, b: [6, -5], face: 'closed', front: true, len: 17 };
     if (st.atk) {
-      const q = Math.min(1, (1 - p.atkT / ATK_LIFE) / 0.55), e = 1 - (1 - q) * (1 - q), sw = (-1.15 + e * 2.15) * pose.alt, base = p.atkDir === 'side' ? 0 : p.atkDir === 'up' ? -Math.PI / 2 : Math.PI / 2;
+      const e = swingE(p), sw = (-1.15 + e * 2.15) * pose.alt, base = p.atkDir === 'side' ? 0 : p.atkDir === 'up' ? -Math.PI / 2 : Math.PI / 2;
       const o = p.atkDir === 'side' ? [4, -9.4] : p.atkDir === 'up' ? [3, -19] : [2, -7.5], A = base + sw, r = p.atkDir === 'side' ? 8.5 : 6;
       P2.h = [o[0] + Math.cos(A) * r, o[1] + Math.sin(A) * r]; P2.a = A; P2.len = 29; P2.face = 'fierce'; P2.sw = sw; P2.b = p.atkDir === 'up' ? [-7, -6.5] : [-8.6, -12];
       if (p.atkDir === 'down') { P2.fa = [6, -7]; P2.fb = [-5.4, -7.6]; } else if (p.onGround && !st.moving) { P2.fa = [7, 0]; P2.fb = [-6.4, 0]; }
@@ -2981,9 +2984,10 @@
   function drawHero(p, st, time) {
     const Q = heroPose(p, st, time), f = p.face, heal = p.healT > 0, gold = (p.nail ?? S.nail) > 0;
     if (p.scarf) { ctx.save(); ctx.translate(0, 1.6); drawScarf(p.scarf.slice(0, 5), time + 0.7, p, 0.72); ctx.restore(); drawScarf(p.scarf, time, p); }   // 두 갈래 목도리
-    const tw = Math.abs(pose.turn) < 0.55 ? 0.55 * f : pose.turn;
-    ctx.translate(Math.round(p.x) + 8 + pose.dx, Math.round(p.y) + p.h + pose.dy); ctx.rotate(pose.lean); ctx.scale(p.sx * tw, p.sy); lightFlip = Math.sign(tw);
-    const by = pose.crouch + (st.idle ? Math.sin(time * 2.4) * 0.5 : 0) - (st.moving ? Math.abs(Math.sin(p.anim * 18)) * 1.7 : 0);
+    const tw = Math.abs(pose.turn) < 0.34 ? 0.34 * f : pose.turn;
+    ctx.translate(Math.round(p.x) + 8 + pose.dx, Math.round(p.y) + p.h + pose.dy); ctx.rotate(pose.lean); { const s1 = st.moving ? Math.sin(p.anim * 36) * 0.075 : 0, br = st.idle ? Math.sin(time * 2.4) * 0.028 : 0, tn = (1 - Math.min(1, Math.abs(pose.turn))) * 0.12, hold = pose.held * 0.1, k = 1.35; ctx.scale((1 + (p.sx - 1) * k + s1 - br + hold) * tw, 1 + (p.sy - 1) * k - s1 + br + tn - hold * 0.6); }   // 발디딤마다 눌렸다 늘어나고, 서 있으면 숨을 쉼
+    lightFlip = Math.sign(tw);
+    const by = pose.crouch + (st.idle ? Math.sin(time * 2.4) * 0.9 : 0) - (st.moving ? Math.abs(Math.sin(p.anim * 18)) * 2.7 - 0.6 : 0);
     const leg = (hx, q, back) => {
       const k = [(hx + q[0]) / 2 + 1.6, (-7.5 + by + q[1]) / 2 - 0.6];
       limb([[hx, -7.5 + by], [k[0], k[1], q[0], q[1] - 2.6]], 2.6, back ? '#6d5a58' : '#8d7568');
@@ -3005,7 +3009,7 @@
     oak(-1, -9 - puff * 0.5 + drag, y1 + flut, heal ? '#74cfa0' : '#78a856', vein);
     oak(1, 8.6 + puff * 0.5 + drag * 0.4, y1 - flut, heal ? '#a4eec2' : '#9cca64', vein);
     // 얼굴
-    const hx = 1.6, hy = -16.8 + by * 0.95, up = st.atk && p.atkDir === 'up' ? -1.2 : st.atk && p.atkDir === 'down' ? 1 : st.idle ? (held.up ? -1.1 : held.down ? 0.9 : 0) : 0;
+    const hx = 1.6 + (st.moving ? 1.3 + Math.sin(p.anim * 36 - 0.6) * 0.7 : 0), hy = -16.8 + by * 0.95 + (st.moving ? Math.sin(p.anim * 36 - 0.9) * 0.7 : 0), up = st.atk && p.atkDir === 'up' ? -1.2 : st.atk && p.atkDir === 'down' ? 1 : st.idle ? (held.up ? -1.1 : held.down ? 0.9 : 0) : 0;
     const look = st.idle && pose.idleT > 4 ? Math.sin((pose.idleT - 4) * 1.1) * 1.4 : 0;
     mass(ell(hx, hy, 8.2, 6.3), '#ffebc8', hx - 8, hy - 6, 16, 12, { lw: 1.4, s: 1.7, top: 'rgba(150,70,40,0.34)', low: 'rgba(200,90,70,0.16)', shade: 'rgba(170,80,70,0.26)', light: 'rgba(255,255,250,0.5)' });
     ctx.save(); ell(hx, hy, 7.8, 5.9)(); ctx.clip(); ctx.fillStyle = 'rgba(90,40,14,0.3)'; ctx.beginPath(); ctx.ellipse(hx - 1, hy - 5, 10, 2.7, 0.06, 0, 7); ctx.fill(); ctx.restore();
@@ -3024,7 +3028,7 @@
     mass(poly([[-5.6, -13 + by], [0.8, -9.6 + by, 7, -12.8 + by], [8, -11 + by, 6, -10 + by], [0.8, -7.2 + by, -5, -10.2 + by], [-6.8, -11.2 + by, -5.6, -13 + by]]), WB.scarf(), -6, -14 + by, 13, 5, { lw: 1.3, s: 1.3, shade: 'rgba(30,40,110,0.32)', light: 'rgba(235,255,248,0.65)' });
     mass(ell(4.6, -10.4 + by, 1.7, 1.9), '#ffc95e', 3, -12.2 + by, 3.4, 3.8, { lw: 1, s: 0.8 });   // 씨앗 단추
     // 버섯 갓: 뒤로 살짝 처진 챙, 아래로 보이는 주름
-    ctx.save(); ctx.translate(0, -20 + by); ctx.rotate(pose.capA * f + (Q.face === 'ouch' ? -0.14 : p.dashT > 0 ? -0.2 : 0)); ctx.translate(0, 20 - pose.capLift - (st.idle ? Math.max(0, Math.sin(time * 2.4 - 0.5)) * 0.35 : 0));
+    ctx.save(); ctx.translate(0, -20 + by); ctx.rotate(pose.capA * f + (Q.face === 'ouch' ? -0.14 : p.dashT > 0 ? -0.2 : 0)); ctx.translate(hx - 1.6, 20 - pose.capLift - (st.moving ? 0.9 + Math.sin(p.anim * 36 - 1.5) * 1.3 : 0) - (st.idle ? Math.max(0, Math.sin(time * 2.4 - 0.5)) * 0.35 : 0));
     pose.open = lerp(pose.open || 0, p.gliding ? 1 : 0, rdt * 16); if (pose.open > 0.02) { ctx.translate(0, -20 - pose.open * 4); ctx.scale(1 + pose.open * 0.62, 1 + pose.open * (0.1 + Math.sin(time * 8) * 0.03)); ctx.translate(0, 20); }   // 활공: 갓을 활짝 폄
     heroCapFull(heal, time);
     ctx.restore();
@@ -3072,12 +3076,13 @@
     else if (p.atkDir === 'up') { ctx.translate(b.x + b.w / 2, b.y + b.h); ctx.scale(f, 1); ctx.rotate(-Math.PI / 2); }
     else { ctx.translate(b.x + b.w / 2, b.y); ctx.scale(f, 1); ctx.rotate(Math.PI / 2); }
     ctx.scale(1, pose.alt);
-    const e = 1 - (1 - Math.min(1, (1 - a) / 0.55)) ** 2, lead = -0.75 + e * 1.9, tail = -1.2;
+    const e = swingE(p), lead = -0.75 + e * 1.9, tail = -1.2, big = 1 + pose.held * 0.75;
     const moon = (from, to, w, peak) => { const N = 40; ctx.beginPath(); for (let i = 0; i <= N; i++) { const q = from + (to - from) * i / N; ctx.lineTo(Math.cos(q) * R, Math.sin(q) * R); } for (let i = N; i >= 0; i--) { const u = i / N, q = from + (to - from) * u, r = R - w * Math.pow(u, peak) * Math.sqrt(1 - u ** 7); ctx.lineTo(Math.cos(q) * r, Math.sin(q) * r); } ctx.closePath(); };
-    const fade = Math.min(1, a * 1.8);
+    const fade = Math.max(pose.held, Math.min(1, a * 1.8));
+    if (pose.held > 0.05) { ctx.fillStyle = `rgba(14,26,24,${0.62 * pose.held})`; ctx.save(); ctx.translate(-1.6, 1.4); moon(tail, lead + 0.05, 17 * big + 5, 1.15); ctx.fill(); ctx.restore(); }   // 멈춘 순간: 먹으로 받친 굵은 초승달
     ctx.fillStyle = `rgba(190,240,150,${0.2 * fade})`; moon(-1.2, 1.2, 9, 0.5); ctx.fill();
-    ctx.fillStyle = gold ? `rgba(240,214,90,${0.6 * fade})` : `rgba(168,240,128,${0.72 * fade})`; moon(tail, lead, 17, 1.3); ctx.fill();
-    ctx.fillStyle = gold ? `rgba(255,250,215,${0.95 * fade})` : `rgba(246,255,226,${0.95 * fade})`; moon(tail, lead, 9, 1.7); ctx.fill();
+    ctx.fillStyle = gold ? `rgba(240,214,90,${0.6 * fade})` : `rgba(168,240,128,${0.72 * fade})`; moon(tail, lead, 17 * big, 1.3); ctx.fill();
+    ctx.fillStyle = gold ? `rgba(255,250,215,${0.95 * fade})` : `rgba(246,255,226,${0.95 * fade})`; moon(tail, lead, 9 * big, 1.7); ctx.fill();
     // 마른 붓결: 안쪽으로 갈라지는 가는 가닥과 끊긴 꼬리
     ctx.lineCap = 'round'; for (let i = 0; i < 8; i++) { const h = Math.sin(i * 12.9 + (pose.alt > 0 ? 1 : 4)) * 0.5 + 0.5, r = R - 2.5 - i * 2.5, q0 = tail + 0.12 + h * 0.75, q1 = lead - 0.04 - i * 0.045; if (q1 <= q0) continue; ctx.strokeStyle = i % 3 === 1 ? `rgba(24,60,40,${0.3 * fade})` : gold ? `rgba(255,236,150,${(0.75 - i * 0.07) * fade})` : `rgba(214,255,170,${(0.75 - i * 0.07) * fade})`; ctx.lineWidth = 1.7 - i * 0.12; ctx.beginPath(); ctx.arc(0, 0, r, q0, q1); ctx.stroke(); }
     ctx.restore();
@@ -3493,7 +3498,8 @@
   // 출렁임(그리기 전용): 켜지는 순간 툭 밀리고 용수철처럼 잦아듦
   let squish = 0;   // 보스가 맞았을 때 litSprite가 한 장 안에서 살짝 누름
   function jelly(o, on, kick) {
-    if (on && !o.jOn) o.jv = (o.jv || 0) + kick; o.jOn = on; if (!o.j && !o.jv) return 0; const dt = Math.min(rdt, 1 / 30);
+    if (on && !o.jOn) { o.jv = (o.jv || 0) + kick; o.jSide = P.atkDir === 'side'; } if (on && !o.jOn || o.jHold) { o.jHold = freeze > 0; o.j = Math.max(o.j || 0, kick * 0.036); o.jv = Math.max(o.jv || 0, kick * 0.3); } o.jOn = on; if (o.jHold) return o.j;   // 멈춘 동안은 가장 눌린 채로
+    if (!o.j && !o.jv) return 0; const dt = Math.min(rdt, 1 / 30);
     for (let i = 0; i < 2; i++) { o.jv += (-(o.j || 0) * 620 - o.jv * 17) * dt / 2; o.j = Math.max(-0.3, Math.min(0.36, (o.j || 0) + o.jv * dt / 2)); } if (Math.abs(o.j) < 0.002 && Math.abs(o.jv) < 0.05) o.j = o.jv = 0; return o.j;
   }
   function drawEnemy(e, time) {
@@ -3501,7 +3507,7 @@
     // 돌아설 때 종이처럼 홱 뒤집히지 않고 짧게 돌아섬 (그리기 전용)
     e.fd = e.fd == null ? e.dir : lerp(e.fd, e.dir, rdt * 16); const fd = Math.abs(e.fd) < 0.3 ? 0.3 * (e.dir || 1) : e.fd;
     ctx.save(); ctx.translate(cx(e), foot ? e.y + e.h : cy(e));
-    const ms = MON_SCALE[e.type] || 1; const q = jelly(e, hit > 0, 8.5); ctx.transform(ms * (1 + q * 0.95), 0, -q * 0.5 * Math.sign(e.vx || P.face), ms * (1 - q), 0, 0);   // 맞으면 납작해졌다가 두어 번 출렁이며 돌아옴
+    const ms = MON_SCALE[e.type] || 1; const q = jelly(e, hit > 0, 8.5); if (e.jSide) ctx.transform(ms * (1 - q * 0.85), 0, -q * 0.75 * P.face, ms * (1 + q * 0.62), q * 9 * P.face + (e.jHold ? Math.sin(lastRT * 95) * 1.4 : 0), 0); else ctx.transform(ms * (1 + q * 0.95), 0, -q * 0.5 * Math.sign(e.vx || P.face), ms * (1 - q), 0, 0);   // 맞으면 납작해졌다가 두어 번 출렁이며 돌아옴
     if (e.type === 'E' && e.st !== 'under') { ctx.rotate(e.ang || 0); if (Math.cos(e.ang || 0) < 0) { ctx.scale(1, -1); lightFlip = -1; } }
     else { ctx.scale(fd, 1); lightFlip = Math.sign(fd); }
     MON[e.type](e, time, C, W);
@@ -4886,7 +4892,7 @@
     // 어두운 실루엣 지형 위에서도 보이도록 캐릭터에 지역색 역광(테두리 빛)
     for (const e of enemies) drawEnemyLit(e, time);
     drawStrands(time); if (surges.length && surges[0].kind === 'root') drawSurges(time);
-    for (const [b, f] of [[boss, () => litSprite(cx(boss), boss.y + 10, 130, 12, () => drawBoss(time))], [warden, () => drawWarden(time)], [owl, () => drawOwl(time)], [keeper, () => drawKeeper(time)], [crab, () => drawCrab(time)], [hart, () => drawHart(time)]]) { const a = dieA(b); if (b && a > 0) { ctx.save(); ctx.globalAlpha = a; squish = jelly(b, b.flash > 0, 1.7); f(); squish = 0; ctx.restore(); } }
+    for (const [b, f] of [[boss, () => litSprite(cx(boss), boss.y + 10, 130, 12, () => drawBoss(time))], [warden, () => drawWarden(time)], [owl, () => drawOwl(time)], [keeper, () => drawKeeper(time)], [crab, () => drawCrab(time)], [hart, () => drawHart(time)]]) { const a = dieA(b); if (b && a > 0) { ctx.save(); ctx.globalAlpha = a; squish = jelly(b, b.flash > 0, 2.6); f(); squish = 0; ctx.restore(); } }
     for (const q of projs) if (q.rock || q.kind === 'star' || !(q.delay > 0)) drawProj(q, time);
     for (const c of cols) if (c.t >= 0) drawColumn(c.kind, c.x, c.y, c.w, c.h, c.t - c.warn, c.live, c.t / c.warn, time);
     for (const w of waves) drawWave(w, time);

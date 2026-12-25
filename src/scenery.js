@@ -167,9 +167,14 @@
   };
   // 뒤에 이어질 지역들도 저마다 다른 풍경을 씀 (이름이 없는 새 지역은 빌려 쓰는 그림이나 모양에 맞춰 고름)
 Object.assign(KIT, { echo: ['ringRoot', 'echoHorn', 'rootArch', 'podTower'], nest: ['hangNest', 'nestEggs', 'charTree', 'nestSpire'], kiln: ['kilnRow', 'jarTower', 'chimneys', 'archBridge'], kilnIn: ['fireMouth', 'shelfStack', 'bellows'], rime: ['frozenBell', 'iceArch', 'falls', 'crystalGiant'], moon: ['moonGate', 'shadowDial', 'moonPoles', 'observatory'], memory: ['sixPillar', 'frames', 'fountain', 'spiralStair'] });
-  const AVOID = { ember4: 'kiln' };   // 보스와 닮은 풍경은 그 보스 방에 두지 않음
+  // 보스의 무대: 보스와 맞서는 빛깔로 먼 풍경을 물들이고(땅은 그 지역 색 그대로), 표지물도 그 보스의 것으로. [하늘 위·아래, 물감, 세기, 표지물]
+  const STAGE = {
+    throne: [['#30346e', '#0b0a1c'], '#4a55b8', 0.72, ['throneSeat', 'crownRoots', 'curtainArch']], ember4: [['#2c5560', '#081114'], '#3f8494', 0.7, ['chimneys', 'charTree', 'bellows']], frost4: [['#3a2a6e', '#0b0719'], '#5a3aa8', 0.6, ['moonGate', 'iceArch', 'fountain']],
+    mine4: [['#5a4430', '#140d08'], '#a8763a', 0.6, ['mineWheel', 'trestle', 'gears']], fen4: [['#54406e', '#120b1a'], '#8a5aa0', 0.55, ['droopTree', 'stiltHut', 'boat']], belfry: [['#5a3448', '#160a10'], '#c0607a', 0.24, ['bellTower', 'halfBell', 'columns']],
+  }, staged = {};
+  const stageOf = (id, th) => { const q = STAGE[id]; if (!q) return th; return staged[id] ||= { ...th, sky: q[0], grade: q[1], mid: mix(th.mid, q[0][1], 0.6), stage: q }; };
   const paintOf = (key, th) => A.painted[key] || A.painted[th.paint];
-  const kitOf = (key, th) => th.land || KIT[key] || KIT[th.paint] || KIT[{ mushroom: 'forest', pillar: 'stone', crystal: 'crystal', cloud: 'sky' }[th.motif] || 'forest'];
+  const kitOf = (key, th) => th.stage?.[3] || th.land || KIT[key] || KIT[th.paint] || KIT[{ mushroom: 'forest', pillar: 'stone', crystal: 'crystal', cloud: 'sky' }[th.motif] || 'forest'];
   // 낮은 덤불: 층의 아래 가장자리를 메움
   function brush(c, K, th, x, y, r) {
     const m = th.motif, h = 24 + r() * 46;
@@ -190,6 +195,7 @@ Object.assign(KIT, { echo: ['ringRoot', 'echoHorn', 'rootArch', 'podTower'], nes
     if (art) {
       const z = Math.max(v.zoom, H / 648), aw = art.width * z, ah = 648 * z, half = aw / 2, ox = -((v.side ? half : 0) + v.off * Math.max(0, half - W)), oy = -(ah - H) * v.up; c.imageSmoothingQuality = 'high';
       for (let x = ox; x < W; x += aw) A.strip(c, art, x, oy, aw, ah, W);
+      if (th.stage) { c.globalCompositeOperation = 'color'; c.globalAlpha = th.stage[2]; c.fillStyle = th.stage[1]; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'soft-light'; c.globalAlpha = 0.45; c.fillStyle = mix(th.stage[1], '#ffffff', 0.4); c.fillRect(0, 0, W, H); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
     }
     c.globalCompositeOperation = hr[1]; c.globalAlpha = hr[2]; c.fillStyle = mix(hr[0], th.grade, 0.55);   // 시간대 빛은 지역의 물감과 섞어 씀 (따뜻한 곳이 푸르죽죽해지지 않게)
      c.fillRect(0, 0, W, H); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
@@ -213,7 +219,7 @@ Object.assign(KIT, { echo: ['ringRoot', 'echoHorn', 'rootArch', 'podTower'], nes
   const palette = (th, k) => { const b = mix(mix(th.mid, th.grade, 0.34), th.sky[0], 0.3); return { b: mix(b, th.sky[1], k), d: mix(mix(b, th.sky[1], 0.6), th.sky[1], k), l: mix(b, th.edge, 0.46), l2: mix(b, th.edge, 0.25), g: mix('#ffbe6e', th.glow, 0.35), s: hexA(mix(b, th.edge, 0.3), 0.16) }; };
   function midLayer(room, key, th, r, v, RS = 1, steps) {   // 표지물마다 한 걸음씩 steps에 쌓아 두고 나눠 그림
     const RW = room.w * T, RH = room.h * T, W = VW + Math.max(0, RW - VW) * MID_F, H = VH + Math.max(0, RH - VH) * MID_F, set = [], Z = Math.min(RS, MID_RS);
-    const K = palette(th, 0), kit = kitOf(key, th).filter(k => k !== AVOID[room.id]), base = H - 52, n = Math.max(1, Math.round(W / 620)); let k = v.land;
+    const K = palette(th, 0), kit = kitOf(key, th), base = H - 52, n = Math.max(1, Math.round(W / 620)); let k = th.stage ? 0 : v.land;
     // 뒤쪽: 옅은 풍경 하나 더 (멀어서 하늘빛에 잠김)
     const put = (name, x, y, s, f, KK, haze) => steps.push(() => {   // 하나씩 따로 칠해 붙임: 꼭대기는 하늘빛, 발치는 안개빛
       const w = 540 * s, h = 410 * s, t = canvas(w * Z, h * Z), g = t.getContext('2d'), Q = g.createLinearGradient(0, 0, 0, h * Z); g.scale(Z, Z); g.translate(w / 2, h * 0.92); g.scale(s * f, s); KK = { ...KK, q: [] }; LAND[name](g, KK, r); inked(t, g, Z, mix(KK.d, inkOf(th), haze ? 0.35 : 0.75));
@@ -221,7 +227,7 @@ Object.assign(KIT, { echo: ['ringRoot', 'echoHorn', 'rootArch', 'podTower'], nes
       Q.addColorStop(0, hexA(th.sky[1], 0.34)); Q.addColorStop(0.45, hexA(m, 0.02)); Q.addColorStop(1, hexA(m, 0.5)); g.fillStyle = Q; g.fillRect(0, 0, t.width, t.height); g.globalCompositeOperation = 'source-over'; for (const [M, ...q] of KK.q) { g.setTransform(M); G(g, KK, ...q, true); } set.push({ cv: t, x: Math.round(x - w / 2), y: Math.round(y - h * 0.92), w: t.width / Z, h: t.height / Z, a: haze ? 0.75 : 0.97 });
     });
     const far = { ...K, b: mix(K.b, th.sky[0], 0.5), d: mix(K.d, th.sky[0], 0.4), l: mix(K.l, th.sky[0], 0.5), l2: mix(K.l2, th.sky[0], 0.5) };
-    const L = []; for (let i = 0; i < n; i++) { const x = (i + (v.side ? 0.26 : 0.74) + (r() - 0.5) * 0.12) / n * W; L.push([kit[(k + i) % kit.length], x, base + 6, (0.9 + r() * 0.26) * (RH < 700 ? 1 : 1.15), r() < 0.5 ? -1 : 1, K]); if (n > 1 || r() < 0.75) put(kit[(k + i + 1 + Math.floor(r() * (kit.length - 1))) % kit.length], (x + W / n * (0.42 + r() * 0.16)) % W, base - 6, 0.5 + r() * 0.14, 1, far, true); } for (const q of L) put(...q);
+    const L = []; for (let i = 0; i < n; i++) { const x = (i + (th.stage ? 0.5 : (v.side ? 0.26 : 0.74) + (r() - 0.5) * 0.12)) / n * W; L.push([kit[(k + i) % kit.length], x, base + 6, (0.9 + r() * 0.26) * (RH < 700 ? 1 : 1.15), r() < 0.5 ? -1 : 1, K]); if (n > 1 || r() < 0.75) put(kit[(k + i + 1 + Math.floor(r() * (kit.length - 1))) % kit.length], (x + W / n * (0.42 + r() * 0.16)) % W, base - 6, 0.5 + r() * 0.14, 1, far, true); } for (const q of L) put(...q);
     // 높은 방: 벽에서 튀어나온 턱마다 하나씩
     for (let y = base - 430, i = 0; y > 190; y -= 330, i++) { const d = (i + v.land) % 2 ? 1 : -1, x = d > 0 ? W - 130 - r() * 110 : 130 + r() * 110; put('ledge', d > 0 ? W - 120 : 120, y + 270, 1, -d, K); put(kit[(k + i + 1) % kit.length], x, y, 0.62 + r() * 0.16, -d, K); }
     steps.push(() => { const BH = 132, under = canvas(W * MID_RS, BH * MID_RS), c = under.getContext('2d'); c.scale(MID_RS, MID_RS); c.translate(0, BH - H); for (let x = -20; x < W + 60; x += 70 + r() * 120) brush(c, K, th, x, base + 8, r);
@@ -283,7 +289,7 @@ Object.assign(KIT, { echo: ['ringRoot', 'echoHorn', 'rootArch', 'podTower'], nes
 
   function floorsOf(room, grid) { const out = [], top = (x, y) => y > 0 && grid[y][x] === '#' && grid[y - 1][x] !== '#'; for (let y = 1; y < room.h; y++) for (let x = 0; x < room.w; x++) if (top(x, y)) { let e = x; while (e + 1 < room.w && top(e + 1, y)) e++; out.push([x * T, y * T - 20, (e - x + 1) * T, 26]); x = e; } return out; }
   const RECENT = [];   // 방금 지나온 방들의 풍경은 들고 있다가 되돌아갈 때 다시 씀
-  function scene(room, grid, th, key, RS = 1) {   // 먼 그림만 바로 만들고 뒷벽과 표지물은 steps에 쌓아, 방이 밝아지는 동안 한 장면에 하나씩
+  function scene(room, grid, base, key, RS = 1) { const th = stageOf(room.id, base);   // 먼 그림만 바로 만들고 뒷벽과 표지물은 steps에 쌓아, 방이 밝아지는 동안 한 장면에 하나씩
     const old = RECENT.find(s => s.id === room.id && s.th === th && s.painted === !!paintOf(key, th) && s.w === room.w && s.RS === RS && !s.dead); if (old) { RECENT.splice(RECENT.indexOf(old), 1); RECENT.push(old); return old; }
     const r = rng('scene-' + room.id), ids = Object.keys(window.WORLD.rooms).filter(k => A.keyOf(k) === key), i = Math.max(0, ids.indexOf(room.id));   // 같은 지역 안에서 차례로 돌려 이웃끼리 겹치지 않게
     const first = i === 0, v = { hour: HOURS[i % HOURS.length], zoom: first ? 1 : 1.02 + ((i * 0.37) % 1) * 0.42, off: first ? 0 : (i * 0.618) % 1, up: 0.3 + ((i * 0.41) % 1) * 0.6, sun: 0.18 + ((i * 0.53) % 1) * 0.64, land: i, side: i % 2, stars: th === THEMES.frost || key === 'sky' && i % 2 === 1 };
