@@ -256,7 +256,7 @@
       for (const m of MEMS) if (m.room === G.room.id) { const p = settle(m); if (p) marks.push({ m, x: p.x * T + 12, y: (p.y + 1) * T, t: 0 }); }
       const s = st(), line = STAGE[G.room.id]; if (line && !s.stage[G.room.id]) { s.stage[G.room.id] = 1; say(line, '#ece4cc', 6.5, 1.2); }
     }
-    function say(text, col = '#ece4cc', dur = 3.6, delay = 0) { caps.push({ text, col, t: -delay, dur }); }
+    function say(text, col = '#ece4cc', dur = 3.6, delay = 0) { caps.push({ text: tr(text), col, t: -delay, dur }); }
     const fighting = () => G.bosses().some(b => b && b.state !== 'sleep') || !!(G.fight && G.fight.on);
     // 가까이 있는 이나 기억 자국 (휴식처가 먼저)
     function near() {
