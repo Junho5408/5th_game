@@ -567,7 +567,7 @@
     // 반은 밝고 반은 어두운 동그라미. 천천히 돌며 밝은 쪽과 그늘 쪽이 자리를 바꿈
     function orb(x, y, r, t, on) {
       const c = G.ctx; c.save(); c.translate(x, y); c.rotate(-0.5 + t * 0.55); ell(0, 0, r, r)(); c.fillStyle = '#26305c'; c.fill();
-      c.beginPath(); c.arc(0, 0, r, -Math.PI / 2, Math.PI / 2, false); c.arc(0, r / 2, r / 2, Math.PI / 2, -Math.PI / 2, false); c.arc(0, -r / 2, r / 2, Math.PI / 2, -Math.PI / 2, true); c.closePath(); c.fillStyle = on ? '#fff0be' : '#ffe08a'; c.fill();
+      c.beginPath(); c.arc(0, 0, r, -Math.PI / 2, Math.PI / 2, false); c.quadraticCurveTo(-r * 0.7, 0, 0, r); c.closePath(); c.fillStyle = on ? '#fff0be' : '#ffe08a'; c.fill();
       strokes(INK, Math.max(1, r * 0.16), () => c.arc(0, 0, r, 0, 7)); dots('rgba(255,255,255,0.7)', [[-r * 0.36, -r * 0.42, r * 0.17]]); c.restore();
     }
     function drawMark(q, t) {
@@ -582,20 +582,24 @@
     function drawWorld(t) {
       if (!G.room || (!here.length && !marks.length && !st().ride && G.room.id !== GARLAND.room)) return;
       const k = facts(); if (G.room.id === GARLAND.room) drawGarland(t, k);
-      for (const m of marks) drawMark(m, t);
+      for (const m of marks) if (!off(m.x)) drawMark(m, t);
       for (const h of here) {
+        if (off(h.x)) continue;
         const T1 = talk && talk.who === h.id && talk.lines[talk.i], sp = T1 && !T1.w && talk.n < T1.text.length, tk = sp ? Math.abs(sw(t, 17)) : 0, bow = h.id === 'post' ? Math.max(0, sw(t, 0.8, 1) - 0.72) * 3 : 0;
         G.shadow(h.x, h.y, 16); litSprite(h.x, h.y - 20, 58, 9, () => { const c = G.ctx; c.translate(h.x, h.y); G.flip(h.face); c.scale(h.face * (1 + (h.bow || 0) * 0.3), 1 - (h.bow || 0) * 0.4); DRAW[h.id](t, { ...stateOf(h.id, k, h), talk: tk, bow: Math.min(1, bow) }); }, 'rgba(255,240,205,0.55)');
       }
       if (k.s.ride && !P.dead) litSprite(HERO(), P.y - 12, 40, 7, () => { const c = G.ctx; c.translate(HERO(), P.y - 4 - Math.min(5, Math.max(-5, P.vy * 0.006))); G.flip(P.face); c.scale(P.face * 0.72, 0.72); DRAW.bell(t * (P.vx || P.vy ? 2 : 1), { ride: true, talk: rideT > 3 ? Math.abs(sw(t, 17)) : 0 }); }, 'rgba(255,240,205,0.5)');
       if (chain > 0 && k.q('rings') === 1) for (let i = 0; i < Math.min(3, chain); i++) { const c = G.ctx; c.save(); c.translate(HERO() + (i - 1) * 18, P.y - 26 + sw(t, 4, i) * 2); halo(16, '#ffe9a0', 0.6); c.scale(0.9, 0.9); mass(poly(Array.from({ length: 10 }, (_, j) => { const a = -Math.PI / 2 + j * Math.PI / 5, r = j % 2 ? 2.6 : 6; return [Math.cos(a) * r, Math.sin(a) * r]; })), '#ffe9a0', -6, -6, 12, 12, { lw: 1.2, s: 0.9 }); c.restore(); }
     }
+    const charms = {};   // 줄에 걸린 정표는 한 번만 그려 둠
+    function charmPic(id) { if (charms[id]) return charms[id]; const q = document.createElement('canvas'); q.width = q.height = 120; G.on(q.getContext('2d'), () => { G.ctx.translate(60, 60); G.ctx.scale(3, 3); CHARM[id](0.6); }); return charms[id] = q; }
+    const off = x => x < G.cam.x - 80 || x > G.cam.x + 1040;
     // 끝낸 부탁의 정표를 매단 균사 줄
     function drawGarland(t, k) {
       const ids = Object.keys(QUESTS).filter(q => k.q(q) === 2); if (!ids.length) return; const q = settle(GARLAND), c = G.ctx; if (!q) return;
       const x0 = q.x * T - 40, x1 = q.x * T + 170, y0 = (q.y + 1) * T - 92, Y = u => y0 + Math.sin(u * Math.PI) * 18 + sw(t, 1.1, u * 4) * 1.2;
       for (const [w, col] of [[3, INK], [1.4, '#e8dcb4']]) strokes(col, w, () => { for (let u = 0; u <= 1.001; u += 0.1) u ? c.lineTo(x0 + (x1 - x0) * u, Y(u)) : c.moveTo(x0, Y(0)); });
-      ids.forEach((id, i) => { const u = (i + 1) / (ids.length + 1), x = x0 + (x1 - x0) * u, y = Y(u); c.save(); c.translate(x, y); c.rotate(sw(t, 1.3, i) * 0.09); strokes('#e8dcb4', 1, () => { c.moveTo(0, 0); c.lineTo(0, 8); }); c.translate(0, 17); CHARM[id](t); c.restore(); });
+      ids.forEach((id, i) => { const u = (i + 1) / (ids.length + 1), x = x0 + (x1 - x0) * u, y = Y(u); c.save(); c.translate(x, y); c.rotate(sw(t, 1.3, i) * 0.09); strokes('#e8dcb4', 1, () => { c.moveTo(0, 0); c.lineTo(0, 8); }); c.translate(0, 17); c.drawImage(charmPic(id), -20, -20, 40, 40); c.restore(); });
     }
     function lights(out) {
       for (const h of here) out.push({ x: h.x, y: h.y - 22, r: h.id === 'blink' ? 130 : 100 + (h.hot > 0 ? 40 : 0), i: 0.75, c: h.id === 'blink' ? '#ffe98a' : h.hot > 0.3 ? '#ffb35a' : '#fff0d0' });
@@ -721,7 +725,7 @@
     }
     function dark(a = 1) { const c = G.ctx; c.fillStyle = `rgba(5,8,11,${a})`; c.fillRect(0, 0, W0, H0); }
     function drawMem(t) {
-      const o = scene, m = o.m, c = G.ctx, open = ez(o.t0 = Math.max(o.t0 || 0, o.t / 0.5)); dark(0.94 * open);
+      const o = scene, m = o.m, c = G.ctx, open = ez(o.t0 = Math.max(o.t0 || 0, o.t / 0.5)); dark(open);
       c.save(); c.globalAlpha = open; theatre(m.id, o.side, o.t + (o.side ? 2 : 0), SX, SY, 1, o.flipT);
       const lines = m[o.side ? 'shade' : 'light'], n = memShown();
       c.textAlign = 'left'; c.font = `17px ${G.DISPLAY}`; c.fillStyle = GOLD; c.fillText(tr(m.title), SX + 6, SY - 10); c.textAlign = 'right'; c.font = `14px ${G.FONT}`; c.fillStyle = o.side ? '#b9c4ff' : '#ffdf9a'; if (G.S.shade) c.fillText(tr(o.side ? UI.shade : UI.light), SX + SW - 6, SY - 11);
@@ -789,7 +793,7 @@
     const block = (s, x, y, size, col, w, lh = 1.6) => { const c = G.ctx; c.font = `${size}px ${G.FONT}`; c.textAlign = 'left'; c.fillStyle = col; const ls = G.wrap(s, w); ls.forEach((v, i) => c.fillText(v, x, y + i * size * lh)); return y + ls.length * size * lh; };
     function rowBox(x, y, w, h, on, act, i) { const c = G.ctx; G.roundRect(x, y, w, h, 10); c.fillStyle = on ? 'rgba(242,195,91,0.17)' : 'rgba(236,228,204,0.045)'; c.fill(); c.strokeStyle = on ? 'rgba(242,195,91,0.8)' : 'rgba(236,228,204,0.16)'; c.lineWidth = 1.1; c.stroke(); G.zone(x, y, w, h, () => { if (!jr) return; if (jr.sel[jr.tab] === i) act && act(); else { jr.sel[jr.tab] = i; G.snd('tick'); if (G.TOUCH && act) act(); } }); }
     function drawJournal(t) {
-      const c = G.ctx, k = facts(), s = k.s, X = 44, Y = 26, W = 872, H = 488; c.fillStyle = 'rgba(2,6,8,0.72)'; c.fillRect(0, 0, W0, H0); G.panel(X, Y, W, H);
+      const c = G.ctx, k = facts(), s = k.s, X = 44, Y = 26, W = 872, H = 488; c.fillStyle = '#060d0f'; c.fillRect(0, 0, W0, H0); G.panel(X, Y, W, H);
       put(tr(UI.journal), X + 34, Y + 50, 30, BONE, G.DISPLAY);
       UI.tabs.forEach((n, i) => { const x = X + 210 + i * 132, on = jr.tab === i; put(tr(n), x + 58, Y + 48, 21, on ? '#fff' : DIM, G.DISPLAY, 'center'); if (on) { c.fillStyle = GOLD; c.fillRect(x + 22, Y + 58, 72, 2); G.knot(x + 58, Y + 59, 3.6, GOLD, true); } G.zone(x, Y + 16, 118, 48, () => setTab(i)); });
       if (G.TOUCH) tapButton(tr(UI.close), X + W - 122, Y + 24, 92, closeJournal); else put(`${tr(UI.mem)} ${k.mem} / ${MEMS.length}`, X + W - 34, Y + 48, 15, DIM, G.FONT, 'right');
@@ -828,7 +832,7 @@
     function pop(text, x, y, a) { const c = G.ctx; c.save(); c.globalAlpha = a; c.font = `16px ${G.FONT}`; const w = c.measureText(text).width + 26; x = Math.max(w / 2 + 8, Math.min(W0 - w / 2 - 8, x)); G.roundRect(x - w / 2, y - 26, w, 32, 11); c.fillStyle = 'rgba(255,248,226,0.95)'; c.fill(); poly([[x - 6, y + 5], [x + 6, y + 5], [x, y + 13]])(); c.fill(); c.textAlign = 'center'; c.fillStyle = '#2a1d1a'; c.fillText(text, x, y - 4); c.restore(); }
     function drawPlay(t) {
       if (G.transition) return; const o = near(), cam = G.cam;
-      for (const h of here) if (o !== h && !(bubble && bubble.npc === h) && !fighting()) { const x = h.x - cam.x, y = h.y - cam.y - 62; if (x > -30 && x < W0 + 30 && (h.newT = h.newT > 0 ? h.newT - 1 : (h.isNew = fresh(h.id), 20), h.isNew)) sign(x, y, true, t); }
+      if (!G.popupOn) for (const h of here) if (o !== h && !(bubble && bubble.npc === h) && !fighting()) { const x = h.x - cam.x, y = h.y - cam.y - 62; if (x > -30 && x < W0 + 30 && (h.newT = h.newT > 0 ? h.newT - 1 : (h.isNew = fresh(h.id), 20), h.isNew)) sign(x, y, true, t); }
       if (o) { const x = Math.max(90, Math.min(W0 - 90, o.x - cam.x)), y = Math.max(54, o.y - cam.y - (o.m ? 66 : 74)); G.hints([[G.TOUCH ? '↑' : G.lab('up'), tr(o.m ? UI.look : UI.talk)]], x, y, '#ffdca0'); }
       if (bubble && bubble.npc !== o) pop(bubble.text, bubble.npc.x - cam.x, bubble.npc.y - cam.y - 66, cl(bubble.t / 0.3));
       const q = caps[0]; if (q && q.t > 0 && !P.dead) {
@@ -844,7 +848,7 @@
     }
     return {
       step, menu, zoom, drawWorld, drawUI, lights, openJournal, intro() { openScene({ kind: 'intro', cards: INTRO.map(([pic, text]) => ({ pic, text })) }); },
-      covers: () => G.mode === 'scene' && !!scene && scene.kind !== 'mem',
+      covers: () => G.mode === 'journal' || (G.mode === 'scene' && !!scene && (scene.kind !== 'mem' || scene.t0 >= 1)),   // 화면을 다 덮으면 뒤의 방을 그리지 않음
       // 테스트용
       facts, near, nextNode, start, spotOf, settle, stands, startEpilogue, openMem, advance, choose, say, chapter, get talk() { return talk; }, get scene() { return scene; }, get here() { return here; }, get marks() { return marks; }, get caps() { return caps; }, get journal() { return jr; }, DRAW, CHARM, PIC, asking: () => !!asking(),
     };

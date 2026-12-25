@@ -11,7 +11,7 @@ const MUSIC = { title: -25, ending: -24, boss: -22, warden: -22, owl: -22, keepe
 const AMB = { _default: -38 };
 const SFX = {
   // 자주 나는 작은 소리
-  step: -32, tick: -30, healCharge: -30, shard: -26, map: -28, select: -24, deny: -24, spit: -24, crumble: -24,
+  step: -32, tick: -30, voice: -29, healCharge: -30, shard: -26, map: -28, select: -24, deny: -24, spit: -24, crumble: -24,
   // 움직임·공격
   jump: -21, walljump: -21, djump: -20, land: -21, pogo: -20, swing: -19, dash: -19, pop: -20, clink: -19, rock: -22, heal: -22,
   // 큰 사건
