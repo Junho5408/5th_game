@@ -390,6 +390,7 @@
     },
     get raging() { return !!(cur && cur.rage); },
     room(id, ambKey) { startTrack(ROOM_TRACK[id] || 'forest'); setAmbience(ambKey); },
+    hush(on) { if (AC) (on ? AC.suspend() : AC.resume()).catch(() => {}); },   // 창이 가려진 동안 조용히
     duck(on) {
       ducked = on; if (!AC) return;
       const gg = musicIn.gain; gg.cancelScheduledValues(AC.currentTime); gg.setTargetAtTime(on ? 0.25 : 1, AC.currentTime, 0.3);

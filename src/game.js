@@ -4,6 +4,7 @@
 (function () {
   'use strict';
   const WD = window.WORLD;
+  const PF = window.PLATFORM, TR = window.L10N.t;   // 게임패드·저장 칸·설정·업적 / 화면 글 번역
   const T = WD.T;
   const VW = 960, VH = 540;
   const cv = document.getElementById('game');
@@ -103,7 +104,7 @@
   };
 
   // ───────────── 입력 ─────────────
-  const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches;
+  let TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches;
   // 키는 동작마다 여러 개를 둘 수 있고, 설정 창에서 바꿀 수 있음(브라우저에 저장). 이동은 방향키와 WASD 둘 다.
   // 점프·공격·대시는 서로 다른 손가락(엄지·검지·새끼)에 놓아 헷갈려 누르지 않게 함. Mouse0/2 = 왼쪽/오른쪽 클릭
   const ACTIONS = { left: '왼쪽', right: '오른쪽', up: '위 · 쉬기', down: '아래', jump: '점프', attack: '공격', dash: '대시', heal: '회복 (꾹)', skill: '불씨·덩굴', shade: '달그림자' };
@@ -144,6 +145,7 @@
     return { dir: held.up || (far && -dy > Math.abs(dx)) ? 'up' : !p.onGround && (held.down || (far && dy > Math.abs(dx))) ? 'down' : 'side', face: Math.abs(dx) > 8 ? Math.sign(dx) : p.face };
   };
   function lab(a) {
+    const pad = PF.padLab(a); if (pad) return pad;
     if (SYSKEYS[a]) return keyName(a);
     if (a === 'attack' && mouseUser()) return keyName(mouseBtn());
     const L = binds[a]; if (L.includes(lastCode[a])) return keyName(lastCode[a]);
@@ -151,8 +153,8 @@
   }
   const btn = a => TOUCH ? { jump: '점프', attack: '공격', dash: '대시', heal: '회복', skill: '기술', shade: '그림자', up: '위' }[a] + ' 단추' : lab(a);
   const held = {}, pressed = {};
-  function press(a) { if (!held[a]) pressed[a] = true; held[a] = true; audioInit(); }
-  function release(a) { held[a] = false; }
+  function press(a) { if (a === 'heal' && PF.healKey(true)) return; if (!held[a]) pressed[a] = true; held[a] = true; audioInit(); }
+  function release(a) { if (a === 'heal' && PF.healKey(false)) return; held[a] = false; }
   let capture = null;   // 설정 창에서 새 키를 기다리는 중
   const inPanel = e => e.target instanceof Element && e.target.closest('#tune') && /^(BUTTON|INPUT|SELECT)$/.test(e.target.tagName);
   addEventListener('keydown', e => {
@@ -230,7 +232,7 @@
   AU.music('title');
 
   // ───────────── 저장 ─────────────
-  const SAVE_KEY = 'sporewood-save-v1', BEST_KEY = 'sporewood-best-v2';   // v2: 3스테이지까지의 기록
+  const BEST_KEY = 'sporewood-best-v2';   // v2: 3스테이지까지의 기록
   function newSave() {
     return {
       dash: false, claw: false, maxHp: 5, owned: [], equipped: [], shards: 0, nail: 0,
@@ -245,7 +247,7 @@
     vine: { name: '별 덩굴', act: 'skill', col: '#b8ec8a' }, shade: { name: '달그림자', act: 'shade', col: '#c9b4ff', cd: 1.6 },
   };
   let S = newSave();
-  function saveGame() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* 저장 불가 환경 */ } }
+  function saveGame() { PF.writeSave(S); }   // 고른 저장 칸에 (1번 칸 = sporewood-save-v1)
   // 기술이 생기기 전의 저장: 이미 지나온 길에 새 방이 끼어들었으므로, 그 방의 기술을 주고 길을 열어 둠
   function migrate(s) {
     const V = s.visited, open = id => { const r = WD.rooms[id]; for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) if (r.grid[y][x] === 'b') s.got[`${id}:b:${x},${y}`] = true; for (const g of r.gates || []) s.got[`${id}:gate:${g.g}`] = true; };
@@ -255,8 +257,8 @@
     if (n.length) s.gift = n.join(' · ');
     return s;
   }
-  function loadSave() {
-    try { const raw = localStorage.getItem(SAVE_KEY); if (raw) { const s = migrate(Object.assign(newSave(), JSON.parse(raw))); s.endPending = !!s.hartDead && !localStorage.getItem(BEST_KEY); return s; } }   // 엔딩 기록이 없으면 아직 못 본 것
+  function loadSave(n) {
+    try { const raw = localStorage.getItem(PF.slotKey(n)); if (raw) { const s = migrate(Object.assign(newSave(), JSON.parse(raw))); s.endPending = !!s.hartDead && !s.ended && (!!s.endPending || !localStorage.getItem(BEST_KEY)); return s; } }   // 엔딩 기록이 없으면 아직 못 본 것
     catch (e) { /* 무시 */ }
     return null;
   }
@@ -484,11 +486,9 @@
   }
   function titleStart(i) {
     if (mode !== 'title' || transition) return;
-    const saved = loadSave(), opts = saved ? ['continue', 'new'] : ['new'];
-    const o = opts[Math.min(i, opts.length - 1)];
-    snd('select');
-    startTransition(() => (o === 'continue' ? continueGame(saved) : newGame()));
+    const L = PF.titleItems(); titleIdx = Math.min(i, L.length - 1); L[titleIdx].act();
   }
+  function beginGame(n) { snd('select'); startTransition(() => { const s = n && loadSave(n); if (s) continueGame(s); else newGame(); }); }   // n번 칸을 이어서, 없으면 새로
   function continueGame(saved) {
     S = saved;
     resetPlayer();
@@ -1959,7 +1959,7 @@
       for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2 + rnd(i) * 0.2, r0 = 110 + rnd(i + 8) * 70 + e * 120, l = 60 + rnd(i + 3) * 170, f = out * (0.25 + 0.25 * Math.abs(Math.sin(time * 26 + i * 2.1))); strokes(hexA(R.col, f), 1.4 + rnd(i + 15) * 2.4, () => { ctx.moveTo(bx + Math.cos(a) * r0, by + Math.sin(a) * r0); ctx.lineTo(bx + Math.cos(a) * (r0 + l), by + Math.sin(a) * (r0 + l)); }); }
       for (const d of [0, 0.13, 0.32]) { const u = cl((e - d) / 0.75); if (u <= 0 || u >= 1) continue; const r = 20 + 560 * (1 - (1 - u) ** 2.4); strokes(hexA(R.col, 0.5 * (1 - u)), 16 * (1 - u) + 2, () => { ctx.moveTo(bx + r, by); ctx.arc(bx, by, r, 0, 7); }); strokes(hexA('#fff6dc', 0.9 * (1 - u)), 3.4 * (1 - u) + 0.6, () => { ctx.moveTo(bx + r, by); ctx.arc(bx, by, r, 0, 7); }); }
       const fl = cl(1 - e / 0.22) * 0.28 * Math.min(1, TUNE.shake);   // 화면 흔들림을 줄이면 번쩍임도 줄어듦
-      if (fl > 0) { ctx.fillStyle = hexA('#fff3d8', fl); ctx.fillRect(0, 0, VW, VH); }
+      if (fl > 0) { ctx.fillStyle = hexA('#fff3d8', fl * PF.flash); ctx.fillRect(0, 0, VW, VH); }
     }
     // 분노한 동안 계속: 바닥에서 오르는 불티 + 가장자리 빛
     const on = cl((q - RAGE_POP) / 0.8), eg = ctx.createRadialGradient(VW / 2, VH / 2, VH * 0.52, VW / 2, VH / 2, VW * 0.62); eg.addColorStop(0, hexA(R.col, 0)); eg.addColorStop(1, hexA(R.col, on * (0.13 + 0.05 * Math.sin(time * 3.2)))); ctx.fillStyle = eg; ctx.fillRect(0, 0, VW, VH);
@@ -2091,7 +2091,7 @@
     // 풀려남: 부드러운 고리와 따뜻한 빛이 방을 채웠다 가라앉음
     const warm = cl(e / 0.15) * cl((D.end - q) / (D.end - D.pop)), wg = ctx.createRadialGradient(x, y, 10, x, y, 260 + 420 * cl(e / 0.7)); wg.addColorStop(0, hexA('#fff3cf', 0.6 * warm)); wg.addColorStop(0.4, hexA(D.col, 0.26 * warm)); wg.addColorStop(1, hexA(D.col, 0)); ctx.fillStyle = wg; ctx.fillRect(0, 0, VW, VH);
     for (const d of [0, 0.22]) { const u = cl((e - d) / 1.1); if (u > 0 && u < 1) strokes(hexA('#fff6dc', 0.7 * (1 - u) ** 1.5), 9 * (1 - u) + 0.8, () => { const r = 16 + 460 * (1 - (1 - u) ** 2.6); ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 7); }); }
-    const fl = cl(1 - e / 0.3) * 0.26 * calm; if (fl > 0) { ctx.fillStyle = hexA('#fff6e0', fl); ctx.fillRect(0, 0, VW, VH); }
+    const fl = cl(1 - e / 0.3) * 0.26 * calm; if (fl > 0) { ctx.fillStyle = hexA('#fff6e0', fl * PF.flash); ctx.fillRect(0, 0, VW, VH); }
     ctx.restore();
   }
 
@@ -2554,11 +2554,11 @@
 
   // 한 프레임마다 처리하는 메뉴 입력
   function handleMenus() {
+    if (PF.tick()) return;
     if (transition) return;
     if (mode === 'title') {
       if (consume('tune')) toggleTune();
-      const saved = loadSave();
-      const opts = saved ? ['continue', 'new'] : ['new'];
+      const opts = PF.titleItems();
       if (consume('up')) { titleIdx = (titleIdx + opts.length - 1) % opts.length; snd('tick'); }
       if (consume('down')) { titleIdx = (titleIdx + 1) % opts.length; snd('tick'); }
       titleIdx = Math.min(titleIdx, opts.length - 1);
@@ -4133,7 +4133,7 @@
         if (S.met.tip_eclipse <= 3 && b.t < 0.6) keycap(x - 12, y - 58, TOUCH ? '그림자' : lab('shade'));
       } ctx.restore();
     }
-    if (flash > 0) { ctx.fillStyle = `rgba(255,240,250,${0.7 * flash * flash})`; ctx.fillRect(0, 0, VW, VH); }
+    if (flash > 0) { ctx.fillStyle = `rgba(255,240,250,${0.7 * flash * flash * PF.flash})`; ctx.fillRect(0, 0, VW, VH); }
   }
   function drawLava(time) {
     for (const r of lava) {
@@ -4490,25 +4490,28 @@
     ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.stroke(); ctx.fillStyle = '#d9f59a'; ctx.fill(); ctx.restore();
   }
   function drawSigns() {
-    for (const t of tip ? [...room.texts, tip] : room.texts) {
-      const str = t.alt && !TOUCH && mouseUser() ? t.alt : t.str, parts = str.replace(/\[(jump|attack|dash|skill|shade|left|right|up|down)\](\s*)/g, (m, k, sp, i) => TOUCH && KEY2BTN[k] ? str.slice(i + m.length).startsWith(KEY2BTN[k]) ? '' : `[${KEY2BTN[k]}]${sp}` : `[${TOUCH ? keyName(KEYSETS['기본'][k][0]) : lab(k)}]${sp}`).split(/(\[[^\]]+\])/).filter(s => s.trim());
+    PF.big(true); for (const t of tip ? [...room.texts, tip] : room.texts) {
+      const str0 = t.alt && !TOUCH && mouseUser() ? t.alt : t.str, str = TR(str0), parts = str.replace(/\[(jump|attack|dash|skill|shade|left|right|up|down)\](\s*)/g, (m, k, sp, i) => TOUCH && KEY2BTN[k] ? str.slice(i + m.length).toLowerCase().startsWith(TR(KEY2BTN[k]).toLowerCase()) ? '' : `[${KEY2BTN[k]}]${sp}` : `[${TOUCH ? keyName(KEYSETS['기본'][k][0]) : lab(k)}]${sp}`).split(/(\[[^\]]+\])/).filter(s => s.trim());
       ctx.font = `16px ${FONT}`; let w = 0;
       const ms = parts.map(s => { const key = s[0] === '['; let m; if (key) { ctx.font = `bold 12px ${FONT}`; m = Math.max(24, ctx.measureText(s.slice(1, -1)).width + 14); } else { ctx.font = `16px ${FONT}`; m = ctx.measureText(s.trim()).width; } w += m + 7; return { s: key ? s.slice(1, -1) : s.trim(), key, m }; }); w -= 7;
       const wx = t.x * T + w / 2, wy = t.y * T + 10, d = Math.hypot(Math.max(0, Math.abs(cx(P) - wx) - w / 2), (cy(P) - wy) * 0.8);
       const over = (o, pad) => Math.abs(cx(o) - wx) < w / 2 + 20 + pad && Math.abs(cy(o) - 4 - wy) < 22 + o.h / 2;
       const show = t.top ? 1 : over(P, 14) ? 0.1 : enemies.some(e => over(e, 6)) ? 0.4 : 1;   // 싸움이나 이동을 가리지 않게 옅어짐
       t.a = lerp(t.a || 0, (t.top ? t.on : d < 230) && !P.dead && mode === 'play' && !(banner && banner.top && banner.t > 0.5) ? show : 0, rdt * (show < 1 ? 14 : 6)); if (t.a < 0.02) continue;
+      const fit = Math.min(1, (VW - 48) / w);   // 글자를 키웠거나 긴 글이면 화면 너비에 맞춤
       let x = t.top ? (VW - w) / 2 : Math.max(24, Math.min(VW - w - 24, t.x * T - cam.x)); const y = (t.top ? 84 : Math.max(96, Math.min(VH - 60, wy - cam.y))) + (1 - t.a) * 6;
       ctx.save(); ctx.globalAlpha = t.a;
       ctx.save(); ctx.translate(x + w / 2, y - 1); ctx.scale(w / 2 + 46, 25); const g = ctx.createRadialGradient(0, 0, 0.1, 0, 0, 1); g.addColorStop(0, 'rgba(3,9,11,0.72)'); g.addColorStop(0.6, 'rgba(3,9,11,0.5)'); g.addColorStop(1, 'rgba(3,9,11,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.fill(); ctx.restore();
+      if (fit < 1) { ctx.translate(24, y); ctx.scale(fit, fit); ctx.translate(-x, -y); }
       for (const p of ms) { if (p.key) keycap(x, y, p.s); else { ctx.font = `16px ${FONT}`; ctx.textAlign = 'left'; ctx.fillStyle = UI.bone; ctx.fillText(p.s, x, y + 5); } x += p.m + 7; }
       ctx.restore();
     }
+    PF.big(false);
   }
   function drawWorld(time) {
     window.ART.drawBackground(ctx, room.id, cam, time, VW, VH);
     ctx.save();
-    const sk = shake * TUNE.shake;
+    const sk = shake * TUNE.shake * PF.shake; if (PF.shake < 1) { kick.x *= PF.shake; kick.y *= PF.shake; }
     const sx = sk > 0 ? (Math.random() - 0.5) * sk : 0, sy = sk > 0 ? (Math.random() - 0.5) * sk : 0;
     kick.x *= Math.exp(-rdt * 22); kick.y *= Math.exp(-rdt * 22);
     ctx.translate(Math.round((-cam.x + sx + kick.x) * RS) / RS, Math.round((-cam.y + sy + kick.y) * RS) / RS);
@@ -4607,11 +4610,11 @@
       L.forEach((m, i) => { const on = (S.perfect || {})[m.id]; ell(x + 5, ey + 3, 4.4, 4.4)(); if (on) { ctx.fillStyle = UI.gold; ctx.fill(); } else { ctx.strokeStyle = 'rgba(236,228,204,0.6)'; ctx.lineWidth = 1.4; ctx.stroke(); } ctx.font = `13px ${FONT}`; ctx.textAlign = 'left'; ctx.fillStyle = on ? UI.gold : 'rgba(236,228,204,0.8)'; ctx.fillText(m.name, x + 15, ey + 7.5); x += ws[i] + 14; });
     }
     if (nb) {
-      hints([[TOUCH ? '↑' : lab('up'), '쉬기']], nb.x + nb.w / 2 - cam.x, nb.y - 56 - cam.y, '#ffdca0');
+      PF.big(true); hints([[TOUCH ? '↑' : lab('up'), '쉬기']], nb.x + nb.w / 2 - cam.x, nb.y - 56 - cam.y, '#ffdca0'); PF.big(false);
     }
     if (hurtFlash > 0) {
       const g = ctx.createRadialGradient(VW / 2, VH / 2, VH * 0.3, VW / 2, VH / 2, VW * 0.65);
-      g.addColorStop(0, 'rgba(160,0,20,0)'); g.addColorStop(1, `rgba(160,0,20,${hurtFlash * 1.4})`);
+      g.addColorStop(0, 'rgba(160,0,20,0)'); g.addColorStop(1, `rgba(160,0,20,${hurtFlash * 1.4 * PF.flash})`);
       ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
     }
     if (P.hazardT > 0) { ctx.fillStyle = `rgba(0,0,0,${0.85 - Math.abs(P.hazardT - 0.27) * 3})`; ctx.fillRect(0, 0, VW, VH); }
@@ -4661,7 +4664,7 @@
   // 키 모양 안내: [Z] 점프
   function keycap(x, y, label) {
     ctx.font = `bold 12px ${FONT}`;
-    const w = Math.max(24, ctx.measureText(label).width + 14);
+    const w = Math.max(24, ctx.measureText(label).width + 14); if (PF.drawCap(ctx, x, y, label, w)) return w;
     ctx.fillStyle = 'rgba(236,228,204,0.1)'; roundRect(x, y - 12, w, 22, 6); ctx.fill();
     ctx.strokeStyle = 'rgba(236,228,204,0.4)'; ctx.lineWidth = 1; ctx.stroke();
     ctx.fillStyle = UI.bone; ctx.textAlign = 'center'; ctx.fillText(label, x + w / 2, y + 3.5);
@@ -4710,7 +4713,7 @@
   // 타격 섬광: 길쭉한 별(타격 방향) + 퍼지는 고리 + 칼자국 선. 멈춤 동안에도 진행돼 '꽂히는' 느낌
   function drawImpacts() {
     if (!impacts.length) return;
-    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    ctx.save(); ctx.globalAlpha = PF.flash; ctx.globalCompositeOperation = 'lighter';
     for (const m of impacts) {
       m.t += rdt;
       const k = Math.min(1, m.t / m.max), a = 1 - k, S = m.big ? 1.6 : 1;
@@ -4860,22 +4863,22 @@
       ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 16 * RS;
       ctx.font = `${banner.card ? 66 : 48}px ${DISPLAY}`; ctx.fillStyle = UI.bone;
       if (banner.card) {   // 보스 이름 카드: 글자가 하나씩 내려꽂힘
-        const e = banner.max - banner.t, chars = [...banner.text], gap = 5, W = chars.map(c => ctx.measureText(c).width + gap); let x = VW / 2 - (W.reduce((a, v) => a + v, 0) - gap) / 2;
+        const e = banner.max - banner.t, chars = [...TR(banner.text)], gap = 5, W = chars.map(c => ctx.measureText(c).width + gap); let x = VW / 2 - (W.reduce((a, v) => a + v, 0) - gap) / 2;
         ctx.textAlign = 'left'; chars.forEach((c, i) => { const u = Math.max(0, Math.min(1, (e - i * 0.05) / 0.18)); ctx.globalAlpha = a * u; ctx.shadowColor = u < 1 ? banner.card : 'rgba(0,0,0,0.85)'; ctx.fillText(c, x, by - 22 * (1 - u) ** 2); x += W[i]; }); ctx.globalAlpha = a; ctx.textAlign = 'center';
       } else ctx.fillText(banner.text, VW / 2, by);
       if (banner.top) { ctx.font = `20px ${DISPLAY}`; ctx.fillStyle = banner.card || UI.gold; ctx.fillText(banner.top, VW / 2, by - 66); ctx.font = `66px ${DISPLAY}`; }
       ctx.shadowBlur = 0;
       const half = Math.min(260, ctx.measureText(banner.text).width / 2 + 50) * Math.min(1, (banner.max - banner.t) * 1.6);
       flourish(VW / 2, by + 18, Math.max(12, half), banner.card || UI.bone);
-      if (banner.sub) { ctx.font = `16px ${FONT}`; ctx.fillStyle = 'rgba(236,228,204,0.8)'; ctx.fillText(banner.sub, VW / 2, by + 46); }
+      if (banner.sub) { PF.big(true); ctx.font = `16px ${FONT}`; ctx.fillStyle = 'rgba(236,228,204,0.8)'; ctx.fillText(banner.sub, VW / 2, by + 46, VW - 60); PF.big(false); }
       ctx.globalAlpha = 1;
     }
     if (popup) {
-      ctx.globalAlpha = Math.min(1, popup.t * 2);
-      ctx.font = `15px ${FONT}`; const w = Math.max(540, ctx.measureText(popup.sub).width + 60), h = 92, x = VW / 2 - w / 2, y = VH - 168 + Math.max(0, ((popup.t % 100) > 2.9 && popup.t <= 3.2 ? popup.t - 2.9 : 0) * 60);
+      ctx.globalAlpha = Math.min(1, popup.t * 2); PF.big(true);
+      ctx.font = `15px ${FONT}`; const w = Math.min(VW - 40, Math.max(540, ctx.measureText(popup.sub).width + 60)), h = 92, x = VW / 2 - w / 2, y = VH - 168 + Math.max(0, ((popup.t % 100) > 2.9 && popup.t <= 3.2 ? popup.t - 2.9 : 0) * 60);
       panel(x, y, w, h);
-      ctx.textAlign = 'center'; ctx.fillStyle = UI.gold; ctx.font = `28px ${DISPLAY}`; ctx.fillText(popup.text, VW / 2, y + 42);
-      ctx.fillStyle = 'rgba(236,228,204,0.85)'; ctx.font = `15px ${FONT}`; ctx.fillText(popup.sub, VW / 2, y + 68);
+      ctx.textAlign = 'center'; ctx.fillStyle = UI.gold; ctx.font = `28px ${DISPLAY}`; ctx.fillText(popup.text, VW / 2, y + 42, w - 40);
+      ctx.fillStyle = 'rgba(236,228,204,0.85)'; ctx.font = `15px ${FONT}`; ctx.fillText(popup.sub, VW / 2, y + 70, w - 40); PF.big(false);
       ctx.globalAlpha = 1;
     }
   }
@@ -5041,14 +5044,14 @@
     }
     // 오른쪽 아래: 눌러도 되는 조작 단추
     let bx = VW - 46;
-    for (const [key, label, act] of [['M', '닫기', 'map'], [lab('dash'), '축소', 'dash'], [lab('jump'), '확대', 'jump']]) {
+    for (const [key, label, act] of [[PF.sys('mapClose'), '닫기', 'map'], [PF.sys('zoomOut') || lab('dash'), '축소', 'dash'], [PF.sys('zoomIn') || lab('jump'), '확대', 'jump']]) {
       ctx.font = `13px ${FONT}`; const lw = ctx.measureText(label).width, kw = TOUCH ? 0 : (ctx.font = `bold 12px ${FONT}`, Math.max(24, ctx.measureText(key).width + 14)), bw = lw + (TOUCH ? 34 : 24 + kw), bh = TOUCH ? 34 : 28, by = ly - 4 - bh / 2; bx -= bw;
       ctx.fillStyle = 'rgba(236,228,204,0.05)'; roundRect(bx, by, bw, bh, 8); ctx.fill(); ctx.strokeStyle = 'rgba(236,228,204,0.22)'; ctx.lineWidth = 1; ctx.stroke();
       if (!TOUCH) keycap(bx + 6, ly - 4, key);
       ctx.font = `13px ${FONT}`; ctx.textAlign = 'left'; ctx.fillStyle = UI.bone; ctx.fillText(label, bx + (TOUCH ? 17 : 12 + kw), ly);
       zone(bx, by, bw, bh, () => { press(act); release(act); }); bx -= 8;
     }
-    ctx.textAlign = 'right'; ctx.font = `13px ${FONT}`; ctx.fillStyle = 'rgba(236,228,204,0.6)'; ctx.fillText('끌어서 이동', bx - 6, ly);
+    ctx.textAlign = 'right'; ctx.font = `13px ${FONT}`; ctx.fillStyle = 'rgba(236,228,204,0.6)'; ctx.fillText(PF.device === 'pad' ? '스틱으로 이동' : '끌어서 이동', bx - 6, ly);
   }
   // 휴식처: 문양은 두 줄 목록(부적 그림 + 설명), 아래에 벼리기·일어나기. 8개를 다 모아도 한 화면에 들어간다.
   function benchAct(i) {
@@ -5115,12 +5118,13 @@
         row(i, bx, by, bw, 42);
       }
     });
-    if (!TOUCH) hints([[nS > 4 ? '방향키' : '↑↓', '고르기'], [lab('jump'), '결정'], ['Esc', '닫기']], x + w / 2, y + h - 30);
+    if (!TOUCH) hints([[PF.sys(nS > 4 ? 'move4' : 'move'), '고르기'], [PF.device === 'pad' ? PF.sys('ok') : lab('jump'), '확인'], [PF.sys('back'), '닫기']], x + w / 2, y + h - 30);
   }
-  const PAUSE_OPTS = [['resume', '계속하기', 'Esc'], ['map', '지도', 'M'], ['tune', '설정', 'T'], ['title', '타이틀로', '']];
+  const PAUSE_OPTS = [['resume', '계속하기', 'Esc'], ['map', '지도', 'M'], ['tune', '설정', 'T'], ['title', '타이틀로', '', '마지막 휴식처부터']];   // [동작, 이름, 키(지도·멈춤·설정은 패드면 패드 단추로), 작은 설명]. 더할 때는 여기에 줄을 넣고 pauseAct에서 처리 (네 번째 뒤에 함수를 넣어도 됨: [.., .., '', '', () => …])
+  PAUSE_OPTS.splice(2, 0, ['ach', '업적', '', '', () => PF.open('ach')]);
   let pauseIdx = 0;
   function pauseAct(a) {
-    snd('select');
+    snd('select'); const own = PAUSE_OPTS.find(o => o[0] === a); if (own && own[4]) { own[4](); return; }
     if (a === 'resume') mode = 'play';
     else if (a === 'map') { mode = 'map'; snd('map'); }
     else if (a === 'tune') toggleTune(true);
@@ -5128,18 +5132,19 @@
   }
   function drawPause() {
     ctx.fillStyle = 'rgba(2,6,8,0.62)'; ctx.fillRect(0, 0, VW, VH);
-    const w = 400, h = 340, x = VW / 2 - w / 2, y = VH / 2 - h / 2;
+    const w = 400, h = 156 + PAUSE_OPTS.length * 46, x = VW / 2 - w / 2, y = VH / 2 - h / 2;
     panel(x, y, w, h);
     ctx.textAlign = 'center'; ctx.fillStyle = UI.bone; ctx.font = `36px ${DISPLAY}`; ctx.fillText('잠시 멈춤', VW / 2, y + 58);
     flourish(VW / 2, y + 74, 80, UI.bone);
     ctx.font = `14px ${FONT}`; ctx.fillStyle = 'rgba(236,228,204,0.6)'; { const n = Object.keys(S.perfect || {}).length; ctx.fillText(room.name + (n ? `      완벽 회피 ${n} / ${BIG_N}` : ''), VW / 2, y + 100); }
-    PAUSE_OPTS.forEach(([a, label, key], i) => {
+    PAUSE_OPTS.forEach(([a, label, key0, note], i) => {
+      const key = TOUCH || !key0 ? '' : PF.sys({ resume: 'pause', map: 'map', tune: 'tune' }[a]) ?? key0;
       const by = y + 124 + i * 46, bw = 260, bx = VW / 2 - bw / 2, sel = i === pauseIdx;
       ctx.fillStyle = sel ? 'rgba(242,195,91,0.16)' : 'rgba(236,228,204,0.04)'; roundRect(bx, by, bw, 38, 9); ctx.fill();
       ctx.strokeStyle = sel ? 'rgba(242,195,91,0.75)' : 'rgba(236,228,204,0.18)'; ctx.lineWidth = 1; ctx.stroke();
       ctx.font = `19px ${DISPLAY}`; ctx.textAlign = 'left'; ctx.fillStyle = sel ? '#fff' : 'rgba(236,228,204,0.75)'; ctx.fillText(label, bx + 18, by + 26);
       if (key) { ctx.font = `bold 12px ${FONT}`; const kw = Math.max(24, ctx.measureText(key).width + 14); keycap(bx + bw - kw - 12, by + 19, key); }
-      else { ctx.font = `12px ${FONT}`; ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(236,228,204,0.5)'; ctx.fillText('마지막 휴식처부터', bx + bw - 14, by + 24); }
+      else if (note) { ctx.font = `12px ${FONT}`; ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(236,228,204,0.5)'; ctx.fillText(note, bx + bw - 14, by + 24); }
       if (sel) knot(bx - 12, by + 19, 4 + Math.sin(uiT * 5) * 0.7, UI.gold, true);
       zone(bx, by, bw, 38, () => { pauseIdx = i; pauseAct(a); }, () => { if (pauseIdx !== i) { pauseIdx = i; snd('tick'); } });
     });
@@ -5176,7 +5181,7 @@
     toadstool(0, 0, 11, 7, c, mix('#51605c', '#dffbe9', on), lean); if (on > 0.4) dots(hexA('#eafff4', on), [[lean - 2.6, -14.2, 1.2, 0.8], [lean + 1.6, -15.4, 1.4, 0.8], [lean + 4.4, -13, 0.8, 0.9]]); ctx.restore();
   }
   function drawTitle(time) {
-    const saved0 = loadSave();
+    const items = PF.titleItems(), saved0 = [1, 2, 3].map(PF.slotInfo).find(Boolean), en = window.L10N.lang === 'en';
     const sc = cv.clientWidth / VW, big = sc > 0 && sc < 0.8 ? Math.min(1.7, 0.8 / sc) : 1;
     const ka = window.ART.keyart && window.ART.keyart();
     if (ka) {
@@ -5206,24 +5211,24 @@
     ctx.shadowBlur = 0;
     flourish(TX, 202, 150, UI.bone);
     ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 8 * RS;
-    ctx.font = `italic 18px ${FONT}`; ctx.fillStyle = 'rgba(246,238,214,0.92)'; ctx.fillText('Sporewood', TX, 232);
+    ctx.font = `italic 18px ${FONT}`; ctx.fillStyle = 'rgba(246,238,214,0.92)'; ctx.fillText(en ? '작은 나그네와 꺼진 숲의 이야기' : 'Sporewood', TX, 232);
     ctx.shadowBlur = 0;
-    const saved = saved0;
-    const opts = saved ? ['이어하기', '새 게임'] : ['새 게임'];
-    opts.forEach((o, i) => {
-      const y = 330 + i * 46, sel = i === titleIdx;
-      ctx.font = `28px ${DISPLAY}`; ctx.fillStyle = sel ? '#fff' : 'rgba(236,228,204,0.5)';
-      ctx.fillText(o, TX, y);
-      zone(TX - 120, y - 32, 240, 44, () => titleStart(i), () => { if (titleIdx !== i) { titleIdx = i; snd('tick'); } });
-      if (sel) { const hw = ctx.measureText(o).width / 2 + 22; knot(TX - hw, y - 9, 4 + Math.sin(time * 5) * 0.7, UI.gold, true); knot(TX + hw, y - 9, 4 + Math.sin(time * 5) * 0.7, UI.gold, true); }
+    // 메뉴: 키보드·패드는 한 줄 목록, 터치는 큰 단추 두 줄
+    items.forEach((o, i) => {
+      const on = i === titleIdx, hov = () => { if (titleIdx !== i) { titleIdx = i; snd('tick'); } };
+      if (TOUCH) {
+        const w = i ? 178 : 366, bx = i ? TX - 183 + ((i - 1) % 2) * 188 : TX - 183, by = i ? 342 + Math.floor((i - 1) / 2) * 66 : 262, h = i ? 56 : 68;
+        ctx.fillStyle = 'rgba(6,15,17,0.62)'; roundRect(bx, by, w, h, 14); ctx.fill(); ctx.strokeStyle = i ? 'rgba(236,228,204,0.35)' : hexA(UI.gold, 0.75); ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.font = `${i ? 21 : 27}px ${DISPLAY}`; ctx.fillStyle = i ? UI.bone : '#fff'; ctx.fillText(o.label, bx + w / 2, by + (o.sub ? 31 : h / 2 + 8), w - 16); if (o.sub) { ctx.font = `14px ${FONT}`; ctx.fillStyle = 'rgba(236,228,204,0.75)'; ctx.fillText(o.sub, bx + w / 2, by + 54, w - 20); }
+        zone(bx, by, w, h, () => titleStart(i)); return;
+      }
+      const y = i ? 305 + i * 33 : 276; ctx.font = `${i ? 22 : 30}px ${DISPLAY}`; ctx.fillStyle = on ? '#fff' : i ? 'rgba(236,228,204,0.62)' : 'rgba(236,228,204,0.8)'; ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 8 * RS; ctx.fillText(o.label, TX, y);
+      const hw = ctx.measureText(o.label).width / 2 + 22; if (o.sub) { ctx.font = `14px ${FONT}`; ctx.fillStyle = 'rgba(236,228,204,0.75)'; ctx.fillText(o.sub, TX, y + 22); } ctx.shadowBlur = 0;
+      zone(TX - 150, y - (i ? 24 : 30), 300, i ? 33 : 56, () => titleStart(i), hov);
+      if (on) { knot(TX - hw, y - 8, 4 + Math.sin(time * 5) * 0.7, UI.gold, true); knot(TX + hw, y - 8, 4 + Math.sin(time * 5) * 0.7, UI.gold, true); }
     });
-    // 세로로 긴 창에서는 캔버스가 작아지므로 안내 글씨를 키우고 두 줄로 나눔
-    ctx.save(); ctx.translate(TX, 330 + opts.length * 46 - 6); ctx.scale(Math.min(big, 1.4), Math.min(big, 1.4));
-    if (TOUCH) { ctx.font = `14px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(236,228,204,0.8)'; ctx.fillText('눌러서 시작', 0, 0); }
-    else hints(opts.length > 1 ? [['↑↓', '고르기'], ['Enter', '또는 클릭해서 시작']] : [['Enter', '또는 클릭해서 시작']], 0, 0, big > 1 ? 'rgba(236,228,204,0.8)' : 'rgba(236,228,204,0.6)');
-    ctx.restore();
     // 처음부터 쓸 수 있는 조작만 보여 줌 (대시·벽 점프 등은 얻을 때 알려 줌)
-    const both = a => [...new Set(binds[a].map(keyName))].slice(0, 2).join(' · '), arrows = binds.left[0] === 'ArrowLeft' && binds.right[0] === 'ArrowRight', H1 = [[(arrows ? '←→' : keyName(binds.left[0]) + ' ' + keyName(binds.right[0])) + (binds.left.includes('KeyA') && binds.right.includes('KeyD') && arrows ? ' · A D' : ''), '이동'], [both('jump'), '점프'], [both('attack'), '공격'], [both('heal'), '꾹 눌러 회복']], H2 = [['M', '지도'], ['Esc', '멈춤'], ['T', `설정 · 키 바꾸기`]];
+    const both = a => [...new Set(binds[a].map(keyName))].slice(0, 2).join(' · '), arrows = binds.left[0] === 'ArrowLeft' && binds.right[0] === 'ArrowRight', H1 = [[(arrows ? '←→' : keyName(binds.left[0]) + ' ' + keyName(binds.right[0])) + (binds.left.includes('KeyA') && binds.right.includes('KeyD') && arrows ? ' · A D' : ''), '이동'], [both('jump'), '점프'], [both('attack'), '공격'], [both('heal'), PF.opt.healTap ? '눌러서 회복' : '꾹 눌러 회복']], H2 = [[PF.sys('move'), '고르기'], [PF.sys('ok'), '확인'], [PF.sys('map'), '지도'], [PF.sys('pause'), '멈춤']]; if (PF.device === 'pad') { H1[0][0] = PF.sys('move'); for (const [i, a] of [[1, 'jump'], [2, 'attack'], [3, 'heal']]) H1[i][0] = lab(a); }
     ctx.save();
     if (TOUCH) { /* 조작 단추가 화면에 있으므로 키 안내 생략 */ }
     else if (big > 1) {
@@ -5243,6 +5248,7 @@
     const newTime = !best || S.time < best.time, newPct = !best || pct > best.pct;
     try { localStorage.setItem(BEST_KEY, JSON.stringify({ time: best ? Math.min(best.time, S.time) : S.time, pct: best ? Math.max(best.pct, pct) : pct })); } catch (e) { /* 무시 */ }
     const full = pct >= 100;
+    S.ended = true; S.endTime ??= S.time; S.endDeaths ??= S.deaths;   // 업적 판정용
     endInfo = { cs, pct, bosses: bossesAll, newTime: newTime && !!best, newPct: newPct && !!best, full, fx: {},
       lines: ['월식이 걷히고, 흰 사슴은 뿔에 걸어 두었던 달을 하늘에 돌려주었다.',
         '달빛이 식은 재를 지나 숲까지 내려오자, 잠들어 있던 버섯들이 하나둘 불을 켠다.',
@@ -5278,6 +5284,7 @@
     }
   }
   function wrapText(str, maxW) {
+    str = TR(str);
     const out = []; let cur = '';
     for (const w of str.split(' ')) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { out.push(cur); cur = w; } else cur = t; }
     if (cur) out.push(cur); return out;
@@ -5337,7 +5344,7 @@
         ctx.restore();
         // 진행 점 4개
         for (let j = 0; j < 4; j++) knot(VW / 2 + (j - 1.5) * 18, VH - 70, j === li ? 3.5 : 2.5, j <= li ? UI.gold : 'rgba(236,228,204,0.35)', j === li);
-        if (t > 1.5) { ctx.globalAlpha = 0.55; hints([[TOUCH ? '화면' : lab('jump'), TOUCH ? '눌러서 건너뛰기' : '건너뛰기']], VW / 2, VH - 36); ctx.globalAlpha = 1; }
+        if (t > 1.5) { ctx.globalAlpha = 0.55; hints([[TOUCH ? '화면' : PF.device === 'pad' ? PF.sys('ok') : lab('jump'), TOUCH ? '눌러서 건너뛰기' : '건너뛰기']], VW / 2, VH - 36); ctx.globalAlpha = 1; }
       } else drawEndResults(res);
     }
   }
@@ -5391,8 +5398,6 @@
     clickZones = [];
     fitCanvas();
     ctx.setTransform(RS, 0, 0, RS, 0, 0);
-    // 설정 단추는 타이틀에서만 보임 — 플레이 중에는 T 키나 멈춤 메뉴로
-    if (tuneBtn) tuneBtn.classList.toggle('hide', mode !== 'title');
     if (document.body.dataset.mode !== mode) document.body.dataset.mode = mode;   // 터치 단추는 플레이 중에만 (index.html의 CSS)
     // 터치 대시 버튼은 대시를 얻은 뒤에만
     if (dashBtn) dashBtn.style.visibility = mode === 'title' || !S || !S.dash ? 'hidden' : '';
@@ -5401,7 +5406,7 @@
     else {
       const covered = mode === 'ending' && endT >= END_BLOOM + 1.3;   // 에필로그가 화면을 다 덮은 뒤에는 방을 그리지 않음
       if (!covered) {
-        const Z = rageZoom(); ctx.save(); if (Z) { ctx.translate(Z.x, Z.y); ctx.scale(Z.z, Z.z); ctx.translate(-Z.x, -Z.y); }
+        const Z = PF.shake ? rageZoom() : null; ctx.save(); if (Z) { ctx.translate(Z.x, Z.y); ctx.scale(Z.z, Z.z); ctx.translate(-Z.x, -Z.y); }
         drawWorld(time); if (mode !== 'ending') { drawCome(time); drawRage(time); drawDying(time); } ctx.restore();
       }
       if (P.dead && mode === 'play') drawDeath();
@@ -5411,6 +5416,7 @@
       else if (mode === 'pause') drawPause();
       else if (mode === 'ending') drawEnding(time);
     }
+    PF.draw(time);
     if (transition) {
       const a = transition.phase === 'out' ? transition.t / 0.16 : 1 - transition.t / 0.2;
       ctx.fillStyle = `rgba(0,0,0,${Math.max(0, Math.min(1, a))})`; ctx.fillRect(0, 0, VW, VH);
@@ -5438,35 +5444,47 @@
     if (!tuneEl) return;
     const presets = Object.keys(TUNE_PRESETS).map(k => `<button type="button" data-preset="${k}">${k}</button>`).join('');
     const rows = TUNE_DEFS.map(([k, label, min, max, st, def, unit, desc]) => `
-      <label class="tr" title="${desc}">
+      <label class="tr" data-row title="${desc}">
         <span class="tl">${label}<small>${desc}</small></span>
         <output id="tv-${k}"></output>
         <input type="range" id="tune-${k}" min="${min}" max="${max}" step="${st}">
       </label>`).join('');
-    tuneEl.innerHTML = `
+    tuneEl.innerHTML = `<div class="box">
       <div class="th"><b>설정</b><button type="button" id="tune-close" aria-label="닫기">✕</button></div>
-      <p class="tnote">바꾸는 즉시 적용돼요. 게임을 하면서 바로 느껴 보세요. (T 키로 열고 닫기)</p>
-      <div class="tsec">소리</div>
-      <label class="tr"><span class="tl">음악</span><output id="vv-music"></output><input type="range" id="vol-music" min="0" max="1" step="0.05"></label>
-      <label class="tr"><span class="tl">효과음</span><output id="vv-sfx"></output><input type="range" id="vol-sfx" min="0" max="1" step="0.05"></label>
-      <label class="tr"><span class="tl">환경음</span><output id="vv-amb"></output><input type="range" id="vol-amb" min="0" max="1" step="0.05"></label>
-      <div class="tsec tkeys">조작 키</div>
-      <div class="tkeys"><div class="tp" id="key-sets">${Object.keys(KEYSETS).map(k => `<button type="button" data-keyset="${k}">${k}</button>`).join('')}</div>
-      ${Object.entries(ACTIONS).map(([a, n]) => `<div class="kr"><span>${n}</span><output id="key-${a}"></output><button type="button" data-bind="${a}">바꾸기</button></div>`).join('')}
-      <div class="kr"><span>마우스 공격 방향</span><div class="tp"><button type="button" data-aim="1">포인터 쪽</button><button type="button" data-aim="">방향키</button></div></div>
+      <div class="tabs" role="tablist">${['화면', '소리', '조작', '접근성', '고급'].map(k => `<button type="button" data-go="${k}">${k}</button>`).join('')}</div>
+      <div class="tbody">
+      <section data-tab="화면">${PF.html.screen()}</section>
+      <section data-tab="소리">
+      <label class="tr" data-row><span class="tl">음악</span><output id="vv-music"></output><input type="range" id="vol-music" min="0" max="1" step="0.05"></label>
+      <label class="tr" data-row><span class="tl">효과음</span><output id="vv-sfx"></output><input type="range" id="vol-sfx" min="0" max="1" step="0.05"></label>
+      <label class="tr" data-row><span class="tl">환경음</span><output id="vv-amb"></output><input type="range" id="vol-amb" min="0" max="1" step="0.05"></label>
+      </section>
+      <section data-tab="조작">
+      <div class="kr" id="tune-odd" data-row hidden><span>조작감 값이 바뀌어 있어요<small>예전에 조절한 점프·대시 값이에요</small></span><button type="button" id="tune-back">처음대로</button></div>
+      <div class="tkeys"><div class="tsec">키보드 · 마우스</div><div class="tp" id="key-sets" data-row>${Object.keys(KEYSETS).map(k => `<button type="button" data-keyset="${k}">${k}</button>`).join('')}</div>
+      ${Object.entries(ACTIONS).map(([a, n]) => `<div class="kr" data-row><span>${n}</span><output id="key-${a}"></output><button type="button" data-bind="${a}">바꾸기</button></div>`).join('')}
+      <div class="kr" data-row><span>마우스 공격 방향</span><div class="seg" data-live><button type="button" data-aim="1">포인터 쪽</button><button type="button" data-aim="">방향키</button></div></div>
       <p class="tnote" id="key-msg"></p></div>
+      ${PF.html.pad()}
+      </section>
+      <section data-tab="접근성">${PF.html.access()}
       <div class="tsec">난이도</div>
-      <div class="tp" id="diff-btns">${Object.keys(DIFFS).map(k => `<button type="button" data-diff="${k}">${k}</button>`).join('')}</div>
+      <div class="seg wide" id="diff-btns" data-row data-live>${Object.keys(DIFFS).map(k => `<button type="button" data-diff="${k}">${k}</button>`).join('')}</div>
       <p class="tnote" id="diff-desc"></p>
+      </section>
+      <section data-tab="고급">
       <div class="tsec">사운드 테스트</div>
-      <div class="tp"><select id="snd-track">${Object.keys(TRACK_NAMES).map(k => `<option value="${k}">${TRACK_NAMES[k]}</option>`).join('')}</select>
+      <div class="tp" data-row><select id="snd-track">${Object.keys(TRACK_NAMES).map(k => `<option value="${k}">${TRACK_NAMES[k]}</option>`).join('')}</select>
         <button type="button" id="snd-play">▶ 듣기</button><button type="button" id="snd-stop">■ 원래 곡</button></div>
-      <div class="tp tsfx">${SFX_TEST.map(([k, n]) => `<button type="button" data-sfx="${k}">${n}</button>`).join('')}</div>
+      <div class="tp tsfx" data-row>${SFX_TEST.map(([k, n]) => `<button type="button" data-sfx="${k}">${n}</button>`).join('')}</div>
       <div class="tsec">조작감</div>
-      <div class="tp">${presets}</div>
+      <div class="tp" data-row>${presets}</div>
       <div id="tune-read" class="tread"></div>
       ${rows}
-      <div class="tp"><button type="button" id="tune-copy">값 복사</button><span id="tune-msg"></span></div>`;
+      <div class="tp" data-row><button type="button" id="tune-copy">값 복사</button><span id="tune-msg"></span></div>
+      </section></div>
+      <p class="tfoot">방향키로 고르고 Enter로 바꿔요 · Q E 칸 이동 · Esc 닫기</p></div>`;
+    tuneEl.querySelector('#tune-back').addEventListener('click', () => { tuneDefaults(); saveTune(); refreshTune(); snd('select'); });
     for (const [k, , , , , , unit] of TUNE_DEFS) {
       const inp = tuneEl.querySelector('#tune-' + k);
       inp.addEventListener('input', () => { TUNE[k] = parseFloat(inp.value); saveTune(); refreshTune(); });
@@ -5515,10 +5533,12 @@
       const msg = tuneEl.querySelector('#tune-msg');
       navigator.clipboard?.writeText(txt).then(() => { msg.textContent = '복사됨'; }, () => { msg.textContent = '복사가 막혀 있어요'; });
     });
+    PF.bindPanel(tuneEl);
     refreshTune();
   }
   function refreshTune() {
     if (!tuneEl) return;
+    tuneEl.querySelector('#tune-odd').hidden = PF.DEV || TUNE_DEFS.every(d => Math.abs(+TUNE[d[0]] - d[5]) < 1e-6);
     for (const [k, , , , st, , unit] of TUNE_DEFS) {
       const inp = tuneEl.querySelector('#tune-' + k);
       inp.value = TUNE[k];
@@ -5559,16 +5579,18 @@
     else if (hart && !['sleep', 'dead'].includes(hart.state)) AU.music('hart');
     else if (room) AU.room(room.id, art.themeKey);
   }
+  let tuneFrom = false;
   function toggleTune(force) {
     if (!tuneEl) buildTune();
     if (!tuneEl) return;
-    const open = force ?? tuneEl.hidden;
+    const open = force ?? tuneEl.hidden, was = !tuneEl.hidden;
     tuneEl.hidden = !open;
+    if (!PF.DEV && open !== was) { if (open && mode === 'play') { mode = 'pause'; pauseIdx = 0; tuneFrom = true; } else if (!open && tuneFrom) { if (mode === 'pause') mode = 'play'; tuneFrom = false; } }   // 놀다가 열면 멈춰 두었다가, 닫으면 바로 이어서 (?dev에서는 멈추지 않고 만져 보기)
     if (open) refreshTune();
     else { capture = null; if (previewing) restoreMusic(); }
+    if (open !== was) PF.panelShown(open);
   }
-  const tuneBtn = document.getElementById('tune-btn'), dashBtn = document.querySelector('#touch [data-a="dash"]'), skillBtn = document.querySelector('#touch [data-a="skill"]'), shadeBtn = document.querySelector('#touch [data-a="shade"]');
-  tuneBtn?.addEventListener('click', () => toggleTune());
+  const dashBtn = document.querySelector('#touch [data-a="dash"]'), skillBtn = document.querySelector('#touch [data-a="skill"]'), shadeBtn = document.querySelector('#touch [data-a="shade"]');
 
   // ───────────── 루프 ─────────────
   let last = performance.now(), acc = 0;
@@ -5598,6 +5620,15 @@
   }
   requestAnimationFrame(frame);
 
+  // platform.js에 건네주는 도구
+  PF.attach({
+    WD, P, UI, FONT, DISPLAY, VW, VH, AU, STAGES, COLLECTIBLES, BIG_N, HEAL_COST, held, pressed, press, release, consume, snd, wake: audioInit, stageOf, newSave, loadSave, toggleTune, begin: beginGame,
+    panel, flourish, thread, knot, roundRect, keycap, hints, zone, clearZones() { clickZones = []; }, get ctx() { return ctx; },
+    get mode() { return mode; }, get S() { return S; }, get room() { return room; }, get shake() { return shake; }, get busy() { return !!transition; }, get touch() { return TOUCH; }, get echo() { return !!echo; }, get difficulty() { return diffName; }, capturing: () => !!capture,
+    setInput(touch, d) { TOUCH = touch; if (d === 'pad') atkBy = 'pad'; else if (atkBy === 'pad') atkBy = null; }, setSharp(v) { rsCap = v; },
+    pause() { mode = 'pause'; pauseIdx = 0; for (const k in held) held[k] = false; },
+  });
+
   // 테스트·디버그용 훅
   window.__game = {
     P, held, pressed, lastSafe,
@@ -5608,6 +5639,7 @@
     newGame, loadRoom, saveGame, loadSave, resetPlayer, drawCrab, drawHart, openDoor,
     clearEnemies() { enemies = []; },
     get plants() { return art.plants; }, benchLayout, pose, enrage, RAGE, defeat, DIE, COME, comeQ, drawShot: { proj: drawProj, wave: drawWave }, drawProp: { item: drawItem, rest: drawRest, bouncer: drawBouncer, amulet }, drawFoe: { boss: drawBoss, warden: drawWardenBody, owl: drawOwlBody, keeper: drawKeeperBody, crab: drawCrabBody, hart: drawHartBody }, get banner() { return banner; }, spitPump, drawEnemy, cam, canvas: cv, get RS() { return RS; }, set rsCap(v) { rsCap = v; },
+    PF, L10N: window.L10N, PAUSE_OPTS, get titleIdx() { return titleIdx; }, get pauseIdx() { return pauseIdx; }, get clickZones() { return clickZones; },
     TUNE, TUNE_PRESETS, tuneDefaults, simulateJump, toggleTune, AU, setDifficulty, DIFFS, get difficulty() { return diffName; },
     cancelTransition() { transition = null; freeze = 0; slowT = 0; banner = null; popup = null; },
     frames(n) { for (let i = 0; i < n; i++) { handleMenus(); step(STEP); step(STEP); for (const k in pressed) pressed[k] = false; } },
