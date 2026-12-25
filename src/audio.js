@@ -199,7 +199,7 @@
   };
   // ───────────── 믹스 레벨 (tests/mix.js 측정으로 맞춘 값) ─────────────
   const TRACK_LV = { title: 0.62, forest: 0.69, fungus: 0.66, dusk: 0.81, stone: 0.7, grove: 0.74, royal: 0.96, mine: 0.91, crystal: 1.0, boss: 0.84, warden: 0.88, owl: 0.77, sky: 0.74, fen: 0.693, keeper: 0.813, ember: 0.74, frost: 0.773, crab: 0.853, hart: 0.733, ending: 0.73 };
-  const SFX_LV = { step: 17.0, tick: 3.51, healCharge: 1.75, shard: 3.02, map: 7.38, select: 3.91, deny: 2.39, spit: 2.77, crumble: 17.97, jump: 3.42, walljump: 2.86, djump: 3.55, land: 1.94, pogo: 2.74, swing: 10.36, dash: 10.02, pop: 2.85, clink: 2.69, rock: 1.98, heal: 1.43, feather: 2.26, swoop: 4.67, chirp: 2.58, gust: 6.42, hit: 2.576, crunch: 1.903, ready: 2.665, splash: 2.341, croak: 2.993, gather: 1.687, release: 1.34, flame: 2.437, ice: 2.191, star: 1.991, toll: 1.19, hurt: 3.67, boom: 1.59, breakwall: 2.11, gate: 3.27, roar: 3.06, die: 2.55, item: 0.71, ability: 1.07, rest: 0.84, wake: 1.07 };
+  const SFX_LV = { step: 17.0, tick: 3.51, voice: 3.2, healCharge: 1.75, shard: 3.02, map: 7.38, select: 3.91, deny: 2.39, spit: 2.77, crumble: 17.97, jump: 3.42, walljump: 2.86, djump: 3.55, land: 1.94, pogo: 2.74, swing: 10.36, dash: 10.02, pop: 2.85, clink: 2.69, rock: 1.98, heal: 1.43, feather: 2.26, swoop: 4.67, chirp: 2.58, gust: 6.42, hit: 2.576, crunch: 1.903, ready: 2.665, splash: 2.341, croak: 2.993, gather: 1.687, release: 1.34, flame: 2.437, ice: 2.191, star: 1.991, toll: 1.19, hurt: 3.67, boom: 1.59, breakwall: 2.11, gate: 3.27, roar: 3.06, die: 2.55, item: 0.71, ability: 1.07, rest: 0.84, wake: 1.07 };
   const AMB_LV = { drip: 1, forest: 1.85, grove: 1.49, dusk: 1.75, fungus: 4.46, stone: 2.95, royal: 4.33, mine: 3.88, crystal: 6.21, sky: 0.98, fen: 2.824, ember: 3, frost: 3.055 };
   // 음악 덕킹: [몇 dB 낮출지, 유지 시간(초)]
   const PUMP = { hurt: [5, 0.35], boom: [4, 0.4], breakwall: [4, 0.5], roar: [6, 0.9], gate: [3, 0.3], toll: [4, 0.6], item: [8, 1.1], ability: [9, 1.6], rest: [5, 0.8] };
@@ -324,6 +324,7 @@
     deny: () => { tone('square', 200, 150, 0.15, 0.07, 0, 0); },
     map: () => hiss('bandpass', 1200, 2500, 0.15, 0.06, 0, 0.1, 1),
     wake: () => INST.bell(50, now(), 2, lv, bus, 0),
+    voice: (p, k = {}) => tone(k.wave || 'triangle', (k.f || 600) * 0.94, k.f || 600, 0.045, k.wave === 'square' ? 0.03 : 0.07, p, 0.1),   // 말소리: 인물마다 높이와 음색이 다름
     // 바람 고원
     chirp: p => { tone('sine', 2200, 3000, 0.06, 0.06, p, 0.2); at(0.09, () => tone('sine', 2400, 3400, 0.08, 0.06, p, 0.2)); },
     gust: p => hiss('bandpass', 300, 1400, 0.7, 0.1, p, 0.3, 0.7),
