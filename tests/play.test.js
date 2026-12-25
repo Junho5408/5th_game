@@ -27,7 +27,7 @@ function check(name, ok, info = '') {
     window.H = {
       reset() { for (const k in g.held) g.held[k] = false; },
       setup(room, tx, ty, opts = {}) {
-        g.cancelTransition();
+        g.cancelTransition(); g.aim = { at: null, by: null };   // 앞 단락의 마우스 조준을 물려받지 않게
         g.newGame();
         Object.assign(g.S, opts);
         g.loadRoom(room, { x: tx, y: ty });
