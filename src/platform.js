@@ -9,6 +9,14 @@
     del(k) { try { localStorage.removeItem(k); } catch (e) { /* 무시 */ } },
     json(k, d) { try { return JSON.parse(LS.get(k)) || d; } catch (e) { return d; } },
   };
+  // 설치판(desktop/)이 window.sporeDesk를 주면 저장을 파일에도 남기고, 켤 때 그 파일에서 되살림. 없으면 아무 일도 하지 않음 (브라우저 저장만)
+  //   sporeDesk = { load() → 글|null, save(글), unlock(업적 id), quit() }
+  const DESK = window.sporeDesk || null;
+  if (DESK) try { for (const [k, v] of Object.entries(JSON.parse(DESK.load() || '{}'))) if (/^sporewood-/.test(k) && typeof v === 'string') LS.set(k, v); if (window.L10N && LS.get('sporewood-lang-v1')) window.L10N.set(LS.get('sporewood-lang-v1')); } catch (e) { /* 파일이 깨졌으면 브라우저 저장으로 */ }
+  function mirror() {
+    if (DESK) try { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^sporewood-/.test(k)) o[k] = localStorage.getItem(k); } DESK.save(JSON.stringify(o)); } catch (e) { /* 다음 저장 때 다시 */ }
+  }
+  addEventListener('pagehide', mirror); addEventListener('visibilitychange', () => { if (document.hidden) mirror(); });
   let G = null;   // game.js가 건네준 도구
   const DEV = /[?&#]dev\b/.test(location.search + location.hash);   // 주소에 ?dev를 붙이면 만드는 사람용 '고급' 칸이 보임
   const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches;
@@ -16,8 +24,8 @@
 
   // ───────────── 설정값 ─────────────
   const OPT_KEY = 'sporewood-opts-v1';
-  const opt = Object.assign({ shake: calm ? 0.4 : 1, flash: calm ? 0.35 : 1, text: 1, healTap: false, rumble: 1, glyph: 'auto', dead: 0.3, sharp: 2 }, LS.json(OPT_KEY, {}));
-  function setOpt(k, v) { opt[k] = v; LS.set(OPT_KEY, JSON.stringify(opt)); applyOpt(k); }
+  const opt = Object.assign({ shake: calm ? 0.4 : 1, flash: calm ? 0.35 : 1, text: 1, healTap: false, rumble: 1, glyph: 'auto', dead: 0.3, sharp: 2, tips: 'first' }, LS.json(OPT_KEY, {}));
+  function setOpt(k, v) { opt[k] = v; LS.set(OPT_KEY, JSON.stringify(opt)); mirror(); applyOpt(k); }
   function applyOpt(k) { if (G && (!k || k === 'sharp')) G.setSharp(opt.sharp); if (k === 'healTap') healOn = false; }
   // 글자 크게: PF.big(true) ~ PF.big(false) 사이에 정한 글꼴만 커짐 (안내 글·대화). 상자 너비는 measureText로 재므로 함께 늘어남
   let bigOn = 1; const fd = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'font'), grown = new Map();
@@ -29,10 +37,10 @@
 
   // ───────────── 게임패드 ─────────────
   // 표준 매핑(0 아래 1 오른쪽 2 왼쪽 3 위 / 4·5 어깨 / 6·7 방아쇠 / 8 Select 9 Start / 12~15 십자키). 100~103은 왼쪽 스틱을 단추처럼 본 것
-  const PAD_KEY = 'sporewood-pad-v1', PAD_DEF = { jump: [0], attack: [2], dash: [1, 7], skill: [3], shade: [4], heal: [6, 5] };
-  const PAD_NAME = { jump: '점프', attack: '공격', dash: '대시', skill: '불씨·덩굴', shade: '달그림자', heal: '회복 (꾹)' };
+  const PAD_KEY = 'sporewood-pad-v1', PAD_DEF = { jump: [0], attack: [2], dash: [1, 7], skill: [3], shade: [4], heal: [6, 5], journal: [11] };
+  const PAD_NAME = { jump: '점프', attack: '공격', dash: '대시', skill: '불씨·덩굴', shade: '달그림자', heal: '회복 (꾹)', journal: '기록장' };
   const clone = o => JSON.parse(JSON.stringify(o));
-  let padBinds = clone(PAD_DEF); { const b = LS.json(PAD_KEY, null); if (b && Object.keys(PAD_DEF).every(a => Array.isArray(b[a]) && b[a].length && b[a].every(Number.isInteger))) padBinds = b; }
+  let padBinds = clone(PAD_DEF); { const b = LS.json(PAD_KEY, null); if (b && !b.journal) b.journal = [[11, 10, 9, 8].find(i => !Object.values(b).flat().includes(i))];   /* 기록장 단추가 생기기 전의 설정 */ if (b && Object.keys(PAD_DEF).every(a => Array.isArray(b[a]) && b[a].length && b[a].every(Number.isInteger))) padBinds = b; }
   const GLYPH = {
     xbox: ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', '⧉', '≡', 'LS', 'RS', '↑', '↓', '←', '→'],
     ps: ['✕', '○', '□', '△', 'L1', 'R1', 'L2', 'R2', '⧉', '≡', 'L3', 'R3', '↑', '↓', '←', '→'],
@@ -62,7 +70,7 @@
     if (where === 'map') return { [ok]: 'jump', [no]: 'map', 2: 'dash', 4: 'dash', 5: 'jump', 6: 'dash', 7: 'jump', 8: 'map', 9: 'map' }[i];
     if (where === 'panel') return { [ok]: 'confirm', [no]: 'pause', 4: 'tabL', 5: 'tabR', 6: 'tabL', 7: 'tabR', 9: 'pause' }[i];
     if (where === 'menu' && (G.mode === 'talk' || G.mode === 'scene') && !screen && !dialog) return i === 9 ? 'pause' : Object.keys(padBinds).find(a => padBinds[a].includes(i));   // 대화·그림자극: 화면 안내가 놀 때 단추 이름을 쓰므로 그대로
-    if (G.mode === 'journal' && !screen && !dialog && (i === 4 || i === 5)) return i === 4 ? 'shade' : 'skill';   // 기록장: LB·RB로 칸 넘기기
+    if (G.mode === 'journal' && !screen && !dialog && (i === 4 || i === 5 || padBinds.journal.includes(i))) return i === 4 ? 'shade' : i === 5 ? 'skill' : 'journal';   // 기록장: LB·RB로 칸 넘기기
     return { [ok]: 'confirm', [no]: 'pause', 8: 'map', 9: G.mode === 'title' && !screen && !dialog ? 'confirm' : 'pause' }[i];
   }
   function padDown(i) {
@@ -108,7 +116,7 @@
   // 메뉴 키 이름: 확인·뒤로·멈춤·지도·고르기
   function sys(k) {
     const g = GLYPH[style()], pad = device === 'pad';
-    return { ok: pad ? g[okBtn()] : 'Enter', back: pad ? g[1 - okBtn()] : 'Esc', pause: pad ? g[9] : 'Esc', map: pad ? g[8] : 'M', tune: pad ? '' : 'T', move: pad ? '✥' : '↑↓', move4: pad ? '✥' : '방향키', zoomIn: pad ? g[7] : null, zoomOut: pad ? g[6] : null, mapClose: pad ? g[1 - okBtn()] : 'M' }[k];
+    return { ok: pad ? g[okBtn()] : 'Enter', back: pad ? g[1 - okBtn()] : 'Esc', pause: pad ? g[9] : 'Esc', map: pad ? g[8] : 'M', tune: pad ? '' : 'T', move: pad ? '✥' : '↑↓', move4: pad ? '✥' : '방향키', zoomIn: pad ? g[7] : null, zoomOut: pad ? g[6] : null, mapClose: pad ? g[1 - okBtn()] : 'M', journal: pad ? g[padBinds.journal[0]] : 'N' }[k];
   }
   // 패드 단추 그림 (keycap 대신). 그렸으면 true
   function drawCap(c, x, y, label, w) {
@@ -151,7 +159,15 @@
   const SLOT_KEY = 'sporewood-slot-v1', slotKey = (n = slot) => n === 1 ? 'sporewood-save-v1' : `sporewood-slot${n}-v1`;
   let slot = Math.max(1, Math.min(3, +LS.get(SLOT_KEY) || 1)), storageOk = true;
   function setSlot(n) { slot = n; LS.set(SLOT_KEY, n); }
-  function writeSave(s) { storageOk = LS.set(slotKey(), JSON.stringify({ ...s, at: Date.now() })); }
+  function writeSave(s) { storageOk = LS.set(slotKey(), JSON.stringify({ ...s, at: Date.now() })); mirror(); }
+  // 저장에 지금은 없는 방이 적혀 있으면(방 이름이 바뀌었거나 손상된 저장) 마지막에 쉬어 본 휴식처로, 그것도 없으면 처음 자리로
+  function mend(s) {
+    const R = G.WD.rooms, ok = b => b && R[b.room] && b.x >= 0 && b.x < R[b.room].w && b.y >= 0 && b.y < R[b.room].h, base = G.newSave();
+    for (const k of ['visited', 'rests', 'got', 'met']) if (!s[k] || typeof s[k] !== 'object') s[k] = {};
+    if (!ok(s.bench)) { const id = Object.keys(s.rests).reverse().find(k => R[k] && R[k].ents.some(e => e.type === 'R')), e = id && R[id].ents.find(o => o.type === 'R'); s.bench = e ? { room: id, x: e.x, y: e.y } : base.bench; }
+    if (s.lost && !R[s.lost.room]) s.lost = null; for (const k in s.visited) if (!R[k]) delete s.visited[k];
+    return s;
+  }
   const BOSSES = [['wardenDead', '광맥 수호자'], ['owlDead', '종지기 올빼미'], ['fenDead', '늪의 등롱지기'], ['bossDead', '균사 군주'], ['crabDead', '화로지기'], ['hartDead', '월식의 흰 사슴']];
   const things = () => things.L ||= Object.entries(G.WD.rooms).flatMap(([id, r]) => r.ents.filter(e => G.COLLECTIBLES.includes(e.type)).map(e => ({ type: e.type, key: `${id}:${e.x},${e.y}` })));
   const found = (s, f = () => true) => { const L = things().filter(f); return [L.filter(e => s.got[e.key]).length, L.length]; };
@@ -176,8 +192,8 @@
     // 저장에 원래 있는 칸만, 원래와 같은 꼴일 때만 받아들임
     const s = d && d.save, base = G.newSave(), kind = v => v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v; if (kind(s) !== 'object') return null;
     const out = {}; for (const k in s) if (!(k in base) || base[k] === null || kind(s[k]) === kind(base[k])) out[k] = s[k];
-    const full = Object.assign(base, out); if (!full.bench || !G.WD.rooms[full.bench.room] || !(full.maxHp > 0 && full.maxHp < 30)) return null;
-    full.owned = full.owned.filter(id => G.WD.sigils[id]); full.equipped = full.equipped.filter(id => full.owned.includes(id)); if (full.lost && !G.WD.rooms[full.lost.room]) full.lost = null;
+    const full = Object.assign(base, out); if (!full.bench || !(full.maxHp > 0 && full.maxHp < 30)) return null;
+    full.owned = full.owned.filter(id => G.WD.sigils[id]); full.equipped = full.equipped.filter(id => full.owned.includes(id)); mend(full);
     return { save: full, ach: kind(d.ach) === 'object' ? d.ach : {} };
   }
   function importTo(n, txt) {
@@ -190,7 +206,7 @@
   function openIO(n, load) {
     closeIO(); io = document.createElement('div'); io.id = 'pf-io'; io.setAttribute('role', 'dialog');
     io.innerHTML = `<div class="box"><div class="th"><b>${load ? '저장 불러오기' : '저장 내보내기'}</b><button type="button" data-io="close" aria-label="닫기">✕</button></div>
-      <p class="tnote">${load ? '내보내 둔 글을 붙여 넣거나 파일을 고르세요.' : '이 글을 복사해 두거나 파일로 저장해 두면, 브라우저 저장이 지워져도 되살릴 수 있어요.'}</p>
+      <p class="tnote">${load ? '내보내 둔 글을 붙여 넣거나 파일을 고르세요.' : '이 글을 복사해 두거나 파일로 저장해 두면, 이 기기의 저장이 지워져도 되살릴 수 있어요.'}</p>
       <textarea spellcheck="false" ${load ? '' : 'readonly'} aria-label="저장 글"></textarea><p class="tnote" id="io-msg"></p>
       <div class="tp" data-row>${load ? '<button type="button" data-io="apply">이 글로 불러오기</button><button type="button" data-io="pick">파일 고르기</button>' : '<button type="button" data-io="copy">글자 복사</button><button type="button" data-io="file">파일로 저장</button>'}<button type="button" data-io="close">닫기</button></div><input type="file" accept=".txt,.spore,text/plain" hidden></div>`;
     document.body.append(io);
@@ -224,7 +240,9 @@
 
   // ───────────── 짧은 알림 (DOM) ─────────────
   let toastEl = null, toastT = 0;
+  let toastQ = null; const toastWait = () => G && G.room && (G.mode === 'scene' || G.mode === 'talk' || G.mode === 'play' && (G.popup || G.talking));   // 이야기 글이나 아래 알림이 떠 있으면 끝난 뒤에
   function toast(t) {
+    if (toastWait()) { toastQ = t; return; } toastQ = null;
     if (!document.body) return; if (!toastEl) { toastEl = document.createElement('div'); toastEl.id = 'pf-toast'; toastEl.setAttribute('role', 'status'); document.body.append(toastEl); }
     toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 3200);
   }
@@ -268,11 +286,11 @@
   );
   ACH.push(...window.MORE_ACH);
   const ach = LS.json(ACH_KEY, {}), news = [];   // news: 화면에 띄울 알림
-  let newsT = 0;
+  let newsT = 0, newsOn = false;
   function checkAch(s) {
     const fresh = []; for (const a of ACH) { if (ach[a.id]) continue; let p; try { p = a.prog(s); } catch (e) { continue; } if (p[0] >= p[1] && p[1] > 0) { ach[a.id] = Date.now(); fresh.push(a); } }
     if (!fresh.length) return; LS.set(ACH_KEY, JSON.stringify(ach));
-    if (fresh.length > 3) news.push({ icon: 'star', name: `업적 ${fresh.length}개 달성`, desc: '멈춤 메뉴의 업적에서 볼 수 있어요' }); else news.push(...fresh);
+    if (fresh.length > 3) news.push({ icon: 'star', name: `업적 ${fresh.length}개 달성`, desc: '멈춤 메뉴의 업적에서 볼 수 있어요' }); else news.push(...fresh); if (DESK && DESK.unlock) for (const a of fresh) DESK.unlock(a.id);
   }
   // 업적 그림: 반지름 9 안의 선 그림
   const ICON = {
@@ -304,7 +322,9 @@
     c.save(); c.translate(x, y); c.scale(r / 17, r / 17); c.strokeStyle = on ? '#ffe6a6' : 'rgba(236,228,204,0.4)'; c.lineWidth = 1.5; c.lineCap = c.lineJoin = 'round'; c.beginPath(); (ICON[icon] || ICON.star)(c); c.stroke(); c.restore();
   }
   function drawNews(dt) {
-    if (!news.length || screen || !['play', 'pause', 'ending'].includes(G.mode)) return; const n = news[0], c = G.ctx, D = 4.2; if (!newsT) G.snd('star');
+    // 위쪽 자리는 한 번에 하나만: 방·보스 이름 > 보스 기술 안내 > 업적 > 배우기 안내. 자리가 비기를 기다리고, 떠 있다가 밀리면 비켰다가 다시 뜸
+    newsOn = false; if (!news.length || screen || !['play', 'pause', 'ending'].includes(G.mode)) return; if (G.mode === 'play' && G.topBusy) { newsT = newsT > 2 ? Math.max(newsT, 3.85) : 0; if (!newsT) return; } newsOn = true;
+    const n = news[0], c = G.ctx, D = 4.2; if (!newsT) G.snd('star');
     newsT += dt; const k = Math.min(1, newsT / 0.35, (D - newsT) / 0.35); if (newsT >= D) { news.shift(); newsT = 0; return; }
     const e = 1 - (1 - Math.max(0, k)) ** 3; c.save(); c.globalAlpha = e;
     c.font = `20px ${G.DISPLAY}`; const nw = c.measureText(n.name).width; c.font = `13px ${G.FONT}`; const w = Math.min(420, Math.max(240, nw + 92, c.measureText(n.desc).width + 92)), x = G.VW - w - 16 + (1 - e) * 40, y = COARSE ? 74 : 16;
@@ -312,10 +332,52 @@
     c.textAlign = 'left'; c.font = `20px ${G.DISPLAY}`; c.fillStyle = G.UI.gold; c.fillText(n.name, x + 74, y + 33); c.font = `13px ${G.FONT}`; c.fillStyle = 'rgba(236,228,204,0.8)'; c.fillText(n.desc, x + 74, y + 53, w - 88); c.restore();
   }
 
+  // ───────────── 배우기 안내: 필요한 순간에 한 번씩, 위쪽 한 줄로 (그리기는 game.js의 drawSigns) ─────────────
+  // S.met.l_<이름> = 보여 준 횟수, 9면 스스로 해 봐서 더는 안 뜸
+  const calmNow = () => G.P.onGround && !G.enemies.some(e => !e.dead && Math.hypot(e.x - G.P.x, e.y - G.P.y) < 280), foeAt = f => G.enemies.concat(G.bouncers).some(e => !e.dead && f(e.x + e.w / 2 - G.P.x - G.P.w / 2, e.y + e.h / 2 - G.P.y - G.P.h / 2));
+  const LESSONS = [
+    { id: 'heal', max: 3, str: () => opt.healTap ? '땅에 서서 [heal] 회복' : '땅에 서서 [heal] 꾹 눌러 회복', cue: () => G.P.hp < G.S.maxHp && G.P.gauge >= G.HEAL_COST },
+    { id: 'pogo', max: 1, str: () => G.mouse() ? '뛰어올라 마우스로 발밑을 가리키고 [attack] 베면 튕겨 오른다' : '뛰어올라 [down] 누른 채 [attack] 베면 튕겨 오른다', cue: () => !G.fighting && !G.P.onGround && foeAt((x, y) => Math.abs(x) < 50 && y > 20 && y < 150) },
+    { id: 'aim', max: 1, str: () => '[attack] 마우스가 가리키는 쪽을 벤다 — 위와 아래도', cue: () => G.mouse() && !G.touch && !G.fighting && foeAt((x, y) => Math.abs(x) < 200 && Math.abs(y) > 50 && Math.abs(y) < 180), done: () => G.mouse() && G.P.atkT > 0 && G.P.atkDir !== 'side' },
+    { id: 'map', max: 1, str: () => '[map] 지나온 길을 지도로 보기', cue: () => { const n = Object.keys(G.S.visited).length; return n >= 4 && n <= 14 && !G.fighting && calmNow(); }, done: () => G.mode === 'map' },
+    { id: 'journal', max: 1, str: () => G.touch ? '만난 이들의 이야기는 멈춤 메뉴의 기록장에' : '[journal] 만난 이들의 이야기를 기록장에서 보기', cue: () => { const n = Object.keys((G.S.story || {}).met || {}).length; return n >= 1 && n <= 3 && !G.fighting && calmNow(); }, done: () => G.mode === 'journal' },
+  ];
+  let lesson = null, lessonAt = -9, healWas = 0;
+  function teach() {
+    const s = G.S, P = G.P; if (!s || !G.room) return; const met = s.met, now = s.time;
+    if (P.hp > healWas && G.held.heal) met.l_heal = 9; healWas = P.hp;   // 스스로 회복해 봄
+    if (lesson && lesson.of !== s) lesson = null; if (lessonAt > now) lessonAt = -9;
+    for (const l of LESSONS) if (l.done && met['l_' + l.id] !== 9 && l.done()) met['l_' + l.id] = 9;
+    if (lesson) { const l = lesson.l; if (G.mode === 'play' && (met['l_' + l.id] === 9 || now - lesson.t0 > 9 || G.topBusy || l.id === 'heal' && !l.cue())) { lesson.on = false; lessonAt = now; } if (!lesson.on && lesson.a < 0.03) lesson = null; return; }
+    if (G.mode !== 'play' || G.busy || G.echo || opt.tips === 'off' || P.dead || G.topBusy || G.popup || newsOn || now < 2 || now - lessonAt < 5 || G.room.texts.some(t => t.a > 0.1)) return;
+    const l = LESSONS.find(o => (met['l_' + o.id] || 0) < o.max && l0(o, now, met) && o.cue()); if (!l) return;
+    met['l_' + l.id] = (met['l_' + l.id] || 0) + 1; met['t_' + l.id] = now; lesson = { str: l.str(), need: '', x: 0, y: 0, top: true, lesson: true, on: true, a: 0, l, t0: now, of: s };
+  }
+  const l0 = (o, now, met) => !met['l_' + o.id] || now - (met['t_' + o.id] || 0) > 40;   // 같은 안내는 40초 넘게 띄워서
+
   // ───────────── 화면: 저장 칸 · 업적 · 제작 정보 · 물어보기 ─────────────
+  const DIFF_N = ['편하게', '보통', '도전'], diffStep = d => { const i = DIFF_N.indexOf(G.difficulty), n = Math.max(0, Math.min(2, i + d)); if (n !== i) setDiff(n); }, setDiff = i => { G.setDifficulty(DIFF_N[i]); api.onDiff(); mirror(); G.snd('tick'); };
   let screen = null, dialog = null, sel = { row: 0, col: 0 }, achI = 0, achTop = 0;
   function open(id, fresh) { screen = id; if (id === 'slots') { const e = [1, 2, 3].find(n => !slotInfo(n)); sel = { row: slot - 1, col: 0 }; if (fresh && e) sel.row = e - 1; } if (id === 'ach') { achI = achTop = 0; } G.snd('select'); }
-  function close() { screen = null; G.snd('tick'); }
+  function close() { if (screen === 'first') { LS.set(HELLO, '1'); mirror(); } screen = null; G.snd('tick'); }
+  // 처음 켰을 때 한 번: 언어·난이도·글자 크기
+  const HELLO = 'sporewood-hello-v1', TEXTS = [1, 1.2, 1.4]; let firstI = 0;
+  const FIRST = () => [
+    { name: '언어 · Language', opts: ['한국어', 'English'], at: () => window.L10N.lang === 'en' ? 1 : 0, set: i => { window.L10N.set(i ? 'en' : 'ko', true); G.snd('tick'); } },
+    { name: '난이도', opts: DIFF_N, at: () => DIFF_N.indexOf(G.difficulty), set: setDiff, note: () => G.DIFFS[G.difficulty].desc },
+    { name: '글자 크기', opts: ['보통', '크게', '아주 크게'], at: () => Math.max(0, TEXTS.indexOf(opt.text)), set: i => { setOpt('text', TEXTS[i]); syncPanel(); G.snd('tick'); }, note: () => '안내 글과 대화가 이 크기로 보여요', big: true },
+  ];
+  function drawFirst() {
+    const c = G.ctx, F = FIRST(), x = 150, w = 660, UI = G.UI; G.panel(x, 40, w, 460); c.textAlign = 'center'; c.fillStyle = UI.bone; c.font = `32px ${G.DISPLAY}`; c.fillText('시작하기 전에', G.VW / 2, 94);
+    c.font = `15px ${G.FONT}`; c.fillStyle = 'rgba(236,228,204,0.75)'; c.fillText('나중에 설정에서 언제든 바꿀 수 있어요', G.VW / 2, 122); G.thread(x + 28, 140, x + w - 28, 1.5, 'rgba(236,228,204,0.2)', 1);
+    F.forEach((f, r) => {
+      const y = 158 + r * 88, on = firstI === r; if (on) G.knot(x + 34, y + 21, 4, UI.gold, true); c.textAlign = 'left'; c.font = `20px ${G.DISPLAY}`; c.fillStyle = on ? '#fff' : UI.bone; c.fillText(f.name, x + 50, y + 28, 150);
+      const at = f.at(), bw = 128; f.opts.forEach((o, i) => { const bx = x + 212 + i * (bw + 10); button(bx, y, bw, 42, o, i === at, () => { firstI = r; f.set(i); }, null, null); });
+      if (f.note) { if (f.big) big(true); c.textAlign = 'left'; c.font = `13px ${G.FONT}`; c.fillStyle = 'rgba(236,228,204,0.7)'; c.fillText(f.note(), x + 214, y + 64, w - 240); if (f.big) big(false); }
+    });
+    button(G.VW / 2 - 90, 428, 180, 46, '다 골랐어요', firstI >= F.length, close, () => { if (firstI !== F.length) { firstI = F.length; G.snd('tick'); } });
+    if (!G.touch) { const h = [[sys('move4'), '고르기'], [sys('ok'), '다음'], [sys('back'), '건너뛰기']]; G.hints(h, G.VW / 2, 520, 'rgba(236,228,204,0.7)'); }
+  }
   function ask(text, sub, okLabel, act) { dialog = { text, sub, idx: 0, opts: [['그만두기', () => {}], [okLabel, act]] }; G.snd('select'); }
   function dialogAct(i) { const d = dialog; dialog = null; G.snd('select'); d.opts[i][1](); }
   const cells = n => slotInfo(n) ? [['play', '이어하기'], ['out', '내보내기'], ['in', '불러오기'], ['del', '지우기']] : [['new', '새로 시작'], ['in', '불러오기']];
@@ -332,9 +394,14 @@
     if (!screen) return false;
     if (c('pause')) { close(); return true; }
     if (screen === 'slots') {
-      if (c('up')) { sel.row = (sel.row + 2) % 3; tick(); } if (c('down')) { sel.row = (sel.row + 1) % 3; tick(); }
+      if (c('up')) { sel.row = (sel.row + 3) % 4; tick(); } if (c('down')) { sel.row = (sel.row + 1) % 4; tick(); }
+      if (sel.row === 3) { if (c('left')) diffStep(-1); if (c('right')) diffStep(1); if (c('confirm') || c('jump')) diffStep(1); return true; }
       const L = cells(sel.row + 1); if (c('left')) { sel.col = Math.max(0, Math.min(sel.col, L.length - 1) - 1); tick(); } if (c('right')) { sel.col = Math.min(L.length - 1, sel.col + 1); tick(); }
       if (c('confirm') || c('jump')) slotAct(sel.row + 1, L[Math.min(sel.col, L.length - 1)][0]);
+    } else if (screen === 'first') {
+      const F = FIRST(); if (c('up')) { firstI = Math.max(0, firstI - 1); tick(); } if (c('down')) { firstI = Math.min(F.length, firstI + 1); tick(); }
+      if (firstI < F.length) { const f = F[firstI], i = f.at(); if (c('left') && i > 0) f.set(i - 1); if (c('right') && i < f.opts.length - 1) f.set(i + 1); }
+      if (c('confirm') || c('jump')) { if (firstI < F.length) { firstI++; tick(); } else close(); }
     } else if (screen === 'ach') {
       const go = d => { const n = achI + d; if (n >= 0 && n < ACH.length) { achI = n; tick(); } };
       if (c('up')) go(-2); if (c('down')) go(achI + 2 < ACH.length ? 2 : ACH.length - 1 - achI); if (c('left') && achI % 2) go(-1); if (c('right') && !(achI % 2)) go(1);
@@ -357,7 +424,7 @@
   function drawSlots() {
     const c = G.ctx, x = 90, w = 780, UI = G.UI; head(x, 26, w, '저장 칸');
     for (let n = 1; n <= 3; n++) {
-      const v = slotInfo(n), y = 104 + (n - 1) * 118, h = 108, on = sel.row === n - 1, L = cells(n);
+      const v = slotInfo(n), y = 100 + (n - 1) * 106, h = 98, on = sel.row === n - 1, L = cells(n);
       G.roundRect(x + 24, y, w - 48, h, 12); c.fillStyle = on ? 'rgba(242,195,91,0.09)' : 'rgba(236,228,204,0.035)'; c.fill(); c.strokeStyle = on ? 'rgba(242,195,91,0.5)' : 'rgba(236,228,204,0.14)'; c.lineWidth = 1.1; c.stroke();
       c.textAlign = 'center'; c.font = `40px ${G.DISPLAY}`; c.fillStyle = v ? UI.gold : 'rgba(236,228,204,0.35)'; c.fillText(String(n), x + 60, y + 52); c.textAlign = 'left';
       if (v) {
@@ -370,7 +437,9 @@
       } else { c.font = `20px ${G.DISPLAY}`; c.fillStyle = 'rgba(236,228,204,0.55)'; c.fillText('빈 칸', x + 92, y + 34); }
       const bw = 112, bh = 42; L.forEach(([a, label], i) => { const bx = x + w - 42 - (L.length - i) * (bw + 8) + 8, by = y + h - bh - 10, s = on && i === Math.min(sel.col, L.length - 1) && !dialog; button(bx, by, bw, bh, label, s, () => { sel = { row: n - 1, col: i }; slotAct(n, a); }, () => { if (!dialog && (sel.row !== n - 1 || sel.col !== i)) { sel = { row: n - 1, col: i }; G.snd('tick'); } }, a === 'del' ? 'rgba(255,123,107,0.8)' : null); });
     }
-    c.textAlign = 'center'; c.font = `13px ${G.FONT}`; c.fillStyle = storageOk ? 'rgba(236,228,204,0.6)' : UI.ember; c.fillText(storageOk ? '저장은 이 브라우저 안에만 있어요. 가끔 내보내기로 따로 챙겨 두세요.' : '이 창에서는 저장이 막혀 있어요. 창을 닫으면 진행이 사라져요.', G.VW / 2, 482);
+    { const y = 420, on = sel.row === 3; if (on) G.knot(x + 40, y + 19, 4, UI.gold, true); c.textAlign = 'left'; c.font = `20px ${G.DISPLAY}`; c.fillStyle = on ? '#fff' : UI.bone; c.fillText('난이도', x + 56, y + 26);
+      DIFF_N.forEach((d, i) => button(x + 162 + i * 106, y, 98, 38, d, d === G.difficulty, () => { sel = { row: 3, col: 0 }; setDiff(i); }, null)); c.textAlign = 'left'; c.font = `12px ${G.FONT}`; c.fillStyle = 'rgba(236,228,204,0.65)'; c.fillText(G.DIFFS[G.difficulty].desc, x + 488, y + 24, w - 516); }
+    c.textAlign = 'center'; c.font = `13px ${G.FONT}`; c.fillStyle = storageOk ? 'rgba(236,228,204,0.6)' : UI.ember; c.fillText(storageOk ? '저장은 이 기기에만 남아요. 가끔 내보내기로 따로 챙겨 두세요.' : '이 창에서는 저장이 막혀 있어요. 창을 닫으면 진행이 사라져요.', G.VW / 2, 490);
   }
   function drawAch() {
     const c = G.ctx, x = 60, w = 840, UI = G.UI, rh = 74, rows = 5; head(x, 26, w, '업적');
@@ -387,7 +456,7 @@
     const N = Math.ceil(ACH.length / 2); if (N > rows) { const sx = x + w - 20, H = rows * (rh + 4) - 4; c.fillStyle = 'rgba(236,228,204,0.1)'; c.fillRect(sx, 106, 3, H); c.fillStyle = UI.lichen; c.fillRect(sx, 106 + H * achTop / N, 3, H * rows / N);
       if (G.touch) { G.zone(x, 106, 28, H / 2, () => { achI = Math.max(0, achI - 10); }); G.zone(x + w - 60, 106 + H / 2, 60, H / 2, () => { achI = Math.min(ACH.length - 1, achI + 10); }); } }
   }
-  const CREDITS = [['게임', '이야기 · 규칙 · 그림 · 소리를 이 게임을 위해 새로 만들었습니다'], ['배경 그림', '이미지 생성 도구(Canva)로 만들고 게임에 맞게 다듬었습니다'], ['캐릭터 · 보스 · 화면', '모두 코드로 그렸습니다'], ['음악 · 효과음', '녹음 없이 코드로 만든 소리입니다'], ['프로그램과 글', 'AI의 도움을 받아 만들었습니다'], ['글꼴', '송명 · 고운돋움 · Noto Sans KR (SIL 오픈 글꼴 라이선스)'], ['개인 정보', '아무것도 모으거나 보내지 않습니다. 저장은 이 브라우저 안에만 있습니다']];
+  const CREDITS = [['게임', '이야기 · 규칙 · 그림 · 소리를 이 게임을 위해 새로 만들었습니다'], ['배경 그림', '이미지 생성 도구(Canva)로 만들고 게임에 맞게 다듬었습니다'], ['캐릭터 · 보스 · 화면', '모두 코드로 그렸습니다'], ['음악 · 효과음', '녹음 없이 코드로 만든 소리입니다'], ['프로그램과 글', 'AI의 도움을 받아 만들었습니다'], ['글꼴', '송명 · 고운돋움 · Noto Sans (SIL 오픈 글꼴 라이선스, assets/fonts)'], ['개인 정보', '아무것도 모으거나 보내지 않습니다. 저장은 이 기기에만 있습니다']];
   function drawCredits(time) {
     const c = G.ctx, x = 130, w = 700; head(x, 26, w, '제작 정보');
     CREDITS.forEach(([k, v], i) => { const y = 130 + i * 46; c.textAlign = 'right'; c.font = `17px ${G.DISPLAY}`; c.fillStyle = G.UI.gold; c.fillText(k, x + 190, y, 160); G.knot(x + 208, y - 5, 2.5, G.UI.lichen); c.textAlign = 'left'; c.font = `15px ${G.FONT}`; c.fillStyle = 'rgba(236,228,204,0.88)'; c.fillText(v, x + 226, y, w - 256); });
@@ -403,7 +472,7 @@
     const dt = Math.max(0, Math.min(0.05, time - lastT)); lastT = time;
     if (document.body.dataset.screen !== (screen || '')) document.body.dataset.screen = screen || '';
     if (screen || dialog) {
-      if (screen) { G.clearZones(); const c = G.ctx; c.fillStyle = `rgba(2,6,8,${G.mode === 'title' ? 0.84 : 0.66})`; c.fillRect(0, 0, G.VW, G.VH); ({ slots: drawSlots, ach: drawAch, credits: drawCredits })[screen](time); }
+      if (screen) { G.clearZones(); const c = G.ctx; c.fillStyle = `rgba(2,6,8,${G.mode === 'title' ? 0.84 : 0.66})`; c.fillRect(0, 0, G.VW, G.VH); ({ slots: drawSlots, ach: drawAch, credits: drawCredits, first: drawFirst })[screen](time); }
       if (dialog) drawDialog();
     }
     drawNews(dt);
@@ -411,7 +480,7 @@
   // 타이틀 메뉴
   function titleItems() {
     const used = slotsUsed(), cur = slotInfo(slot) ? slot : used.sort((a, b) => slotInfo(b).at - slotInfo(a).at)[0], v = cur && slotInfo(cur);
-    return [v ? { label: '이어하기', sub: `${cur}번 칸 · ${v.room} · ${v.pct}%`, act: () => { setSlot(cur); G.begin(cur); } } : { label: '새 게임', act: () => { setSlot(1); G.begin(null); } },
+    return [v ? { label: '이어하기', sub: `${cur}번 칸 · ${v.room} · ${v.pct}%`, act: () => { setSlot(cur); G.begin(cur); } } : { label: '새 게임', sub: G.touch ? `난이도 ${G.difficulty}` : `‹ 난이도 ${G.difficulty} ›`, side: diffStep, act: () => { setSlot(1); G.begin(null); } },
       { label: v ? '새 게임 · 저장 칸' : '저장 칸', act: () => open('slots', !!v) }, { label: '설정', act: () => G.toggleTune(true) }, { label: '업적', act: () => open('ach') }, { label: '제작 정보', act: () => open('credits') }];
   }
 
@@ -419,13 +488,13 @@
   // 한 줄 = 이름 + 고르는 단추들. data-live: 옆으로 옮기면 바로 바뀜
   const seg = (k, name, note, list) => `<div class="kr" data-row><span>${name}${note ? `<small>${note}</small>` : ''}</span><div class="seg" data-live data-opt="${k}">${list.map(([v, l]) => `<button type="button" data-v='${JSON.stringify(v)}'>${l}</button>`).join('')}</div></div>`;
   const html = {
-    screen: () => seg('lang', '언어 · Language', '', [['ko', '한국어'], ['en', 'English']]) + (fsCan() ? `<div class="kr" data-row><span>전체 화면<small>Alt + Enter로도 바뀌어요</small></span><button type="button" id="pf-fs">켜기</button></div>` : '') + seg('sharp', '그림 선명도', '느린 기기에서는 가볍게', [[2, '선명하게'], [1, '가볍게']]),
+    screen: () => seg('text', '글자 크기', '안내 글과 대화', [[1, '보통'], [1.2, '크게'], [1.4, '아주 크게']]) + seg('tips', '도움말', '처음만: 처음 볼 때와 그 기술에 맞은 다음', [['all', '항상'], ['first', '처음만'], ['off', '끄기']]) + seg('lang', '언어 · Language', '', [['ko', '한국어'], ['en', 'English']]) + (fsCan() ? `<div class="kr" data-row><span>전체 화면<small>Alt + Enter로도 바뀌어요</small></span><button type="button" id="pf-fs">켜기</button></div>` : '') + seg('sharp', '그림 선명도', '느린 기기에서는 가볍게', [[2, '선명하게'], [1, '가볍게']]),
     pad: () => `<div id="pad-sec"><div class="tsec">게임패드</div><p class="tnote" id="pad-state"></p>${Object.entries(PAD_NAME).map(([a, n]) => `<div class="kr" data-row><span>${n}</span><output id="pad-${a}"></output><button type="button" data-padbind="${a}">바꾸기</button></div>`).join('')}
       ${seg('rumble', '진동', '', [[1, '세게'], [0.45, '약하게'], [0, '끄기']])}${seg('glyph', '단추 그림', '', [['auto', '자동'], ['xbox', 'A B X Y'], ['ps', '✕ ○ □ △'], ['nin', 'B A Y X']])}${seg('dead', '스틱 여유', '저절로 걸으면 넓게', [[0.2, '좁게'], [0.3, '보통'], [0.45, '넓게']])}
       <div class="kr" data-row><span></span><button type="button" id="pad-reset">패드 단추 처음대로</button></div></div>`,
-    access: () => seg('text', '글자 크기', '안내 글과 대화', [[1, '보통'], [1.2, '크게'], [1.4, '아주 크게']]) + seg('shake', '화면 흔들림', '', [[1, '그대로'], [0.4, '약하게'], [0, '없음']]) + seg('flash', '번쩍임', '빛에 예민하다면 줄이기', [[1, '그대로'], [0.35, '줄이기']]) + seg('healTap', '회복 단추', '', [[false, '누르고 있기'], [true, '한 번 누르기']]),
+    access: () => seg('shake', '화면 흔들림', '', [[1, '그대로'], [0.4, '약하게'], [0, '없음']]) + seg('flash', '번쩍임', '빛에 예민하다면 줄이기', [[1, '그대로'], [0.35, '줄이기']]) + seg('healTap', '회복 단추', '', [[false, '누르고 있기'], [true, '한 번 누르기']]),
   };
-  let panel = null, tab = '화면'; const ADV = '고급';
+  let panel = null, tab = '게임'; const ADV = '고급';
   const panelOpen = () => !!io || !!(panel && !panel.hidden);
   function bindPanel(el) {
     panel = el; if (!DEV) el.querySelectorAll(`[data-tab="${ADV}"]`).forEach(b => { b.dataset.off = '1'; });
@@ -477,7 +546,7 @@
   let ticks = 0;
   function tick() {
     if (!G) return false;
-    pollPad(); healTick(); feelPad();
+    pollPad(); healTick(); feelPad(); teach(); if (toastQ && !toastWait()) toast(toastQ); if (screen === 'first' && G.mode !== 'title') screen = null;
     const s = G.S; if (G.mode === 'play' && s && !G.echo) { const d = { '편하게': 0, '보통': 1, '도전': 2 }[G.difficulty]; s.diffMin = Math.min(d, s.diffMin ?? (s.time < 5 ? d : 0)); }   // 지금까지 고른 가장 쉬운 난이도 (업적용)
     if (++ticks % 30 === 0 && s && G.room && ['play', 'bench', 'ending', 'pause'].includes(G.mode)) checkAch(s);
     if (panelOpen() && (io || !DEV)) { for (const k in G.pressed) G.pressed[k] = false; return true; }
@@ -487,12 +556,14 @@
   function attach(host) {
     G = host; if (document.body) document.body.dataset.input = device; applyOpt();
     // 타이틀 오른쪽 위: 언어와 전체 화면
-    const bar = document.createElement('div'); bar.id = 'pf-corner'; bar.innerHTML = `<button type="button" id="pf-lang"></button>${fsCan() ? '<button type="button" id="pf-full" aria-label="전체 화면">⛶</button>' : ''}`; document.body.append(bar);
+    const bar = document.createElement('div'); bar.id = 'pf-corner'; bar.innerHTML = `<button type="button" id="pf-lang"></button>${fsCan() ? '<button type="button" id="pf-full" aria-label="전체 화면"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button>' : ''}`; document.body.append(bar);
     const lb = bar.querySelector('#pf-lang'), show = () => { lb.textContent = window.L10N.lang === 'ko' ? 'English' : '한국어'; }; show(); window.L10N.onChange(() => { show(); syncPanel(); });
-    bar.addEventListener('click', e => { if (e.target === lb) window.L10N.set(window.L10N.lang === 'ko' ? 'en' : 'ko', true); else if (e.target.id === 'pf-full') fullscreen(); e.target.blur(); });
+    bar.addEventListener('click', e => { if (e.target === lb) window.L10N.set(window.L10N.lang === 'ko' ? 'en' : 'ko', true); else if (e.target.id === 'pf-full') fullscreen(); else if (e.target.id === 'pf-quit') { mirror(); DESK.quit(); } e.target.blur(); });
+    if (DESK && DESK.quit) bar.insertAdjacentHTML('beforeend', '<button type="button" id="pf-quit">끝내기</button>');
+    if (!LS.get(HELLO) && !LS.get(OPT_KEY) && !slotsUsed().length) { screen = 'first'; firstI = 0; }
   }
-  window.PLATFORM = {
-    attach, tick, draw, big, opt, setOpt, DEV, html, bindPanel, panelShown, showTab, syncPanel, panelOpen, open, close, titleItems, toast,
+  const api = window.PLATFORM = {
+    attach, mend, onDiff() {}, get lesson() { return lesson; }, get newsOn() { return newsOn; }, mirror, tick, draw, big, opt, setOpt, DEV, html, bindPanel, panelShown, showTab, syncPanel, panelOpen, open, close, titleItems, toast,
     padLab, sys, drawCap, padRebind, get padBinds() { return padBinds; }, get device() { return device; }, setDevice, healKey,
     slotKey, setSlot, writeSave, slotInfo, exportText, importTo, get slot() { return slot; }, get screen() { return screen; }, get dialog() { return dialog; }, get sel() { return sel; },
     ACH, ach, news, checkAch, fullscreen, autoPause, percent, clock,

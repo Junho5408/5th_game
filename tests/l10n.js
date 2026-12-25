@@ -49,7 +49,7 @@ function missing() {
 // 영어로 온 게임을 훑음: 모든 방·줍기·메뉴·보스 연출·엔딩. 번역 안 된 채 그려진 글과 화면 밖으로 넘친 글을 모음
 async function play() {
   const { chromium } = require('playwright'), b = await chromium.launch(), p = await b.newPage({ viewport: { width: 960, height: 540 } }); await p.route(/^https?:/, r => r.abort()); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto('file://' + path.join(root, 'index.html')); await p.waitForFunction(() => window.__game);
+  await p.addInitScript(() => localStorage.setItem('sporewood-hello-v1', '1')); await p.goto('file://' + path.join(root, 'index.html')); await p.waitForFunction(() => window.__game);
   await p.evaluate(() => {
     const drawn = new Set(), g = window.__game, wide = new Map(), pr = CanvasRenderingContext2D.prototype, fill = pr.fillText; g.manual = true; g.L10N.set('en'); g.L10N.clearMissing();
     pr.fillText = function (s, x, y, mw) {   // 실제로 그려지는 왼쪽·오른쪽 끝을 재어 화면 밖이면 적음
