@@ -1383,6 +1383,56 @@ function check(name, ok, info = '') {
     return [once(0), once(0), once(99), once(0, true)];
   });
   check('완벽 회피: 처음엔 게이지+결정 30, 다음엔 게이지만, 가득하면 결정 15, 맞으면 없음', perf[0].gauge === 44 && perf[0].gem === 30 && perf[1].gauge === 44 && perf[1].gem === 0 && perf[2].gauge === 0 && perf[2].gem === 15 && perf[3].hurt >= 1 && perf[3].gauge === 0 && perf[3].gem === 0 && perf.every(r => r.gone), JSON.stringify(perf));
+  // 71. 기억 버섯(1스테이지): 이긴 보스와 다시 겨루기. 져도 잃는 것이 없고, 이겨도 엔딩·결정·기록이 어긋나지 않음
+  const ech71 = await page.evaluate(() => {
+    const g = window.__game, P = g.P, out = {}, R = { boss: 'throne', warden: 'mine4', owl: 'belfry' };
+    const all = { dash: true, claw: true, djump: true, ember: true, glide: true, vine: true, shade: true, maxHp: 7, nail: 1, bossDead: true, wardenDead: true, owlDead: true, fenDead: true, crabDead: true, hartDead: true };
+    const enter = k => { H.setup(R[k], 10, 16, { ...all }); g.S.endPending = false; const e = g.echoSpot(); g.loadRoom(R[k], { x: e.tx, y: e.ty }); g.cancelTransition(); for (const b of ['boss', 'warden', 'owl', 'keeper', 'crab', 'hart']) if (g[b]) return null; H.run(20); g.render(1); g.press('up'); g.handleInput && g.handleInput(); let n = 0; H.run(1); g.release('up'); while (!g.echo && n++ < 120) H.run(1); H.run(30); g.render(1); return g.echo; };
+    const wake = k => { let n = 0; while (g[k] && g[k].state === 'sleep' && n++ < 400) { H.hold(k === 'keeper' ? 'left' : 'right'); H.run(1); } H.reset(); while (g[k] && g[k].state === 'wake' && n++ < 1200) { P.inv = 1; H.run(1); } };
+    for (const k in R) {
+      const at = enter(k), sleep = g[k] && g[k].state === 'sleep'; wake(k); const live = g[k] && g[k].hp > 1; g.S.shards = 50; const deaths = g.S.deaths, seen = new Set(); let n = 0;
+      if (g[k]) g[k].hp = 1; while (g[k] && n++ < 5000) { const b = g[k]; seen.add(b.state); P.inv = 1; P.hp = 7; if (b.state !== 'dead') { const dx = b.x + b.w / 2 - P.x - 8; H.hold('right', dx > 34); H.hold('left', dx < -34); if (Math.abs(dx) < 60 && P.atkCd <= 0) { P.face = Math.sign(dx) || 1; g.press(b.y + b.h < P.y - 6 ? 'jump' : 'attack'); } } else H.reset(); H.run(1); g.release('attack'); if (n % 12 === 0) { g.release('jump'); g.render(n / 60); } }
+      H.reset(); H.run(90); const won = { gone: !g[k], echo: g.echo, mode: g.mode, gem: g.S.shards - 50 - (g.S.perfect && Object.keys(g.S.perfect).length ? 30 * Object.keys(g.S.perfect).length : 0), again: !!g.echoSpot(), end: g.S.endPending };
+      enter(k); wake(k); P.gauge = 0; g.S.shards = 77; P.inv = 0; P.hp = 1; const d0 = g.S.deaths; let m = 0; while (!P.dead && m++ < 3000) { P.hp = 1; H.run(1); } while (g.echo && m++ < 4000) H.run(1); H.run(40); g.render(2);
+      out[k] = { at: at === k, sleep, live, ...won, lose: { room: g.room.id === R[k], hp: P.hp, shards: g.S.shards, lost: g.S.lost, deaths: g.S.deaths - d0, again: !!g.echoSpot(), mode: g.mode } };
+    }
+    // 이기지 않은 보스의 방에는 버섯이 없음
+    H.setup('throne', 3, 19, { ...all, bossDead: false }); g.S.bossDead = false; g.loadRoom('throne', { x: 3, y: 19 }); out.none = !g.echoSpot();
+    return out;
+  });
+  check('기억 버섯(1스테이지): 세 보스와 다시 겨루고, 이겨도 엔딩이나 결정이 또 나오지 않음', Object.entries(ech71).filter(([k]) => k !== 'none').every(([, r]) => r.at && r.sleep && r.live && r.gone && !r.echo && r.mode === 'play' && r.gem <= 15 && r.again && !r.end) && ech71.none, JSON.stringify(ech71));
+  check('기억 버섯(1스테이지): 져도 같은 방에서 깨어나고 결정·쓰러진 횟수가 그대로', Object.entries(ech71).filter(([k]) => k !== 'none').every(([, r]) => r.lose.room && r.lose.hp === 7 && r.lose.shards >= 77 && !r.lose.lost && r.lose.deaths === 0 && r.lose.again && r.lose.mode === 'play'), JSON.stringify(ech71));
+
+  // 72. 기억 버섯(늪과 2·3스테이지): 이긴 보스와 다시 겨루기. 져도 잃는 것이 없고, 이겨도 엔딩·결정·기록이 어긋나지 않음
+  const ech72 = await page.evaluate(() => {
+    const g = window.__game, P = g.P, out = {}, R = { keeper: 'fen4', crab: 'ember4', hart: 'frost4' };
+    const all = { dash: true, claw: true, djump: true, ember: true, glide: true, vine: true, shade: true, maxHp: 7, nail: 1, bossDead: true, wardenDead: true, owlDead: true, fenDead: true, crabDead: true, hartDead: true };
+    const enter = k => { H.setup(R[k], 10, 16, { ...all }); g.S.endPending = false; const e = g.echoSpot(); g.loadRoom(R[k], { x: e.tx, y: e.ty }); g.cancelTransition(); for (const b of ['boss', 'warden', 'owl', 'keeper', 'crab', 'hart']) if (g[b]) return null; H.run(20); g.render(1); g.press('up'); g.handleInput && g.handleInput(); let n = 0; H.run(1); g.release('up'); while (!g.echo && n++ < 120) H.run(1); H.run(30); g.render(1); return g.echo; };
+    const wake = k => { let n = 0; while (g[k] && g[k].state === 'sleep' && n++ < 400) { H.hold(k === 'keeper' ? 'left' : 'right'); H.run(1); } H.reset(); while (g[k] && g[k].state === 'wake' && n++ < 1200) { P.inv = 1; H.run(1); } };
+    for (const k in R) {
+      const at = enter(k), sleep = g[k] && g[k].state === 'sleep'; wake(k); const live = g[k] && g[k].hp > 1; g.S.shards = 50; const deaths = g.S.deaths, seen = new Set(); let n = 0;
+      if (g[k]) g[k].hp = 1; while (g[k] && n++ < 5000) { const b = g[k]; seen.add(b.state); P.inv = 1; P.hp = 7; if (b.state !== 'dead') { const dx = b.x + b.w / 2 - P.x - 8; H.hold('right', dx > 34); H.hold('left', dx < -34); if (Math.abs(dx) < 60 && P.atkCd <= 0) { P.face = Math.sign(dx) || 1; g.press(b.y + b.h < P.y - 6 ? 'jump' : 'attack'); } } else H.reset(); H.run(1); g.release('attack'); if (n % 12 === 0) { g.release('jump'); g.render(n / 60); } }
+      H.reset(); H.run(90); const won = { gone: !g[k], echo: g.echo, mode: g.mode, gem: g.S.shards - 50 - (g.S.perfect && Object.keys(g.S.perfect).length ? 30 * Object.keys(g.S.perfect).length : 0), again: !!g.echoSpot(), end: g.S.endPending };
+      enter(k); wake(k); P.gauge = 0; g.S.shards = 77; P.inv = 0; P.hp = 1; const d0 = g.S.deaths; let m = 0; while (!P.dead && m++ < 3000) { P.hp = 1; H.run(1); } while (g.echo && m++ < 4000) H.run(1); H.run(40); g.render(2);
+      out[k] = { at: at === k, sleep, live, ...won, lose: { room: g.room.id === R[k], hp: P.hp, shards: g.S.shards, lost: g.S.lost, deaths: g.S.deaths - d0, again: !!g.echoSpot(), mode: g.mode } };
+    }
+    // 이기지 않은 보스의 방에는 버섯이 없음
+    H.setup('throne', 3, 19, { ...all, bossDead: false }); g.S.bossDead = false; g.loadRoom('throne', { x: 3, y: 19 }); out.none = !g.echoSpot();
+    return out;
+  });
+  check('기억 버섯(늪과 2·3스테이지): 세 보스와 다시 겨루고, 이겨도 엔딩이나 결정이 또 나오지 않음', Object.entries(ech72).filter(([k]) => k !== 'none').every(([, r]) => r.at && r.sleep && r.live && r.gone && !r.echo && r.mode === 'play' && r.gem <= 15 && r.again && !r.end) && ech72.none, JSON.stringify(ech72));
+  check('기억 버섯(늪과 2·3스테이지): 져도 같은 방에서 깨어나고 결정·쓰러진 횟수가 그대로', Object.entries(ech72).filter(([k]) => k !== 'none').every(([, r]) => r.lose.room && r.lose.hp === 7 && r.lose.shards >= 77 && !r.lose.lost && r.lose.deaths === 0 && r.lose.again && r.lose.mode === 'play'), JSON.stringify(ech72));
+
+  // 73. 기록 아홉 칸: 마지막 칸을 채우면 금빛 갓과 문양 칸 하나. 그 뒤로는 완벽 회피마다 체력도 한 칸
+  const gold = await page.evaluate(() => {
+    const g = window.__game, P = g.P, ids = Object.values(g.BIG).flat().map(m => m.id);
+    H.setup('frost4', 10, 19, { dash: true, claw: true, vine: true, shade: true, maxHp: 9, met: { hart: true }, bossDead: true, crabDead: true }); g.S.hartDead = false; g.S.perfect = Object.fromEntries(ids.filter(k => k !== 'eclipse').map(k => [k, 1])); g.S.owned = [...'1234567890']; g.loadRoom('frost4', { x: 10, y: 19 }); g.cancelTransition(); let n = 0;
+    while (['sleep', 'wake'].includes(g.hart.state) && n++ < 700) { if (g.hart.state === 'sleep') H.hold('right'); else H.reset(); H.run(1); } H.reset();
+    const once = () => { const b = g.hart; b.phase = 1; b.state = 'idle'; b.t = 0; b.seq = []; b.turns = 9; b.bigN = 0; P.x = 6 * 24; b.x = 30 * 24; P.hp = 4; P.inv = 0; let m = 0; H.run(2); while (/eclipse/.test(b.state) && m++ < 500) { if (b.t < 0.2) g.press('shade'); else g.release('shade'); H.run(1); if (m % 20 === 0) g.render(m / 60); } H.reset(); const hp = P.hp; for (let i = 0; i < 100; i++) { P.inv = 1; H.run(1); g.render(i / 60); } return hp; };
+    const before = g.slotCap(), hp1 = once(), got = { cap: g.slotCap(), own: g.S.owned.includes('A'), eq: g.S.equipped.includes('A'), saved: JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => /save/.test(k)))).golden }, hp2 = once();
+    return { n: ids.length, before, hp1, ...got, hp2, dup: g.S.owned.filter(v => v === 'A').length };
+  });
+  check('기록 9칸: 금빛 갓 + 문양 칸 4, 저장됨, 그 뒤 완벽 회피마다 체력 +1', gold.n === 9 && gold.before === 3 && gold.cap === 4 && gold.own && gold.eq && gold.saved && gold.hp1 === 4 && gold.hp2 === 5 && gold.dup === 1, JSON.stringify(gold));
   check('페이지 오류 없음', errors.length === 0, errors.join(' | '));
   await browser.close();
   console.log(failed ? `\n${failed}개 실패` : '\n모두 통과');

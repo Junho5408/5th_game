@@ -1026,6 +1026,7 @@
     '9': { name: '불씨 주머니', cost: 1, desc: '체력이 2 이하일 때 잎칼 공격력 +1' },
     '0': { name: '별똥 꼬리', cost: 2, desc: '대시하는 동안에는 다치지 않는다' },
     '8': { name: '등롱 심지', cost: 2, desc: '회복이 35% 빨라지고, 회복하는 동안 주변을 밝힌다' },
+    'A': { name: '금빛 갓', cost: 0, desc: '완벽하게 피할 때마다 체력 한 칸 회복 (칸을 차지하지 않음)' },   // 완벽 회피 기록 아홉 칸을 다 모으면 얻음
   };
 
   window.WORLD = { T, rooms, mapLayout, sigils, startRoom: 'start' };

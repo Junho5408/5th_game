@@ -79,7 +79,7 @@
   const pJump = () => 2 * TUNE.jumpH * T / TUNE.jumpT;
   const ATK_CD = 0.36, ATK_LIFE = 0.16, ATK_ACTIVE = 0.1, NAIL = 42;
   const HEAL_COST = 33, HEAL_TIME = 0.85, GAUGE_MAX = 99, GAUGE_HIT = 11;
-  const INVULN = 1.1, SLOT_CAP = 3, NAIL_UPGRADE_COST = 100, BOSS_HP = 70, WARDEN_HP = 18, OWL_HP = 36, CRAB_HP = 108, HART_HP = 135;
+  const INVULN = 1.1, NAIL_UPGRADE_COST = 100, BOSS_HP = 70, WARDEN_HP = 18, OWL_HP = 36, CRAB_HP = 108, HART_HP = 135;
   const ENEMY_TYPES = 'CFSKYLQZVEJATgi', COLLECTIBLES = 'DWUHelys*1234567890';
   const SOLID = { '#': 1, X: 1, G: 1, d: 1, b: 1, q: 1, p: 1 };   // b 마른 뿌리벽, q 화로 문, p 켜진 빛/그림자 벽
   // 스테이지: 방 이름으로 구분. 앞 스테이지의 보스를 이겨야 다음으로 가는 문이 열림
@@ -210,7 +210,7 @@
       djump: false, wardenDead: false, owlDead: false, fenDead: false, crabDead: false, hartDead: false,
       bench: { room: 'start', x: 6, y: 19 }, visited: {}, got: {}, bossDead: false,
       ember: false, glide: false, vine: false, shade: false, wick: 0,   // 2·3스테이지 기술, 포자 심지
-      lost: null, deaths: 0, time: 0, endPending: false, met: {}, perfect: {},
+      lost: null, deaths: 0, time: 0, endPending: false, met: {}, perfect: {}, golden: false,
     };
   }
   const SKILLS = {
@@ -243,6 +243,7 @@
     }
     return { got, total };
   }
+  const slotCap = () => 3 + (S.golden ? 1 : 0);   // 완벽 회피 기록을 다 모으면 한 칸 더
   const slotsUsed = () => S.equipped.reduce((n, id) => n + WD.sigils[id].cost, 0);
 
   // ───────────── 상태 ─────────────
@@ -343,7 +344,7 @@
   function showBanner(text, sub, dur = 2.6, y = 0) { banner = { text, sub, t: dur, max: dur, y }; }
   // 스테이지 카드: 새 스테이지에 처음 들어설 때와, 보스를 이겨 통과했을 때
   function showStage(n) { showBanner(STAGES[n].name, WD.rooms[STAGES[n].first].name, 3.4); banner.card = STAGES[n].col; banner.top = `${n}스테이지`; if (n === 2) banner.y = 100; /* 첫 방의 결정 더미와 겹치지 않게 위로 */ }
-  function stageClear(n) { showBanner(`${n}스테이지 통과`, `${STAGES[n + 1].after}  →`, 4, P.y - cam.y < 190 ? 330 : 104); snd('ability'); saveGame(); }
+  function stageClear(n) { if (echo) return; showBanner(`${n}스테이지 통과`, `${STAGES[n + 1].after}  →`, 4, P.y - cam.y < 190 ? 330 : 104); snd('ability'); saveGame(); }
   function openDoor() {
     if (!room.door || tileAt(...room.door.tiles[0]) !== 'd') return;
     for (const [x, y] of room.door.tiles) { grid[y][x] = '.'; burst(x * T + 6, y * T + 12, 16, STAGES[stageOf(room.links.right.to)].col, 240, 0.9, 4); }
@@ -405,6 +406,7 @@
     for (const e of room.ents) if (ENEMY_TYPES.includes(e.type)) enemies.push(makeEnemy(e.type, e.x, e.y));
   }
   function loadRoom(id, spawn) {
+    echo = echoNext; echoNext = null;
     room = WD.rooms[id];
     grid = room.grid.map(r => r.slice());
     for (let y = 0; y < room.h; y++) for (let x = 0; x < room.w; x++) {
@@ -412,7 +414,7 @@
     }
     for (let y = 0; y < room.h; y++) for (let x = 0; x < room.w; x++) if (grid[y][x] === 'b' && S.got[`${id}:b:${x},${y}`]) grid[y][x] = '.';
     for (const g of room.gates || []) if (S.got[`${id}:gate:${g.g}`]) for (let y = g.y0; y <= g.y1; y++) for (let x = g.x0; x <= g.x1; x++) grid[y][x] = '.';
-    if (room.door && !S[room.door.flag]) for (const [x, y] of room.door.tiles) grid[y][x] = 'd';
+    if (room.door && (echo || !S[room.door.flag])) for (const [x, y] of room.door.tiles) grid[y][x] = 'd';
     art = window.ART.buildRoom(room, grid, RS);
     buildWater(); buildHazards(); buildEvents(); buildSkills();
     AU.room(id, art.themeKey);
@@ -425,12 +427,12 @@
       if (e.type === '8' && !S.fenDead) continue;      // 등롱지기를 쓰러뜨려야 나타남
       if (e.type === 'R') benches.push({ tx: e.x, ty: e.y, x: e.x * T - 8, y: (e.y + 1) * T - 14, w: 40, h: 14 });
       else if (e.type === 'O') bouncers.push({ x: e.x * T + 2, y: e.y * T + 4, w: 20, h: 18, squash: 0 });
-      else if (e.type === 'B') { if (!S.bossDead) boss = makeBoss(e.x, e.y); }
-      else if (e.type === 'M') { if (!S.wardenDead) warden = makeWarden(e.x, e.y); }
-      else if (e.type === 'N') { if (!S.owlDead) owl = makeOwl(e.x, e.y); }
-      else if (e.type === 'P') { if (!S.fenDead) keeper = makeKeeper(e.x, e.y); }
-      else if (e.type === 'c') { if (!S.crabDead) crab = makeCrab(e.x, e.y); }
-      else if (e.type === 'h') { if (!S.hartDead) hart = makeHart(e.x, e.y); }
+      else if (e.type === 'B') { if (echo || !S.bossDead) boss = makeBoss(e.x, e.y); }
+      else if (e.type === 'M') { if (echo || !S.wardenDead) warden = makeWarden(e.x, e.y); }
+      else if (e.type === 'N') { if (echo || !S.owlDead) owl = makeOwl(e.x, e.y); }
+      else if (e.type === 'P') { if (echo || !S.fenDead) keeper = makeKeeper(e.x, e.y); }
+      else if (e.type === 'c') { if (echo || !S.crabDead) crab = makeCrab(e.x, e.y); }
+      else if (e.type === 'h') { if (echo || !S.hartDead) hart = makeHart(e.x, e.y); }
       else {
         const key = `${id}:${e.x},${e.y}`;
         if (!S.got[key]) items.push({ type: e.type, x: e.x * T + 4, y: e.y * T + 2, w: 16, h: 20, key, t: Math.random() * 6 });
@@ -492,7 +494,9 @@
     P.hook = null; P.gliding = false; P.hazardT = 0.55; P.hazardMoved = false; P.vx = 0; P.vy = 0;
   }
   function die() {
-    P.dead = true; P.hp = 0; deathT = 1.5; S.deaths++; snd('die'); AU.duck(true);
+    P.dead = true; P.hp = 0; deathT = 1.5; snd('die'); AU.duck(true);
+    if (echo) { burst(cx(P), cy(P), 40, '#a9c8ff', 320, 1, 4); return; }   // 기억 속에서는 잃는 것이 없음
+    S.deaths++;
     const at = P.hazardT > 0 ? lastSafe : P;
     if (S.shards > 0) S.lost = { room: room.id, x: at.x, y: at.y, amount: S.shards };
     S.shards = 0;
@@ -1363,12 +1367,12 @@
   };
   // 큰 기술: 그 스테이지에서 얻은 기술로 넘기는 순간. 묶음 두세 개마다 번갈아 나오고, 잘 넘기면 보스가 지쳐 긴 틈이 생김. 기술이 없으면 나오지 않음
   const BIG = {
-    warden: [{ id: 'geode', skill: 'claw', tip: '수정이 솟는다! 벽에 붙어 [jump] 벽 점프로 버티기' }],
-    owl: [{ id: 'vortex', skill: 'dash', tip: '빨려 들어간다! 바깥쪽으로 [dash] 대시' }],
-    keeper: [{ id: 'surge', skill: 'djump', tip: '큰 물결이 온다! [jump] 두 번 점프로 넘기' }],
-    boss: [{ id: 'bloom', skill: 'dash', tip: '포자가 터진다! 빈 빛기둥으로 [dash] 대시' }, { id: 'bramble', skill: 'djump', tip: '뿌리가 밀려온다! [jump] 두 번 점프로 넘기' }],
-    crab: [{ id: 'kiln', skill: 'ember', tip: '가마가 닫혔다! [skill] 불씨 두 번으로 터뜨리기' }, { id: 'flood', skill: 'glide', tip: '용암이 넘친다! 열기 위에서 공중 [jump] 꾹' }],
-    hart: [{ id: 'thorn', skill: 'vine', tip: '가시가 돋는다! [skill] 별 고리로 옮겨 다니기' }, { id: 'eclipse', skill: 'shade', tip: '고리가 몸에 닿는 순간 [shade] 달그림자' }],
+    warden: [{ id: 'geode', name: '수정 솟기', skill: 'claw', tip: '수정이 솟는다! 벽에 붙어 [jump] 벽 점프로 버티기' }],
+    owl: [{ id: 'vortex', name: '회오리', skill: 'dash', tip: '빨려 들어간다! 바깥쪽으로 [dash] 대시' }],
+    keeper: [{ id: 'surge', name: '큰 물결', skill: 'djump', tip: '큰 물결이 온다! [jump] 두 번 점프로 넘기' }],
+    boss: [{ id: 'bloom', name: '포자 만개', skill: 'dash', tip: '포자가 터진다! 빈 빛기둥으로 [dash] 대시' }, { id: 'bramble', name: '뿌리 물결', skill: 'djump', tip: '뿌리가 밀려온다! [jump] 두 번 점프로 넘기' }],
+    crab: [{ id: 'kiln', name: '닫힌 가마', skill: 'ember', tip: '가마가 닫혔다! [skill] 불씨 두 번으로 터뜨리기' }, { id: 'flood', name: '용암 넘치기', skill: 'glide', tip: '용암이 넘친다! 열기 위에서 공중 [jump] 꾹' }],
+    hart: [{ id: 'thorn', name: '서리 가시밭', skill: 'vine', tip: '가시가 돋는다! [skill] 별 고리로 옮겨 다니기' }, { id: 'eclipse', name: '월식', skill: 'shade', tip: '고리가 몸에 닿는 순간 [shade] 달그림자' }],
   };
   let tide = null, tip = null, sky = 0, flash = 0;   // tide: 바닥에서 차오르는 것(용암·서리 가시). tip: 큰 기술을 처음 몇 번 만날 때의 안내. sky·flash: 월식의 어둠과 번쩍임
   // 완벽 회피: 큰 기술 하나를 처음부터 끝까지 한 번도 안 맞고 넘기면 회복 한 번 분량의 게이지. 이미 가득 찼으면 결정으로. 기술마다 처음 한 번은 결정을 더 줌
@@ -1378,9 +1382,24 @@
     if (tip) tip.on = false; const r = bigRun; bigRun = null; if (!r || r.hit || !won || P.dead) return;
     const got = S.perfect ||= {}, first = !got[r.id], full = P.gauge >= GAUGE_MAX - 1, gem = (first ? PERFECT_FIRST : 0) + (full ? PERFECT_FULL : 0); got[r.id] = (got[r.id] || 0) + 1; S.shards += gem;
     if (!full) addGauge(HEAL_COST / DIFF.gauge); budPulse = 0.7;
-    cheer = { t: 0, x: cx(P), y: P.y, sub: [full ? '' : '회복 1회 충전', gem ? `결정 +${gem}` : '', first ? `기록 ${Object.keys(got).length} / ${BIG_N}` : ''].filter(Boolean).join('   ') };
+    const hp = has('A') && P.hp < S.maxHp; if (hp) P.hp++;
+    cheer = { t: 0, x: cx(P), y: P.y, sub: [hp ? '체력 +1' : '', full ? '' : '회복 1회 충전', gem ? `결정 +${gem}` : '', first ? `기록 ${Object.keys(got).length} / ${BIG_N}` : ''].filter(Boolean).join('   ') };
     snd('star', cx(P)); snd('release', cx(P), 0.6); burst(cx(P), cy(P), 26, '#ffe28a', 240, 0.7, 3, 0);
+    if (!S.golden && Object.keys(got).length >= BIG_N) grantGolden();
   }
+  // 기록 아홉 칸을 다 모음: 문양 칸 하나 더 + 칸을 차지하지 않는 금빛 갓
+  function grantGolden() {
+    S.golden = true; if (!S.owned.includes('A')) S.owned.push('A'); if (!has('A')) S.equipped.push('A');
+    showBanner('금빛 갓을 얻었다', '문양 칸 +1 · 완벽하게 피할 때마다 체력도 한 칸 회복', 5, P.y - cam.y < 190 ? 330 : 104); snd('ability'); shake = Math.max(shake, 6);
+    for (const [n, v] of [[40, 340], [30, 180]]) burst(cx(P), P.y, n, '#ffd86a', v, 1.4, 4, -20); saveGame();
+  }
+  // 기억 버섯: 이긴 보스의 방에 남아, 그 보스와 다시 겨루게 해 줌. 져도 잃는 것이 없고, 이겨도 기록 말고는 달라지지 않음
+  const ECHO = { mine4: ['warden', 4, 19], belfry: ['owl', 9, 19], fen4: ['keeper', 42, 16], throne: ['boss', 5, 19], ember4: ['crab', 5, 19], frost4: ['hart', 5, 19] };
+  let echo = null, echoNext = null, echoGauge = 0;
+  const echoSpot = () => { const E = room && ECHO[room.id]; return E && !echo && S[DIE[E[0]].flag] && !S.endPending && !bossList().some(Boolean) ? { kind: E[0], x: E[1] * T + 12, y: (E[2] + 1) * T, tx: E[1], ty: E[2] } : null; };
+  const nearEcho = () => { const e = P.onGround && echoSpot(); return e && Math.abs(cx(P) - e.x) < 34 ? e : null; };
+  function startEcho(e) { snd('toll', e.x); snd('gather', e.x); echoGauge = P.gauge; startTransition(() => { echoNext = e.kind; loadRoom(room.id, { x: e.tx, y: e.ty }); P.hp = S.maxHp; P.vx = P.vy = 0; showBanner(`${RAGE[e.kind].name}의 기억`, '져도 잃는 것은 없다', 2.6); }); }
+  function wakeFromEcho() { const [, x, y] = ECHO[room.id]; AU.duck(false); resetPlayer(); P.gauge = echoGauge; loadRoom(room.id, { x, y }); showBanner('기억에서 깨어났다', '버섯 앞에서 다시 겨룰 수 있다', 2.6); }
   // 1스테이지의 큰 기술. twist: 빨아들이는 회오리(올빼미), haze: 빈 빛기둥만 남기고 터지는 포자(군주), surges: 방을 훑는 높은 물결·뿌리(등롱지기·군주)
   let twist = null, haze = null, surges = [];
   const SURGE_H = 5.6 * T, HAZE_R = 54;   // 한 번 점프(4.4칸)로는 못 넘는 높이
@@ -1420,9 +1439,9 @@
   const TIDE_TOP = 14.7 * T, clearBig = () => { tide = null; tip = null; sky = 0; flash = 0; bigRun = null; twist = null; haze = null; surges = []; };
   function bigMove(b, kind) {
     const L = (BIG[kind] || []).filter(m => S[m.skill]); if (!L.length) return null;
-    b.turns = (b.turns ?? 1) + 1; if (b.turns < 3) return null;
-    const m = L[(b.bigN = (b.bigN ?? -1) + 1) % L.length]; b.turns = 0; b.seq = []; b.len = 1;
-    const k = 'tip_' + m.id; S.met[k] = (S.met[k] || 0) + 1; if (S.met[k] <= 3) tip = { str: m.tip, x: 0, y: 0, top: true, on: true };
+    b.turns = (b.turns ?? 1) + 1; if (b.turns < (echo ? 2 : 3)) return null;
+    b.bigN = (b.bigN ?? -1) + 1; const left = echo ? L.filter(m => !(S.perfect || {})[m.id]) : [], m = left.length ? left[b.bigN % left.length] : L[b.bigN % L.length]; b.turns = 0; b.seq = []; b.len = 1;   // 기억 속에서는 아직 못 채운 기술부터
+    const k = 'tip_' + m.id; S.met[k] = (S.met[k] || 0) + 1; if (S.met[k] <= 3) { tip = { str: m.tip, x: 0, y: 0, top: true, on: true }; if (banner) banner.t = Math.min(banner.t, 0.12); }   // 안내가 배너와 겹치지 않게
     bigRun = { id: m.id, hit: false };
     return b.last = m.id;
   }
@@ -1950,7 +1969,7 @@
     if (hit(M.at)) {
       shake = M.full ? 14 : 9; for (const n of C.roar) snd(n, x); if (M.full) snd('boom', x); AU.music(M.kind);
       burst(x, y, 40, C.col, 400, 0.9, 4); if (b === owl && bell) bell.swing = 1; if (b === keeper) splash(x, KEEP_SURF(), 40);
-      showBanner(C.name, C.line, M.full ? 2 : 1.6, C.y || 0); if (M.full) banner.card = C.col;
+      if (!echo) showBanner(C.name, C.line, M.full ? 2 : 1.6, C.y || 0); if (M.full && !echo) banner.card = C.col;
     }
     if (M.full && q > M.at && q < M.at + 0.7) shake = Math.max(shake, 4);
     if (b.t > 0) return false;
@@ -2002,7 +2021,7 @@
     freeze = 0.38; slowT = 0.6; shake = 14; snd('boom', cx(b)); snd('crunch', cx(b)); AU.music(null);
     burst(cx(b), cy(b), 40, D.col, 420, 1, 4);
     // 기록은 바로 남김 (연출 중에 게임을 꺼도 이긴 것은 이긴 것). 최종 보스는 엔딩을 볼 때까지 표시해 둠
-    S[D.flag] = true; if (kind === 'hart') S.endPending = true; if (kind !== 'owl' || S.owned.includes('5')) setGate(false); saveGame();   // 종탑은 바닥이 출구라, 보상을 주운 뒤에 열림 (서 있던 채로 떨어지지 않게)
+    S[D.flag] = true; if (kind === 'hart' && !echo) S.endPending = true; if (kind !== 'owl' || S.owned.includes('5')) setGate(false); saveGame();   // 종탑은 바닥이 출구라, 보상을 주운 뒤에 열림 (서 있던 채로 떨어지지 않게)
   }
   function dyingFall(b, dt) { b.vy = Math.min(1100, b.vy + GRAV * dt); if (moveY(b, b.vy * dt, false) === 'down') b.vy = 0; }
   function dyingStep(b, dt) {   // 끝나면 true
@@ -2014,11 +2033,12 @@
       for (let i = 0; i < 70; i++) parts.push({ x: x + (Math.random() - 0.5) * b.w * 1.3, y: y + (Math.random() - 0.5) * b.h * 1.2, vx: (Math.random() - 0.5) * 150, vy: -30 - Math.random() * 150, life: 1.2 + Math.random() * 1.2, max: 2.4, color: i % 3 ? D.col : '#fffbe6', size: 2.5 + Math.random() * 3, g: -40 });
       const bits = { warden: ['#b48aff', 34, 700, 420], owl: ['#e8dcc0', 34, 70, 190], keeper: ['#a8e6b0', 26, 340, 300], crab: ['#b4683e', 34, 720, 380], hart: ['#e6ebff', 44, 60, 170] }[b.dieKind];   // 수정 조각 / 흩날리는 깃털 / 이끼
       if (bits) for (let i = 0; i < bits[1]; i++) parts.push({ x, y, vx: (Math.random() - 0.5) * bits[3] * 1.6, vy: -Math.random() * bits[3], life: 1.8, max: 1.8, color: bits[0], size: 5, g: bits[2] });
-      dropShards(x, y, D.shards); if (b === owl && bell) bell.swing = 1;
+      if (!echo) dropShards(x, y, D.shards); if (b === owl && bell) bell.swing = 1;
       const e = D.item && room.ents.find(v => v.type === D.item), key = e && `${room.id}:${e.x},${e.y}`;
       if (e && !S.got[key] && !items.some(v => v.key === key)) { items.push({ type: D.item, x: e.x * T + 4, y: e.y * T + 2, w: 16, h: 20, key, t: 0 }); burst(e.x * T + 12, e.y * T + 12, 24, '#fff3b0', 160, 0.9, 3, -60); }
     }
-    if (D.line && hit(D.pop + 0.35)) { showBanner(`${RAGE[b.dieKind].name}, 잠들다`, D.line, 3, P.y - cam.y < 190 ? 330 : 104); AU.room(room.id, art.themeKey); }
+    if (echo && hit(D.pop + 0.35)) { const L = BIG[b.dieKind]; showBanner('기억이 옅어진다', `완벽 회피 ${L.filter(m => (S.perfect || {})[m.id]).length} / ${L.length}`, 3, P.y - cam.y < 190 ? 330 : 104); AU.room(room.id, art.themeKey); }
+    else if (D.line && hit(D.pop + 0.35)) { showBanner(`${RAGE[b.dieKind].name}, 잠들다`, D.line, 3, P.y - cam.y < 190 ? 330 : 104); AU.room(room.id, art.themeKey); }
     if (hit(D.pop + 0.9)) openDoor();
     return b.t <= 0;
   }
@@ -2253,7 +2273,7 @@
     const b = hart; if (!b) return;
     b.flash = Math.max(0, b.flash - dt);
     const fast = b.phase === 2, floorY = 20 * T, W = room.w * T, fall = g => { b.vy = Math.min(1100, b.vy + g * dt); if (moveY(b, b.vy * dt, false) === 'down') { b.vy = 0; return true; } return false; };
-    if (b.state === 'dead') { dyingFall(b, dt); if (dyingStep(b, dt)) { hart = null; startEnding(); } return; }
+    if (b.state === 'dead') { dyingFall(b, dt); if (dyingStep(b, dt)) { hart = null; if (!echo) startEnding(); } return; }
     if (b.rage > 0) { rageStep(b, dt); fall(GRAV); return; }
     const dx = cx(P) - cx(b), toP = Math.sign(dx) || 1;
     b.t -= dt;
@@ -2472,9 +2492,10 @@
     S.time += dt;
     if (P.dead) {
       deathT -= dt; updateParticles(dt);
-      if (deathT <= 0) startTransition(respawnAtBench);
+      if (deathT <= 0) startTransition(echo ? wakeFromEcho : respawnAtBench);
       return;
     }
+    if (echo && !bossList().some(Boolean)) echo = null;
     if (S.endPending && !hart) { startEnding(); return; }   // 최종 보스를 이겼는데 엔딩을 못 본 채 방을 나갔거나 껐다 켠 경우
     updatePlayer(dt);
     updateScarf(dt);
@@ -2521,7 +2542,7 @@
       if (consume('map')) { mode = 'map'; snd('map'); return; }
       if (!P.dead && P.hazardT <= 0 && pressed.up) {
         const b = nearBench();
-        if (b) { pressed.up = false; sitBench(b); }
+        if (b) { pressed.up = false; sitBench(b); } else if (!transition) { const e = nearEcho(); if (e) { pressed.up = false; startEcho(e); } }
       }
       return;
     }
@@ -2814,8 +2835,9 @@
     hypha({ flash: 0, hx: 0 }, time, [[-13, -19.4, 2.5, 5.6]], 1, heal ? '#d9ffe8' : '#ffe9b0');
     mass(poly([[-13.6, -18.8], [-1, -26, 13.2, -20.8], [10.6, -18, 0.4, -19.8], [-7.6, -16, -13.6, -18.8]]), heal ? '#e2fbe9' : '#ffe3b4', -13.6, -22, 27, 6, { lw: 1.3, s: 1 });
     strokes('rgba(170,92,48,0.8)', 0.8, () => { for (const [a, b, y] of [[-11, -9.8, -17.7], [-8, -7, -17.7], [-5, -4.2, -18.5], [-2, -1.6, -19.3], [4.6, 4.2, -19.3], [7.6, 6.9, -18.9], [10.4, 9.4, -18.8]]) { ctx.moveTo(a, y); ctx.lineTo(b, y - 2.2); } });
-    mass(heroCap(0), heal ? '#9df2c6' : '#f79a45', -15, -34, 29, 15, { lw: 1.8, s: 2.7, light: 'rgba(255,240,200,0.62)', shade: heal ? 'rgba(20,110,120,0.36)' : 'rgba(150,20,60,0.36)' });
+    const gold = !heal && S && has('A'); mass(heroCap(0), heal ? '#9df2c6' : gold ? '#ffcf3f' : '#f79a45', -15, -34, 29, 15, { lw: 1.8, s: 2.7, light: 'rgba(255,240,200,0.62)', shade: heal ? 'rgba(20,110,120,0.36)' : gold ? 'rgba(196,84,10,0.42)' : 'rgba(150,20,60,0.36)' });
     ctx.save(); heroCap(0)(); ctx.clip();
+    if (gold) { const g = (time * 26) % 90 - 45; ctx.fillStyle = 'rgba(255,255,235,0.55)'; poly([[g, -36], [g + 5, -36], [g - 3, -14], [g - 8, -14]])(); ctx.fill(); }   // 스치는 윤기
     const sp = [[-7, -27.5, 2.9, 0.82], [2.2, -30, 2.4, 0.74], [8.8, -24.6, 1.9, 1.05], [0.6, -24.6, 1.3, 0.8], [-12.6, -21.8, 1.4, 0.95]], L = lightFlip;
     dots(heal ? 'rgba(20,90,90,0.4)' : 'rgba(130,24,40,0.42)', sp.map(([x, y, r, k]) => [x + 0.55 * L, y + 0.75, r * 1.06, k])); dots(heal ? '#d5f5de' : '#ffdcae', sp); dots('#fffaea', sp.map(([x, y, r, k]) => [x - r * 0.14 * L, y - r * 0.16, r * 0.72, k]));
     ctx.restore();
@@ -4322,6 +4344,7 @@
     else if (id === '7') { F2(() => { ctx.moveTo(-3, -7); ctx.lineTo(2, -7); ctx.lineTo(2, 0); ctx.quadraticCurveTo(8, 1, 7, 5); ctx.lineTo(-4, 5); ctx.closePath(); }); P2(() => { ctx.moveTo(-7, 8); ctx.quadraticCurveTo(-3.5, 6.5, 0, 8); ctx.quadraticCurveTo(3.5, 9.5, 7, 8); }); }
     else if (id === '9') { F2(() => { ctx.moveTo(0, -9); ctx.bezierCurveTo(2, -4, 7, -1, 6, 4); ctx.bezierCurveTo(5, 9, -5, 9, -6, 4); ctx.bezierCurveTo(-6.5, 1, -3, 0, -3, -3); ctx.bezierCurveTo(-1, -2, 0, -5, 0, -9); }); ctx.fillStyle = 'rgba(20,14,8,0.65)'; F2(() => { ctx.moveTo(0.5, 0); ctx.quadraticCurveTo(4, 4, 0.5, 6.6); ctx.quadraticCurveTo(-3, 4, 0.5, 0); }); }
     else if (id === '0') { F2(() => { for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 2.4 : 5.6; ctx.lineTo(3 + Math.cos(a) * r, -3 + Math.sin(a) * r); } ctx.closePath(); }); P2(() => { ctx.moveTo(-1.5, 1); ctx.lineTo(-8, 7.5); ctx.moveTo(1.5, 3); ctx.lineTo(-3, 8); ctx.moveTo(-3, -2); ctx.lineTo(-8, 2.5); }); }
+    else if (id === 'A') { F2(() => { ctx.moveTo(-9, 2); ctx.bezierCurveTo(-8, -10, 8, -10, 9, 2); ctx.quadraticCurveTo(0, 5, -9, 2); }); P2(() => { ctx.moveTo(-2.4, 4.4); ctx.lineTo(-2, 9); ctx.lineTo(2, 9); ctx.lineTo(2.4, 4.4); }); ctx.fillStyle = 'rgba(20,14,8,0.6)'; F2(() => { ctx.arc(-3, -2.6, 1.7, 0, 7); ctx.moveTo(4.6, -4); ctx.arc(3, -4, 1.4, 0, 7); }); }
     else if (id === '8') { P2(() => { ctx.moveTo(-5, 8); ctx.quadraticCurveTo(-7, -7, 2, -7); ctx.quadraticCurveTo(5, -7, 4, -3); }); F2(() => ctx.ellipse(4, 1, 3.4, 4.2, 0, 0, 7)); }
   }
   // 기술 그림 (줍는 것과 HUD에서 함께 씀). 원점 중심, 반지름 약 9
@@ -4375,6 +4398,16 @@
     else if (it.type === 'y' || it.type === 's' || it.type === '*') { ctx.scale(1.5, 1.5); skillGlyph(it.type === 'y' ? 'vine' : it.type === 's' ? 'shade' : 'wick', t); }
     else amulet(0, 0, 13, it.type, {});
     ctx.restore();
+  }
+  function drawEcho(time) {
+    const e = echoSpot(); if (!e) return; const { x, y } = e, col = RAGE[e.kind].col, L = BIG[e.kind], done = L.every(m => (S.perfect || {})[m.id]), br = Math.sin(time * 2), near = nearEcho() ? 1 : 0;
+    halo2(x, y - 26, 62 + br * 4 + near * 12, 'rgba(150,190,255,0.5)');
+    for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; if (Math.sin(a) < 0) toadstool(x + Math.cos(a) * 30, y + 1 + Math.sin(a) * 3, 6 + (i % 3), 3.6, '#7f9cf0', '#dfe6ff', 0.6); }
+    toadstool(x - 13, y, 15, 7, '#7f9cf0', '#dfe6ff', -3); toadstool(x + 13, y, 11, 6, '#9ab4ff', '#dfe6ff', 2.4); toadstool(x, y, 24 + br * 0.5, 13, done ? '#ffcf3f' : '#a9c4ff', '#eef2ff', 0);
+    dots('rgba(255,255,255,0.85)', [[x - 5, y - 33 - br * 0.5, 1.9], [x + 4, y - 35 - br * 0.5, 1.5]]);
+    for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; if (Math.sin(a) >= 0) toadstool(x + Math.cos(a) * 30, y + 1 + Math.sin(a) * 3, 6 + (i % 3), 3.6, '#7f9cf0', '#dfe6ff', 0.6); }
+    // 떠 있는 기억 방울: 큰 기술마다 하나. 완벽하게 넘긴 것은 금빛으로 참
+    L.forEach((m, i) => { const bx = x + (i - (L.length - 1) / 2) * 24, by = y - 64 + Math.sin(time * 1.8 + i * 1.4) * 3, on = (S.perfect || {})[m.id]; ctx.save(); ctx.translate(bx, by); halo(18, on ? '#ffd86a' : col, 0.55); mass(ell(0, 0, 7.4, 7.4), on ? '#ffd045' : '#51618f', -7, -7, 15, 15, { lw: 1.6, s: 1.8 }); dots('rgba(255,255,255,0.85)', [[-2.4, -2.8, 1.7]]); ctx.restore(); });
   }
   function drawRest(b, time) {   // 휴식처: 이끼 덮인 통나무 의자 + 휘어진 가지에 걸린 도토리 등불
     const x = b.x, y = b.y, gy = y + 14, px = x + b.w + 7, hx = x + b.w / 2 + 8, lx = hx + Math.sin(time * 1.3) * 1.5, ly = y - 26;
@@ -4445,7 +4478,7 @@
     drawSkillProps(time);
     drawBell(time);
     drawWind();
-    for (const b of benches) drawRest(b, time);
+    for (const b of benches) drawRest(b, time); drawEcho(time);
     for (const b of bouncers) drawBouncer(b, time);
     for (const it of items) drawItem(it);
     // 잃어버린 결정(잔흔)
@@ -4487,6 +4520,7 @@
     const L = art.lights.slice();
     if (!P.dead) L.push({ x: cx(P), y: cy(P) - 4, r: 210, i: 0.95, c: '#fff3d6' });
     for (const b of benches) L.push({ x: b.x + b.w / 2 + 6, y: b.y - 22, r: 180, i: 0.9, c: '#ffdca0' });
+    { const e = echoSpot(); if (e) L.push({ x: e.x, y: e.y - 34, r: 170, i: 0.9, c: '#b4ccff' }); }
     for (const it of items) L.push({ x: it.x + 8, y: it.y + 10, r: 120, i: 0.8, c: '#fff3b0' });
     for (const b of bouncers) L.push({ x: b.x + 10, y: b.y + 8, r: 70, i: 0.6, c: '#ff8ad8' });
     for (const q of projs) if (q.rock || q.kind === 'star' || !(q.delay > 0)) L.push({ x: q.x + q.w / 2, y: q.y + q.h / 2, r: 60, i: 0.6, c: q.color });
@@ -4524,7 +4558,15 @@
     window.ART.post(ctx, art, VW, VH);
     if (flipFx > 0) { ctx.save(); const c = phase ? MOON : SUN, r = (1 - flipFx) * 900, x = cx(P) - cam.x, y = cy(P) - cam.y; ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = hexA(c, 0.5 * flipFx); ctx.lineWidth = 26 * flipFx; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke(); ctx.restore(); }   // 뒤집힐 때 번지는 고리
     drawEclipse(time);
+    if (echo) { const g = ctx.createRadialGradient(VW / 2, VH / 2, VH * 0.42, VW / 2, VH / 2, VW * 0.62); g.addColorStop(0, 'rgba(120,150,255,0)'); g.addColorStop(1, 'rgba(120,150,255,0.3)'); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); }   // 기억 속: 푸른 가장자리
     drawSigns();
+    const ne = mode === 'play' && !P.dead && !transition && nearEcho();
+    if (ne) {
+      const L = BIG[ne.kind], ex = Math.max(120, Math.min(TOUCH ? 730 : VW - 120, ne.x - cam.x)), ey = Math.min(TOUCH ? 318 : VH, ne.y - 104 - cam.y);   // 휴대폰: 방향·동작 단추에 가리지 않게
+      hints([[TOUCH ? '↑' : lab('up'), `${RAGE[ne.kind].name}, 다시 겨루기`]], Math.max(130, ex), ey - 22, '#cfdcff');
+      ctx.font = `13px ${FONT}`; const ws = L.map(m => ctx.measureText(m.name).width + 18), tw = ws.reduce((a, b) => a + b, 0) + (L.length - 1) * 14; let x = Math.max(24, ex - tw / 2);
+      L.forEach((m, i) => { const on = (S.perfect || {})[m.id]; ell(x + 5, ey + 3, 4.4, 4.4)(); if (on) { ctx.fillStyle = UI.gold; ctx.fill(); } else { ctx.strokeStyle = 'rgba(236,228,204,0.6)'; ctx.lineWidth = 1.4; ctx.stroke(); } ctx.font = `13px ${FONT}`; ctx.textAlign = 'left'; ctx.fillStyle = on ? UI.gold : 'rgba(236,228,204,0.8)'; ctx.fillText(m.name, x + 15, ey + 7.5); x += ws[i] + 14; });
+    }
     if (nb) {
       hints([[TOUCH ? '↑' : lab('up'), '쉬기']], nb.x + nb.w / 2 - cam.x, nb.y - 56 - cam.y, '#ffdca0');
     }
@@ -4599,7 +4641,7 @@
     const L = [[boss, '균사 군주'], [warden, '광맥 수호자'], [owl, '종지기 올빼미'], [keeper, '늪의 등롱지기'], [crab, '화로지기'], [hart, '월식의 흰 사슴']];
     for (const [b, name] of L) if (b && b.state !== 'sleep' && b.state !== 'dead' && b.hp > 0) {
       const u = b.state === 'wake' && b.come ? (b.t - 0.02) / 0.6 : b.state === 'wake' ? 1 : 0;   // 등장 끝 무렵에 실이 차오름
-      if (u < 1) return { b, name, fill: 1 - Math.max(0, u) ** 2 };
+      if (u < 1) return { b, name: echo ? name + '의 기억' : name, fill: 1 - Math.max(0, u) ** 2 };
     }
     return null;
   }
@@ -4976,7 +5018,7 @@
     if (it.kind === 'leave') mode = 'play';
     else if (it.kind === 'sigil') {
       if (has(it.id)) S.equipped = S.equipped.filter(x => x !== it.id);
-      else if (slotsUsed() + WD.sigils[it.id].cost <= SLOT_CAP) S.equipped.push(it.id);
+      else if (slotsUsed() + WD.sigils[it.id].cost <= slotCap()) S.equipped.push(it.id);
       else { shake = 4; snd('deny'); }
       SND.pick();
     } else if (it.kind === 'nail') {
@@ -4985,13 +5027,13 @@
     }
     saveGame();
   }
-  const benchPer = () => S.owned.length > 8 ? 5 : 4;      // 한 줄에 놓는 문양 수
+  const benchPer = () => S.owned.length > 10 ? 6 : S.owned.length > 8 ? 5 : 4;      // 한 줄에 놓는 문양 수
   const benchLayout = { x: 0, y: 0, w: 0, h: 0, rows: [] };   // 테스트에서 넘침을 확인
   function drawBench() {
     // 등불 둘레만 남기고 어둡게: 의자에 앉은 모습이 보이도록
     const hx = cx(P) + pose.dx - cam.x, hy = P.y - cam.y, dim = ctx.createRadialGradient(hx, hy, 34, hx, hy, 230);
     dim.addColorStop(0, 'rgba(2,6,8,0)'); dim.addColorStop(1, 'rgba(2,6,8,0.66)'); ctx.fillStyle = dim; ctx.fillRect(0, 0, VW, VH);
-    const list = benchMenu(), nS = S.owned.length, per = benchPer(), rows = Math.max(1, Math.min(per, nS)), rh = per > 4 ? 45 : 58, up = (58 - rh) / 2;
+    const list = benchMenu(), nS = S.owned.length, per = benchPer(), rows = Math.max(1, Math.min(per, nS)), rh = per > 5 ? 38 : per > 4 ? 45 : 58, up = (58 - rh) / 2;
     const w = nS > 4 ? 780 : 640, h = (TOUCH ? 178 : 208) + rows * rh;
     // 창은 주인공을 피해 위로, 자리가 모자라면 옆으로도 비킴
     const y = Math.max(16, Math.min(VH / 2 - h / 2, hy - 34 - h)), x = y + h > hy - 30 ? (hx < VW / 2 ? VW - w - 20 : 20) : w <= 700 && y < 96 ? 240 : VW / 2 - w / 2;   // 왼쪽 위 체력 표시와도 겹치지 않게
@@ -5003,7 +5045,7 @@
     const used = slotsUsed(); let rx = x + w - 36;
     ctx.textAlign = 'right'; ctx.font = `bold 17px ${FONT}`; ctx.fillStyle = UI.bone; ctx.fillText(String(S.shards), rx, y + 53); rx -= ctx.measureText(String(S.shards)).width + 14;
     ctx.save(); ctx.translate(rx, y + 47); ctx.rotate(Math.PI / 4); ctx.fillStyle = UI.gold; ctx.fillRect(-4.5, -4.5, 9, 9); ctx.restore(); rx -= 30;
-    for (let i = SLOT_CAP - 1; i >= 0; i--, rx -= 19) { if (i < used) knot(rx, y + 47, 5.5, UI.lichen); else { ctx.strokeStyle = 'rgba(236,228,204,0.45)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(rx, y + 47, 5, 0, 7); ctx.stroke(); } }
+    for (let i = slotCap() - 1; i >= 0; i--, rx -= 19) { if (i < used) knot(rx, y + 47, 5.5, UI.lichen); else { ctx.strokeStyle = 'rgba(236,228,204,0.45)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(rx, y + 47, 5, 0, 7); ctx.stroke(); } }
     ctx.textAlign = 'right'; ctx.font = `13px ${FONT}`; ctx.fillStyle = 'rgba(236,228,204,0.68)'; ctx.fillText('문양 슬롯', rx, y + 52);
     thread(x + 30, y + 78, x + w - 30, 1.5, 'rgba(236,228,204,0.2)', 1);
     const y0 = y + 92, cw = nS > 4 ? (w - 72) / 2 : w - 60;
@@ -5013,12 +5055,12 @@
     list.forEach((it, i) => {
       const sel = i === menuIdx;
       if (it.kind === 'sigil') {
-        const s = WD.sigils[it.id], on = has(it.id), bx = x + 30 + Math.floor(i / per) * (cw + 12), by = y0 + (i % per) * rh, fits = on || used + s.cost <= SLOT_CAP;
+        const s = WD.sigils[it.id], on = has(it.id), bx = x + 30 + Math.floor(i / per) * (cw + 12), by = y0 + (i % per) * rh, fits = on || used + s.cost <= slotCap();
         if (on) { ctx.fillStyle = 'rgba(143,224,192,0.09)'; roundRect(bx, by, cw, rh - 6, 10); ctx.fill(); }
         if (sel) { ctx.fillStyle = 'rgba(242,195,91,0.14)'; roundRect(bx, by, cw, rh - 6, 10); ctx.fill(); ctx.strokeStyle = 'rgba(242,195,91,0.75)'; ctx.lineWidth = 1.2; ctx.stroke(); }
-        amulet(bx + 30, by + 26 - up, 18, it.id, { dim: !on, ring: on ? UI.lichen : 'rgba(236,228,204,0.4)', col: on ? '#ffe6a6' : 'rgba(236,228,204,0.75)', glow: on ? UI.lichen : null });
+        amulet(bx + 30, by + 26 - up, per > 5 ? 14 : 18, it.id, { dim: !on, ring: on ? UI.lichen : 'rgba(236,228,204,0.4)', col: on ? '#ffe6a6' : 'rgba(236,228,204,0.75)', glow: on ? UI.lichen : null });
         ctx.textAlign = 'left'; ctx.font = `bold 16px ${FONT}`; ctx.fillStyle = sel ? '#fff' : UI.bone; ctx.fillText(s.name, bx + 60, by + 23 - up);
-        ctx.font = `13px ${FONT}`; ctx.fillStyle = 'rgba(236,228,204,0.68)'; ctx.fillText(s.desc, bx + 60, by + 42 - up, cw - 74);
+        ctx.font = `13px ${FONT}`; ctx.fillStyle = 'rgba(236,228,204,0.68)'; ctx.fillText(s.desc, bx + 60, by + (per > 5 ? 28 : 42 - up), cw - 74);
         ctx.textAlign = 'right';
         if (on) { ctx.fillStyle = UI.lichen; ctx.font = `13px ${FONT}`; ctx.fillText('장착함', bx + cw - 14, by + 23 - up); }
         else for (let k = 0; k < s.cost; k++) { ctx.strokeStyle = fits ? hexA(UI.lichen, 0.9) : 'rgba(236,228,204,0.3)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(bx + cw - 20 - k * 13, by + 18 - up, 4, 0, 7); ctx.stroke(); }
@@ -5051,7 +5093,7 @@
     panel(x, y, w, h);
     ctx.textAlign = 'center'; ctx.fillStyle = UI.bone; ctx.font = `36px ${DISPLAY}`; ctx.fillText('잠시 멈춤', VW / 2, y + 58);
     flourish(VW / 2, y + 74, 80, UI.bone);
-    ctx.font = `14px ${FONT}`; ctx.fillStyle = 'rgba(236,228,204,0.6)'; ctx.fillText(room.name, VW / 2, y + 100);
+    ctx.font = `14px ${FONT}`; ctx.fillStyle = 'rgba(236,228,204,0.6)'; { const n = Object.keys(S.perfect || {}).length; ctx.fillText(room.name + (n ? `      완벽 회피 ${n} / ${BIG_N}` : ''), VW / 2, y + 100); }
     PAUSE_OPTS.forEach(([a, label, key], i) => {
       const by = y + 124 + i * 46, bw = 260, bx = VW / 2 - bw / 2, sel = i === pauseIdx;
       ctx.fillStyle = sel ? 'rgba(242,195,91,0.16)' : 'rgba(236,228,204,0.04)'; roundRect(bx, by, bw, 38, 9); ctx.fill();
@@ -5527,7 +5569,7 @@
     TUNE, TUNE_PRESETS, tuneDefaults, simulateJump, toggleTune, AU, setDifficulty, DIFFS, get difficulty() { return diffName; },
     cancelTransition() { transition = null; freeze = 0; slowT = 0; banner = null; popup = null; },
     frames(n) { for (let i = 0; i < n; i++) { handleMenus(); step(STEP); step(STEP); for (const k in pressed) pressed[k] = false; } },
-    get embers() { return embers; }, get braz() { return braz; }, get phase() { return phase; }, ringTarget, SKILLS, migrate, newSave, BIG, get tide() { return tide; }, get twist() { return twist; }, get cheer() { return cheer; }, get haze() { return haze; }, get surges() { return surges; }, get tip() { return tip; }, get sky() { return sky; },
+    get embers() { return embers; }, get braz() { return braz; }, get phase() { return phase; }, ringTarget, SKILLS, migrate, newSave, BIG, get tide() { return tide; }, get twist() { return twist; }, get cheer() { return cheer; }, get echo() { return echo; }, echoSpot, slotCap, get popup() { return popup; }, get haze() { return haze; }, get surges() { return surges; }, get tip() { return tip; }, get sky() { return sky; },
     press, release, rebind, lab, actOf, KEYSETS, get binds() { return binds; }, set binds(v) { binds = cloneKeys(v); },
   };
 })();
