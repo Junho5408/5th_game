@@ -217,7 +217,7 @@
   const UI = {
     talk: '말 걸기', look: '기억 만지기', next: '다음', skip: '건너뛰기', pick: '고르기', ok: '결정', flip: '빛과 그늘 뒤집기', light: '밝은 쪽', shade: '그늘 쪽', close: '닫기', mem: '기억', tapNext: '화면을 눌러 넘기기',
     took: '부탁을 맡았다', done: '부탁을 들어주었다', gem: '포자 결정', deliver: '편지를 곁에 놓아두었다', enough: '들려줄 이야기가 생겼다', chain: '이어 울린 고리',
-    journal: '기록장', tabs: ['인물', '부탁', '기억'], nobody: '아직 만난 이가 없다', noquest: '아직 맡은 부탁이 없다', unknown: '? ? ?', where: '지금 있는 곳', riding: '갓 위', charm: '정표', reward: '받은 것', prog: '지금까지', dawn: '마중', flipNote: '달그림자를 얻으면 뒤집어 볼 수 있다', notyet: '어딘가에 아직 떠 있다', view: '펼쳐 보기', garland: '끝낸 부탁의 정표는 숲 입구 휴식처에 걸린다',
+    journal: '기록장', tabs: ['인물', '부탁', '기억', '모은 것'], nobody: '아직 만난 이가 없다', noquest: '아직 맡은 부탁이 없다', unknown: '? ? ?', where: '지금 있는 곳', riding: '갓 위', charm: '정표', reward: '받은 것', prog: '지금까지', dawn: '마중', flipNote: '달그림자를 얻으면 뒤집어 볼 수 있다', notyet: '어딘가에 아직 떠 있다', view: '펼쳐 보기', garland: '끝낸 부탁의 정표는 숲 입구 휴식처에 걸린다',
   };
   const TEXT = { MEMS, QUESTS, WHO, TEA, WINDTOP, RIDE, LETTERS, BOSS, STAGE, INTRO, EPILOGUE, NOTYET, DAWN, UI };
   window.STORY = { TEXT, SPOTS, MEMS, WINDMILL, GARLAND, create: G => create(G) };
@@ -275,7 +275,7 @@
       const s = st(), k = facts(), node = nextNode(id, k), npc = here.find(h => h.id === id); s.met[id] ||= 1; s.last[id] = G.room.id;
       if (npc) npc.face = Math.sign(HERO() - npc.x) || npc.face;
       if (node) openTalk({ who: id, npc, node, lines: node.say.map(v => L(v)), ask: node.ask });
-      else { const list = WHO[id].idle[k.ch] || WHO[id].idle[1], i = s.say[id] = (s.say[id] ?? -1) + 1; openTalk({ who: id, npc, lines: list[i % list.length].map(v => L(v)) }); }
+      else { const list = WHO[id].idle[k.ch] || WHO[id].idle[1], i = s.say[id] = (s.say[id] ?? -1) + 1; openTalk({ who: id, npc, lines: list[i % list.length].map(v => L(v)), end: id === 'post' && G.shop ? () => G.shop() : null }); }   // 소인은 인사 뒤에 소포 보관소를 엶
     }
     const custom = (id, lines, end) => openTalk({ who: id, npc: here.find(h => h.id === id), lines: lines.map(v => L(v)), end });
     const letterLines = kind => LETTERS[kind].say.map(v => L(v, kind));
@@ -309,6 +309,7 @@
         if (n.quest && !s.q[n.quest]) accept(n.quest);
         if (n.done) finish(n.done);
         G.save(); if (n.then === 'dawn' && G.S.hartDead) return openScene({ kind: 'epi', cards: DAWN.map((v, i) => ({ dawn: i, text: v })) });
+        if (n.then === 'shop' || D.who === 'post' && G.shop && s.seen['post:shop']) return G.shop();   // 소포 이야기를 들은 뒤로는 인사가 끝날 때마다 좌판이 열림
       }
       if (D.end) D.end();
     }
@@ -370,7 +371,7 @@
       const S = G.S, s = st();
       // 보스의 한마디
       const b = G.coming(), d = G.dying();
-      if (b && b.come && !b.come.said) { b.come.said = true; const B = BOSS[b.come.kind]; if (B) { caps = []; if (G.echo) say(tr(B.again), B.col, 3.4, 0.2); else if (b.come.full) say(tr(B.come), B.col, 3.7, 0.15); } }
+      if (b && b.come && !b.come.said) { b.come.said = true; const B = BOSS[b.come.kind]; if (B) { caps = []; if (G.echo) say(tr(B.again), B.col, 3.4, 0.2); else if (b.come.full) say(tr(G.bossLine && G.bossLine(b.come.kind) || B.come), B.col, 3.7, 0.15); } }
       if (d && !d.saidDie && G.dieQ(d) > 0.3) { d.saidDie = true; const B = BOSS[d.dieKind]; if (G.echo) won = d.dieKind; else if (B) { caps = []; say(tr(B.die), B.col, 4); } }
       // 편지: 기억 속에서 이긴 뒤, 잠든 곁에
       if (won && !d && !G.echo && !G.bosses().some(Boolean) && P.onGround) { const w = won; won = null; if (LETTERS[w] && s.q.letters === 1 && !s.let[w]) { s.let[w] = 1; G.save(); openTalk({ who: null, lines: letterLines(w), end: () => G.popup(tr(UI.deliver), `${tr(QUESTS.letters.name)}  ${Object.keys(s.let).length} / 3`) }); return; } }
@@ -437,15 +438,15 @@
 
     // ── 기록장 ──
     let jr = null;
-    function openJournal(ret = 'pause') { jr = { tab: jr ? jr.tab : 0, sel: [0, 0, 0], ret }; G.mode = 'journal'; cut(); G.snd('map'); }
+    function openJournal(ret = 'pause') { jr = { tab: jr ? jr.tab : 0, sel: [0, 0, 0, 0], ret }; G.mode = 'journal'; cut(); G.snd('map'); }
     function closeJournal() { const r = jr.ret; if (r === 'pause') { cut(); G.mode = 'pause'; } else back(); G.snd('map'); }
-    const jrCount = () => jr.tab === 0 ? IDS.length : jr.tab === 1 ? Math.max(1, Object.keys(QUESTS).filter(q => st().q[q]).length) : MEMS.length + (st().dawn ? 1 : 0);
-    function setTab(i) { jr.tab = (i + 3) % 3; G.snd('tick'); }
+    const jrCount = () => jr.tab === 3 ? G.relics.n : jr.tab === 0 ? IDS.length : jr.tab === 1 ? Math.max(1, Object.keys(QUESTS).filter(q => st().q[q]).length) : MEMS.length + (st().dawn ? 1 : 0);
+    function setTab(i) { jr.tab = (i + 4) % 4; G.snd('tick'); }
     function jrOpen() { if (jr.tab !== 2) return; const i = jr.sel[2], m = MEMS[i]; if (!m) { openScene({ kind: 'epi', ret: 'journal', cards: DAWN.map((v, j) => ({ dawn: j, text: v })) }); return; } if (st().mem[m.id]) openMem(m, 'journal'); else G.snd('deny'); }
     function journalKeys() {
       if (use('pause', 'journal', 'dash', 'map')) return closeJournal();
       if (use('shade')) return setTab(jr.tab - 1); if (use('skill')) return setTab(jr.tab + 1);   // 패드 LB·RB, 키보드 Q·E
-      const n = jrCount(), c = jr.tab === 2 ? 4 : 1; let i = jr.sel[jr.tab];
+      const n = jrCount(), c = jr.tab === 3 ? G.relics.cols : jr.tab === 2 ? 4 : 1; let i = jr.sel[jr.tab];
       if (use('left')) { if (c > 1 && i % c) i--; else return setTab(jr.tab - 1); }
       else if (use('right')) { if (c > 1 && i % c < c - 1 && i < n - 1) i++; else return setTab(jr.tab + 1); }
       else if (use('up')) i = i - c < 0 ? i : i - c; else if (use('down')) i = i + c >= n ? i : i + c;
@@ -820,7 +821,8 @@
           if (fin) { y = block(tr(o.done), DX, y + 24, 18, '#ffe9a8', DW); c.save(); c.translate(DX + 24, y + 26); c.scale(1.7, 1.7); CHARM[q](t); c.restore(); put(`${tr(UI.charm)}   ${tr(o.charm)}`, DX + 58, y + 32, 16, BONE); }
         }
         put(tr(UI.garland), X + 34, Y + H - 24, 14, DIM);
-      } else {
+      } else if (jr.tab === 3) G.relics.draw({ X, Y, W, H, top, sel: jr.sel[3], t, pick: i => { if (jr) { jr.sel[3] = i; G.snd('tick'); } } });   // 모은 것 (growth.js)
+      else {
         const cw = 192, ch = 88, n = MEMS.length + (s.dawn ? 1 : 0);
         for (let i = 0; i < n; i++) {
           const m = MEMS[i], col = i % 4, row = i < 12 ? Math.floor(i / 4) : 3, x = X + 32 + col * (cw + 13), y = top + row * (ch + 34), v = m && s.mem[m.id], on = jr.sel[2] === i; if (!m) { rowBox(X + W - 214, Y + H - 46, 180, 32, on, jrOpen, i); put(tr(UI.dawn), X + W - 124, Y + H - 24, 18, '#ffe9a8', G.DISPLAY, 'center'); continue; }
@@ -850,7 +852,7 @@
       else if (G.mode === 'scene' && scene) { if (scene.kind === 'mem') drawMem(t); else if (scene.kind === 'intro') drawIntro(t); else drawEpi(t); }
     }
     return {
-      step, menu, zoom, drawWorld, drawUI, lights, openJournal, intro() { openScene({ kind: 'intro', cards: INTRO.map(([pic, text]) => ({ pic, text })) }); },
+      step, menu, zoom, drawWorld, drawUI, lights, openJournal, intro(cards) { openScene({ kind: 'intro', cards: cards || INTRO.map(([pic, text]) => ({ pic, text })) }); }, figure: (id, x, y, k, t, o) => big(id, x, y, k, 1, t, { ...stateOf(id, facts()), talk: 0, ...o }),
       covers: () => G.mode === 'journal' || (G.mode === 'scene' && !!scene && (scene.kind !== 'mem' || scene.t0 >= 1)),   // 화면을 다 덮으면 뒤의 방을 그리지 않음
       // 테스트용
       facts, near, nextNode, start, spotOf, settle, stands, startEpilogue, openMem, advance, choose, say, chapter, get talk() { return talk; }, get scene() { return scene; }, get here() { return here; }, get marks() { return marks; }, get caps() { return caps; }, get journal() { return jr; }, DRAW, CHARM, PIC, asking: () => !!asking(),

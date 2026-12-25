@@ -60,6 +60,7 @@
       H.setup('start', 6, 19, { ...all, bossDead: ch > 1, crabDead: ch > 2, hartDead: ch > 3, perfect: { geode: true }, story: s }); if (ch === 1) g.S.got = Object.fromEntries(Object.values(window.WORLD.rooms).flatMap(r => r.ents.filter(e => e.type === 'G').map(e => [`${r.id}:${e.x},${e.y}`, true])));
       for (let i = 0; i < 24; i++) { const n = ST.nextNode(id); if (!n) break; g.S.story.seen[`${id}:${n.id}`] = 1; (got[id] ||= []).push(n.id); if (n.quest) g.S.story.q[n.quest] ||= 1; if (n.done) g.S.story.q[n.done] = 2; }
     }
+    for (const id in W) { H.setup('start', 6, 19, { grow: { cycle: 1 } }); const n = ST.nextNode(id); if (n && n.id === 'cyc') (got[id] ||= []).push('cyc'); }   // 새 여정에서만 듣는 첫마디
     out.miss = Object.keys(W).flatMap(id => W[id].talk.filter(n => !(got[id] || []).includes(n.id)).map(n => id + ':' + n.id)); out.count = Object.keys(W).reduce((a, id) => a + W[id].talk.length, 0);
     return out;
   });

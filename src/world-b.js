@@ -461,7 +461,7 @@
       Object.assign(rush, { i, room: id, kind, end: 0 }); E.echoNext = kind; E.resetPlayer(); E.loadRoom(id, { x, y }); P.hp = rush.hp = hp; P.gauge = g; P.inv = 1; E.showBanner(`${RAGE[kind].name}의 기억`, i ? TXT.rushNext : TXT.rushFirst, 2.4);
     }
     function startRush() { snd('toll', cx(P)); snd('gather', cx(P)); const g0 = P.gauge; E.startTransition(() => { rush = { t: 0, hits: 0, g0 }; enter(0); }); }
-    const gradeOf = r => r.t <= 330 && r.hits <= 6 ? 0 : r.t <= 540 && r.hits <= 18 ? 1 : 2;
+    const gradeOf = r => r.t <= 450 && r.hits <= 6 ? 0 : r.t <= 700 && r.hits <= 18 ? 1 : 2;
     function runRush(dt) {
       const r = rush; if (E.transition || P.dead) return;
       if (P.hp < r.hp) r.hits += r.hp - P.hp; r.hp = P.hp;
