@@ -1436,7 +1436,7 @@ function check(name, ok, info = '') {
   // 74. 포인터 조준: 마우스로 공격하면 포인터 쪽으로, 키보드로 공격하면 방향키대로. 대시는 뒤를 베어도 그대로 나아감
   const aim = await page.evaluate(() => {
     const g = window.__game, P = g.P, out = {}, cv = g.canvas, r = cv.getBoundingClientRect(), base = { dash: true, ember: true, maxHp: 5 };
-    const ev = (type, dx, dy, button = 0, target = cv) => target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerType: 'mouse', button, clientX: r.left + (P.x + 8 - g.cam.x + dx) / 960 * r.width, clientY: r.top + (P.y + 15 - g.cam.y + dy) / 540 * r.height }));
+    const ev = (type, dx, dy, button = 0, target = cv) => target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerType: 'mouse', button: type === 'pointermove' ? -1 : button, buttons: type === 'pointerdown' ? 1 : 0, clientX: r.left + (P.x + 8 - g.cam.x + dx) / 960 * r.width, clientY: r.top + (P.y + 15 - g.cam.y + dy) / 540 * r.height }));
     const click = (dx, dy, target) => { H.run(30); ev('pointermove', dx, dy, 0, target); ev('pointerdown', dx, dy, 0, target); H.run(1); const o = P.atkDir + (P.atkDir === 'side' ? P.face : ''); ev('pointerup', dx, dy, 0, target); return P.atkT > 0 ? o : '공격 안 됨'; };
     const air = f => { P.y -= 90; P.vy = 0; H.run(1); return f(); };
     H.setup('throne', 20, 19, { ...base, bossDead: true });
@@ -1455,6 +1455,18 @@ function check(name, ok, info = '') {
   check('포인터 조준: 좌우·위·(공중)아래, 땅에서는 옆으로, 검은 여백 클릭도 공격', aim.right === 'side1' && aim.left === 'side-1' && aim.up === 'up' && aim.ground === 'side-1' && aim.wrap === 'up' && aim.down === 'down', JSON.stringify(aim));
   check('포인터 조준: 달리며·대시하며 뒤를 베어도 나아가던 쪽 그대로, 불씨도 포인터 쪽', aim.back && aim.again === 1 && aim.dash > 20 && aim.ember === -1 && aim.emberUp, JSON.stringify(aim));
   check('포인터 조준: 위 키를 누르면 위로, 키보드 공격과 끈 설정은 예전대로', aim.key === 'up' && aim.lab === '왼쪽 클릭' && aim.byKey === 'side1' && aim.labKey === 'J' && aim.off === 'side1', JSON.stringify(aim));
+  // 75. 누르고 있으면 이어서 공격. 진짜 마우스로: 왼쪽을 누른 채 오른쪽으로 대시하고, 포인터를 옮기면 방향도 따라 바뀜
+  await page.evaluate(() => { const g = window.__game; g.aim = { at: null, by: null }; H.setup('throne', 16, 19, { dash: true, bossDead: true, maxHp: 5 }); g.render(1); window.HS = n => { const P = g.P, d = []; let was = P.atkT; for (let i = 0; i < n; i++) { H.run(1); if (P.atkT > was) d.push(P.atkDir + (P.atkDir === 'side' ? P.face : '')); was = P.atkT; } return d; }; });
+  const at = (dx, dy) => page.evaluate(([dx, dy]) => { const g = window.__game, r = g.canvas.getBoundingClientRect(); return [r.left + (g.P.x + 8 - g.cam.x + dx) / 960 * r.width, r.top + (g.P.y + 15 - g.cam.y + dy) / 540 * r.height]; }, [dx, dy]), hs = n => page.evaluate(n => HS(n), n), hold = {};
+  await page.mouse.move(...await at(120, 0)); await page.mouse.down(); hold.right = await hs(90);
+  await page.mouse.move(...await at(-120, 0)); hold.left = await hs(60); await page.mouse.move(...await at(10, -120)); hold.up = await hs(60);
+  await page.mouse.move(...await at(-120, 0)); await page.evaluate(() => { H.hold('right'); HS(40); }); hold.back = await page.evaluate(() => { const P = window.__game.P; let turn = 0; const x = P.x; for (let i = 0; i < 60; i++) { H.run(1); if (P.face > 0) turn++; } return [turn, P.x > x + 60]; });
+  await page.mouse.down({ button: 'right' }); hold.dash = await page.evaluate(() => { let d = 0; for (let i = 0; i < 6; i++) { H.run(1); d = Math.max(d, window.__game.P.dashT); } return d; }); await page.mouse.up({ button: 'right' }); await page.evaluate(() => { H.hold('right', false); H.run(30); }); hold.still = (await hs(60)).length;
+  await page.mouse.up(); await hs(30); hold.off = (await hs(90)).length;
+  await page.mouse.down({ button: 'right' }); await page.mouse.down(); await hs(5); await page.mouse.up(); hold.offFirst = await page.evaluate(() => { H.run(30); return HS(60).length; }); await page.mouse.up({ button: 'right' });
+  hold.key = await page.evaluate(() => { const k = t => window.dispatchEvent(new KeyboardEvent(t, { code: 'KeyJ', bubbles: true })); H.run(30); k('keydown'); const a = HS(90).length; k('keyup'); H.run(30); const b = HS(60).length; window.__game.aim = { at: null, by: null }; return [a, b]; });
+  check('누르고 있으면 연속 공격: 간격 그대로, 포인터를 따라 방향이 바뀌고, 떼면 멈춤', hold.right.length >= 4 && hold.right.length <= 5 && hold.right.every(v => v === 'side1') && hold.left.length >= 2 && hold.left.every(v => v === 'side-1') && hold.up.length >= 2 && hold.up.every(v => v === 'up') && hold.off === 0 && hold.key[0] >= 4 && hold.key[1] === 0, JSON.stringify(hold));
+  check('연속 공격 중: 뒷걸음질해도 몸이 뒤집히지 않고, 오른쪽 클릭 대시가 되며, 대시 뒤에도 이어짐', hold.back[0] === 0 && hold.back[1] && hold.dash > 0 && hold.still >= 2 && hold.offFirst === 0, JSON.stringify(hold));
   check('페이지 오류 없음', errors.length === 0, errors.join(' | '));
   await browser.close();
   console.log(failed ? `\n${failed}개 실패` : '\n모두 통과');

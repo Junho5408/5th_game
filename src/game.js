@@ -172,9 +172,20 @@
   const zone = (x, y, w, h, act, hover) => clickZones.push({ x, y, w, h, act, hover });
   function canvasPos(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * 960, y: (e.clientY - r.top) / r.height * 540 }; }
   const hitZone = q => clickZones.find(z => q.x >= z.x && q.x <= z.x + z.w && q.y >= z.y && q.y <= z.y + z.h);
-  addEventListener('pointermove', e => { if (e.pointerType === 'mouse') aimAt = canvasPos(e); });
+  // 마우스 단추를 하나 누른 채 다른 단추를 누르거나 떼면 브라우저는 pointermove로만 알려 줌 → 눌린 단추를 직접 견줘서, 공격을 누른 채로도 대시가 되고 떼는 순간 멈추게 함
+  const MBIT = [1, 4, 2, 8, 16]; let mouseDown = 0;
+  function mouseSync(e) {
+    MBIT.forEach((bit, button) => {
+      const a = actOf('Mouse' + button);
+      if (mouseDown & bit && !(e.buttons & bit)) { if (a) release(a); }
+      else if (!(mouseDown & bit) && e.buttons & bit && mode === 'play' && !capture && (e.target === cv || outside(e))) mousePress(e, button);
+    });
+    mouseDown = e.buttons;
+  }
+  addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') mouseDown = e.buttons | MBIT[e.button]; }, true);
+  addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { aimAt = canvasPos(e); mouseSync(e); } });
   cv.addEventListener('pointermove', e => { const z = hitZone(canvasPos(e)); cv.style.cursor = z ? 'pointer' : ''; if (z && z.hover) z.hover(); });
-  const mousePress = e => { const c = 'Mouse' + e.button, a = actOf(c); if (!a) return; e.preventDefault(); lastCode[a] = c; aimAt = canvasPos(e); if (a === 'attack') atkBy = 'mouse'; press(a); };   // 마우스 공격·대시
+  const mousePress = (e, button = e.button) => { const c = 'Mouse' + button, a = actOf(c); if (!a) return; e.preventDefault(); lastCode[a] = c; aimAt = canvasPos(e); if (a === 'attack') atkBy = 'mouse'; press(a); };   // 마우스 공격·대시
   const outside = e => mode === 'play' && !capture && (e.target === document.documentElement || e.target === document.body || e.target.id === 'wrap');   // 화면 위아래의 검은 여백을 가리켜도 공격이 됨
   addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && outside(e)) mousePress(e); });
   addEventListener('contextmenu', e => { if (outside(e)) e.preventDefault(); });
@@ -186,7 +197,7 @@
     else if (mode === 'map') { mapDrag = q; cv.setPointerCapture?.(e.pointerId); }     // 지도: 끌어서 옮기기
     else if (mode === 'ending') { press('jump'); setTimeout(() => release('jump'), 60); }   // 엔딩: 눌러서 넘기기
   });
-  addEventListener('pointerup', e => { if (e.pointerType === 'mouse') { const a = actOf('Mouse' + e.button); if (a) release(a); } });
+  for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => { if (e.pointerType === 'mouse') mouseSync(e); });
   cv.addEventListener('contextmenu', e => e.preventDefault());
   let mapDrag = null;
   cv.addEventListener('pointermove', e => {
@@ -619,8 +630,8 @@
       p.jumping = false; p.sx = 1.35; p.sy = 0.75; SND.dash();
       burst(cx(p) - p.face * 10, cy(p), 6, '#e8d9b5', 120, 0.25, 3, 0);
     }
-    // 공격
-    if (p.atkBuf > 0 && p.atkCd <= 0 && !healing) {
+    // 공격 (누르고 있으면 이어서)
+    if ((p.atkBuf > 0 || held.attack) && p.atkCd <= 0 && !healing) {
       p.atkBuf = 0;
       p.atkT = ATK_LIFE; p.atkCd = ATK_CD; p.swingHits = new Set();
       const m = atkBy === 'mouse' && aimOn && aimAt && mouseDir(p);
@@ -651,7 +662,7 @@
         const d = target - p.vx, m = rate * dt;
         p.vx = Math.abs(d) <= m ? target : p.vx + Math.sign(d) * m;
       }
-      if (dir && p.atkT <= 0) p.face = dir;
+      if (dir && p.atkT <= 0 && !(held.attack && atkBy === 'mouse' && aimOn && p.dashT <= 0)) p.face = dir;   // 포인터 쪽으로 이어서 베는 동안에는 뒷걸음질해도 몸을 돌리지 않음
     }
 
     // 늪물: 몸통이 물에 잠기면 느려지고, 땅처럼 점프(헤엄)할 수 있음
