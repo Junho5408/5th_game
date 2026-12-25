@@ -86,7 +86,7 @@ async function play() {
   });
   await p.waitForTimeout(100); const R = await p.evaluate(() => {   // DOM 글은 바뀐 뒤 조금 있다가 옮겨짐
     const dom = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) if (!/SCRIPT|STYLE/.test(w.currentNode.parentNode.nodeName) && /[가-힣]/.test(w.currentNode.nodeValue)) dom.push(w.currentNode.nodeValue.trim());
-    return { ...window.L10NR, dom: dom.filter(t => !['한국어', '언어 · Language'].includes(t)) };
+    return { ...window.L10NR, dom: dom.filter(t => !['한국어', 'Language'].includes(t)) };
   });
   await b.close(); for (const m of new Set([...R.miss, ...R.dom])) console.log('화면에 나온 번역 안 된 글\t' + JSON.stringify(m)); for (const [s, at] of R.wide) console.log(`화면 밖으로 넘침 (${at})\t${JSON.stringify(s)}`); for (const e of new Set(errs)) console.log('오류\t' + e);
   console.log(`영어로 돌아본 결과: 그려진 글 ${R.seen}가지, 번역 안 된 글 ${new Set([...R.miss, ...R.dom]).size}개, 넘친 글 ${R.wide.length}개, 오류 ${errs.length}개`); return new Set([...R.miss, ...R.dom]).size + R.wide.length + errs.length;

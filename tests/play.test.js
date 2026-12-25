@@ -1022,7 +1022,7 @@ function check(name, ok, info = '') {
   // 52. 스테이지: 보스를 이겨야 다음 스테이지 문이 열리고, 처음 들어서면 스테이지 이름이 나옴
   const stages = await page.evaluate(() => {
     const g = window.__game, out = {}, door = () => g.grid[18][39];
-    const walk = (room, flags) => { H.setup(room, 33, 19, flags); const d = door(); H.hold('right'); H.run(110); H.reset(); const r = [d, g.room.id, g.banner && g.banner.top]; g.frames(40); return r; };
+    const walk = (room, flags) => { H.setup(room, 33, 19, flags); const d = door(); H.hold('right'); H.run(110); H.reset(); const r = [d, g.room.id, g.banner && g.banner.text]; g.frames(40); return r; };
     out.shut = walk('ember4', { bossDead: true, crabDead: false, visited: {} }).slice(0, 2); H.setup('throne', 33, 19, {}); g.S.bossDead = false; g.loadRoom('throne', { x: 5, y: 5 }); out.throneShut = door();
     out.two = walk('throne', { bossDead: true, visited: {} }); out.three = walk('ember4', { bossDead: true, crabDead: true, visited: {} });
     // 보스를 이긴 자리에서 바로 문이 열리고, 엔딩은 나오지 않음
@@ -1032,8 +1032,8 @@ function check(name, ok, info = '') {
     localStorage.setItem('sporewood-save-v1', JSON.stringify({ bossDead: true, crabDead: true, hartDead: true })); out.won = g.loadSave().endPending; localStorage.removeItem('sporewood-save-v1');
     return out;
   });
-  check('스테이지 문: 이기기 전엔 닫힘, 이기면 다음 스테이지로', stages.shut[0] === 'd' && stages.shut[1] === 'ember4' && stages.throneShut === 'd' && stages.two[1] === 'ember1' && stages.two[2] === '2스테이지' && stages.three[1] === 'frost1' && stages.three[2] === '3스테이지', JSON.stringify(stages));
-  check('보스를 이긴 자리에서 문이 열리고 통과 안내', stages.live.every((r, i) => r[0] === 'd' && r[1] === '.' && r[2] === 'play' && r[3] === `${i + 1}스테이지 통과`), JSON.stringify(stages.live));
+  check('스테이지 문: 이기기 전엔 닫힘, 이기면 다음 스테이지로', stages.shut[0] === 'd' && stages.shut[1] === 'ember4' && stages.throneShut === 'd' && stages.two[1] === 'ember1' && stages.two[2] === '잿불 심층' && stages.three[1] === 'frost1' && stages.three[2] === '서리별 정원', JSON.stringify(stages));
+  check('보스를 이긴 자리에서 문이 열리고 통과 안내', stages.live.every((r, i) => r[0] === 'd' && r[1] === '.' && r[2] === 'play' && r[3] === ['왕좌 뒤편에서 뜨거운 바람이 새어 나온다', '꺼진 화로 너머로 차가운 별빛이 내려온다'][i]), JSON.stringify(stages.live));
   check('예전 저장 파일로 2스테이지에 이어짐', !stages.old[0] && stages.old[1] === false && stages.old[2] === false && stages.won === true, JSON.stringify([stages.old, stages.won]));
 
   // 53. 2·3스테이지 방: 이단 점프 없이(대시+이끼 발톱) 끝까지 갈 수 있음

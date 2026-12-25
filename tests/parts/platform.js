@@ -98,11 +98,11 @@
   const tr = await page.evaluate(async () => {
     const g = window.__game, L = g.L10N, o = {}, c = g.canvas.getContext('2d'), wait = () => new Promise(r => setTimeout(r, 30)); g.toggleTune(true); const h = document.querySelector('#tune .th b'), ko = c.measureText('포자의 숲').width; L.set('en'); L.clearMissing(); await wait();
     o.dom = h.textContent; o.title = document.title; o.w = c.measureText('포자의 숲').width === c.measureText('Sporewood').width && ko !== c.measureText('Sporewood').width;
-    o.mix = [L.t('잃어버린 결정 12개는 균사 동굴에'), L.t('[X] 대시 — 공중에서도 한 번'), L.t('2스테이지 통과'), L.t('균사 군주의 기억'), L.t('체력 +1   결정 +30   기록 3 / 9'), L.t('문양: 광석 껍질')]; o.same = L.t('Esc') === 'Esc';
+    o.mix = [L.t('잃어버린 결정 12개는 균사 동굴에'), L.t('여기 결정 60개를 흘렸다. 주우러 오자.'), L.t('방 84곳 중 67곳, 숨은 것 37개 중 5개'), L.t('균사 군주의 기억'), L.t('체력 +1   결정 +30   기록 3 / 9'), L.t('문양: 광석 껍질')]; o.same = L.t('Esc') === 'Esc';
     L.t('아직 표에 없는 글 7'); o.miss = L.missing(); g.toggleTune(false); g.toggleTune(true); await wait(); o.vol = document.querySelector('[data-go="소리"]').textContent; L.set('ko'); o.back = h.textContent + document.documentElement.lang; g.toggleTune(false); L.clearMissing(); return o;
   });
   check('영어 전환: 설정 창·제목·캔버스 글이 바뀌고 한국어로 되돌아옴', tr.dom === 'Settings' && tr.title === 'Sporewood' && tr.w && tr.vol === 'Sound' && tr.back === '설정ko' && tr.same, JSON.stringify(tr));
-  check('숫자·이름·단추가 섞인 글도 옮기고, 없는 글은 목록에', tr.mix.join('|') === '12 lost crystals in Mycelium Cave|[X] Dash — once in the air, too|Stage 2 Cleared|Memory: The Mycelium Lord|Health +1   Crystals +30   Record 3 / 9|Sigil: Ore Shell' && tr.miss.join() === '아직 표에 없는 글 7', JSON.stringify(tr));
+  check('숫자·이름·단추가 섞인 글도 옮기고, 없는 글은 목록에', tr.mix.join('|') === '12 lost crystals in Mycelium Cave|You dropped 60 crystals here. Come back for them.|67 of 84 rooms, 5 of 37 hidden things|Memory: The Mycelium Lord|Health +1   Crystals +30   Record 3 / 9|Sigil: Ore Shell' && tr.miss.join() === '아직 표에 없는 글 7', JSON.stringify(tr));
   { const { out, total } = require('./l10n.js').missing(); check('소스의 한국어 글이 모두 번역표에 있음 (node tests/l10n.js)', out.length === 0 && total > 300, out.slice(0, 5).map(x => x.at + ' ' + x.s).join(' / ')); }
 
   // 108. 전체 화면: 막힌 창에서는 오류 없이 알려 주고, 화면 흔들림·번쩍임 값이 그리기에 쓰임

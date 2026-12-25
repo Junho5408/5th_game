@@ -837,7 +837,7 @@
           put(v ? tr(m.title) : tr(UI.unknown), x + cw / 2, y + ch + 21, 16, v ? (on ? '#fff' : BONE) : DIM, G.DISPLAY, 'center'); G.zone(x, y, cw, ch + 28, () => { if (!jr) return; if (jr.sel[2] === i || G.TOUCH) { jr.sel[2] = i; jrOpen(); } else { jr.sel[2] = i; G.snd('tick'); } });
         }
       }
-      if (!G.TOUCH) { const list = [['←→', tr(UI.turn)], ...(jr.tab === 2 && s.mem[(MEMS[jr.sel[2]] || {}).id] ? [[G.sys('ok'), tr(UI.view)]] : []), [G.sys('back'), tr(UI.close)]]; if (jr.tab !== 1) G.hints(list, jr.tab === 2 && s.dawn ? W0 / 2 - 120 : W0 / 2, Y + H - 20, INKS.mid, 'paper'); else G.hints(list, W0 / 2 + 200, Y + H - 28, INKS.mid, 'paper'); }
+      if (!G.TOUCH) { const list = [['←→', tr(UI.turn)], ...(jr.tab === 2 && s.mem[(MEMS[jr.sel[2]] || {}).id] ? [[G.sys('ok'), tr(UI.view)]] : []), [G.sys('back'), tr(UI.close), closeJournal]]; if (jr.tab !== 1) G.hints(list, jr.tab === 2 && s.dawn ? W0 / 2 - 120 : W0 / 2, Y + H - 20, INKS.mid, 'paper'); else G.hints(list, W0 / 2 + 200, Y + H - 28, INKS.mid, 'paper'); }
     }
     // 플레이 중에 겹쳐 그리는 것: 말 걸기 표시, 짧은 말풍선, 아래 자막
     function pop(text, x, y, a) { const c = G.ctx; c.save(); c.globalAlpha = a; c.font = `16px ${G.FONT}`; const w = c.measureText(text).width + 26; x = Math.max(w / 2 + 8, Math.min(W0 - w / 2 - 8, x)); G.roundRect(x - w / 2, y - 26, w, 32, 11); c.fillStyle = 'rgba(255,248,226,0.95)'; c.fill(); poly([[x - 6, y + 5], [x + 6, y + 5], [x, y + 13]])(); c.fill(); c.textAlign = 'center'; c.fillStyle = '#2a1d1a'; c.fillText(text, x, y - 4); c.restore(); }

@@ -17,7 +17,7 @@
     if (DESK) try { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^sporewood-/.test(k)) o[k] = localStorage.getItem(k); } DESK.save(JSON.stringify(o)); } catch (e) { /* 다음 저장 때 다시 */ }
   }
   addEventListener('pagehide', mirror); addEventListener('visibilitychange', () => { if (document.hidden) mirror(); });
-  let G = null;   // game.js가 건네준 도구. 화면 그림은 window.UIK(src/ui.js, 나중에 읽힘)
+  let G = null;   // game.js가 건네준 도구. 화면 그림은 window.UIK(src/ui.js)
   const DEV = /[?&#]dev\b/.test(location.search + location.hash);   // 주소에 ?dev를 붙이면 만드는 사람용 '고급' 칸이 보임
   const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches;
   const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;   // 기기에서 움직임 줄이기를 켜 둔 사람
