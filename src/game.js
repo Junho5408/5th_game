@@ -84,7 +84,7 @@
   const SOLID = { '#': 1, X: 1, G: 1, d: 1, b: 1, q: 1, p: 1 };   // b 마른 뿌리벽, q 화로 문, p 켜진 빛/그림자 벽
   // 스테이지: 방 이름으로 구분. 앞 스테이지의 보스를 이겨야 다음으로 가는 문이 열림
   const STAGES = [null, { name: '안개 숲', first: 'start', col: '#8fe0c0' }, { name: '잿불 심층', first: 'ember1', col: '#ff9a5a', after: '왕좌 뒤편에서 뜨거운 바람이 새어 나온다' }, { name: '서리별 정원', first: 'frost1', col: '#c9d4ff', after: '꺼진 화로 너머로 차가운 별빛이 내려온다' }];
-  const stageOf = id => id.startsWith('ember') ? 2 : id.startsWith('frost') ? 3 : 1;
+  const stageOf = id => WD.rooms[id] && WD.rooms[id].stage || (id.startsWith('ember') ? 2 : id.startsWith('frost') ? 3 : 1);   // 새 방은 r.stage로 직접 정할 수 있음
 
   const PAL = {
     start: ['#1b2a33', '#0c1419', '#34505a', '#8fd6b0'],

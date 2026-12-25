@@ -1,2 +1,4 @@
 tests/*.png
 node_modules/
+tests/.sec-*
+tests/.shard-*

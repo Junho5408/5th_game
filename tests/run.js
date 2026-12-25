@@ -2,10 +2,11 @@
 // 실행: node tests/run.js [동시에 돌릴 수, 기본 3]
 const fs = require('fs'), path = require('path'), { spawn } = require('child_process');
 const N = Number(process.argv[2]) || 3, src = fs.readFileSync(path.join(__dirname, 'play.test.js'), 'utf8');
+const extra = path.join(__dirname, 'parts'), more = fs.readdirSync(extra).filter(f => f.endsWith('.js')).sort().map(f => fs.readFileSync(path.join(extra, f), 'utf8').trimEnd() + '\n').join('');
 const parts = src.split(/^(?=  \/\/ \d+\. )/m), head = parts.shift().replace(/shot-title/g, 'shot-title'), tailAt = parts[parts.length - 1].search(/^  check\('.*(오류|에러)/m);
 if (tailAt < 0) throw new Error('마지막 오류 검사 줄을 찾지 못함');
-const tail = parts[parts.length - 1].slice(tailAt); parts[parts.length - 1] = parts[parts.length - 1].slice(0, tailAt);
-const total = (src.match(/^\s*check\(/gm) || []).length;
+const tail = parts[parts.length - 1].slice(tailAt); parts[parts.length - 1] = parts[parts.length - 1].slice(0, tailAt); parts.push(...more.split(/^(?=  \/\/ \d+\. )/m).filter(p => /^  \/\/ \d+\. /.test(p)));
+const total = ((src + more).match(/^\s*check\(/gm) || []).length;
 const shards = Array.from({ length: N }, () => []);
 parts.forEach((p, i) => shards[i % N].push(p.replace(/^  let s = /m, '  s = ')));
 const t0 = Date.now(); let pass = 0, fail = 0, bad = false;

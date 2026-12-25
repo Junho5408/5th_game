@@ -1029,5 +1029,5 @@
     'A': { name: '금빛 갓', cost: 0, desc: '완벽하게 피할 때마다 체력 한 칸 회복 (칸을 차지하지 않음)' },   // 완벽 회피 기록 아홉 칸을 다 모으면 얻음
   };
 
-  window.WORLD = { T, rooms, mapLayout, sigils, startRoom: 'start' };
+  window.WORLD = { T, rooms, mapLayout, sigils, startRoom: 'start', makeRoom };   // 이어지는 방: world-a.js(1스테이지), world-b.js(2·3스테이지)
 })();
