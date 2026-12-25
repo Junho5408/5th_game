@@ -662,8 +662,8 @@
     function hud(time) {
       const R = E.room, c = E.ctx, S = E.S; if (!R || E.mode !== 'play') return; c.save(); const late = Math.max(0, Math.min(1, (B.t - 2.8) * 2)); c.globalAlpha = late;   // 방 이름이 사라진 뒤에
      
-      if (rush) { note(`${rush.i + 1} / 6   ${clock(rush.t)}   ${TXT.hits(rush.hits)}`, VW / 2, 30, 16, UI.bone); for (let i = 0; i < 6; i++) { c.fillStyle = i < rush.i ? UI.gold : i === rush.i ? '#cfe0ff' : 'rgba(236,228,204,0.3)'; c.beginPath(); c.arc(VW / 2 + (i - 2.5) * 14, 44, i === rush.i ? 4.4 : 3, 0, 7); c.fill(); } }
-      if (trial) { const best = (S.trials || {})[R.id]; note(TXT.trialT, VW / 2, 28, 15, '#ffe9b4'); if (trial.on || trial.done) note(clock(trial.t), VW / 2, 52, 22, UI.bone); if (best) note(`${TXT.best} ${clock(best)}`, VW / 2, trial.on || trial.done ? 72 : 48, 13, 'rgba(236,228,204,0.75)'); }
+      if (rush) { note(`${rush.i + 1} / 6   ${clock(rush.t)}   ${TXT.hits(rush.hits)}`, VW / 2, 74, 16, UI.bone); for (let i = 0; i < 6; i++) { c.fillStyle = i < rush.i ? UI.gold : i === rush.i ? '#cfe0ff' : 'rgba(236,228,204,0.3)'; c.beginPath(); c.arc(VW / 2 + (i - 2.5) * 14, 88, i === rush.i ? 4.4 : 3, 0, 7); c.fill(); } }
+      if (trial) { const best = (S.trials || {})[R.id]; note(TXT.trialT, VW / 2, 70, 15, '#ffe9b4'); if (trial.on || trial.done) note(clock(trial.t), VW / 2, 94, 22, UI.bone); if (best) note(`${TXT.best} ${clock(best)}`, VW / 2, trial.on || trial.done ? 114 : 90, 13, 'rgba(236,228,204,0.75)'); }
       c.globalAlpha = 1;
       const s = R.hall && spotNow(); shown = lerp(shown, s ? 1 : 0, E.rdt * 9);
       if (R.hall) {
@@ -684,7 +684,7 @@
       for (const f of R.falls || []) L.push({ x: (f.x0 + f.x1 + 1) / 2 * T, y: Math.max(f.y0 * T, Math.min((f.y1 + 1) * T, cy(P))), r: 120, i: 0.4, c: '#cfe0ff' });
       if (R.hall) { ORB.forEach((tx, i) => { if (E.S[FLAG[ECHO[RUSH[i]][0]]]) L.push({ x: tx * T + 12, y: 9 * T, r: 110, i: 0.7, c: RAGE[ECHO[RUSH[i]][0]].col }); }); L.push({ x: R.hall.x * T, y: (R.hall.y - 2) * T, r: 220, i: 0.85, c: '#b4ccff' }); }
     }
-    return { prep, build, flip, update, swing, clink, grip, wake, use, crystal, twin, scarf, sky, back, front, tone, hud, lights, still: frozen, soft: () => !!trial, foe: (e, dt, dx, dy, dist) => FOE[e.type](e, dt, dx, dy, dist),
+    return { prep, build, flip, update, swing, clink, grip, wake, use, crystal, twin, scarf, sky, back, front, tone, hud, lights, emblem: id => EMBLEM[id](), still: frozen, soft: () => !!trial, foe: (e, dt, dx, dy, dist) => FOE[e.type](e, dt, dx, dy, dist),
       startRush, starList, footholds, RUSH, gradeOf, stamps, get B() { return B; }, get rush() { return rush; }, get trial() { return trial; } };
   };
 })();
