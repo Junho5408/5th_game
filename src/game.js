@@ -5292,14 +5292,14 @@
     mapView.tx = Math.max(B.minX, Math.min(B.maxX, mapView.tx + dx));
     mapView.ty = Math.max(B.minY, Math.min(B.maxY, mapView.ty + dy));
   }
-  function mapScale(B = mapBounds()) { return Math.min(70, Math.min(MAPV.w / (B.maxX - B.minX + 1.5), MAPV.h / (B.maxY - B.minY + 1.5))); }
+  function mapScale(B = mapBounds()) { return Math.min(70, Math.min(MAPV.w / (B.maxX - B.minX + 1.5), (MAPV.h - (mapTabs().length > 1 ? 44 : 0)) / (B.maxY - B.minY + 1.5))); }
   function drawMap() {
     if (!mapView.open) openMap();
     const dt = rdt, k = mapScale() * mapView.zoom;
     { const sp = dt * 7 / mapView.zoom; mapPan((held.right ? sp : 0) - (held.left ? sp : 0), (held.down ? sp : 0) - (held.up ? sp : 0)); }
     mapView.x = lerp(mapView.x, mapView.tx, dt * 12); mapView.y = lerp(mapView.y, mapView.ty, dt * 12); mapView.zoom = lerp(mapView.zoom, mapView.tz, dt * 12);
     const S0 = mapScale() * mapView.zoom;
-    const ox = MAPV.x + MAPV.w / 2 - mapView.x * S0, oy = MAPV.y + MAPV.h / 2 - mapView.y * S0;
+    const ox = MAPV.x + MAPV.w / 2 - mapView.x * S0, oy = MAPV.y + MAPV.h / 2 + (mapTabs().length > 1 ? 22 : 0) - mapView.y * S0;
     const R = id => { const m = WD.mapLayout[id]; return { x: ox + m.x * S0, y: oy + m.y * S0, w: m.w * S0, h: m.h * S0 }; };
     const P2 = (id, tx, ty) => { const r = R(id), rm = WD.rooms[id]; return { x: r.x + 2 + tx / rm.w * (r.w - 4), y: r.y + 2 + ty / rm.h * (r.h - 4) }; };
     ctx.fillStyle = 'rgba(2,6,8,0.66)'; ctx.fillRect(0, 0, VW, VH);
@@ -6026,7 +6026,7 @@
   // 테스트·디버그용 훅
   window.__game = {
     ST,
-    WB, MB, bossList,
+    WB, MB, bossList, ECHO, mapView, mapScale,
     P, held, pressed, lastSafe,
     get S() { return S; }, get mode() { return mode; }, set mode(v) { mode = v; }, startEnding, get endT() { return endT; }, set endT(v) { endT = v; }, get endInfo() { return endInfo; },
     get room() { return room; }, get grid() { return grid; }, get enemies() { return enemies; },

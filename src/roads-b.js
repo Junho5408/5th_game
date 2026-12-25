@@ -15,6 +15,7 @@
 (function () {
   'use strict';
   const WD = window.WORLD, T = WD.T, { rooms, mapLayout, makeRoom } = WD;
+  const stg = id => /^(ember|kiln|well2)/.test(id) ? 2 : /^(frost|rime|moon|memory)/.test(id) ? 3 : 1;
   const room = (id, name, w, h, theme, stage, track) => { const r = rooms[id] = makeRoom(id, name, w, h).border(); Object.assign(r, { theme, stage, track, texts: r.texts, wind: [], pots: [], levers: [], lifts: [], bellows: [], gates: [] }); return r; };
   const pots = (r, y, ...xs) => { for (const [i, x] of xs.entries()) r.pots.push([x, y, (x * 7 + y + i) % 4]); return r; };
   const hatch = (up, x0, x1, mu, down, md) => { const u = rooms[up], y = u.h - 2; u.fill(x0, y, x1, y, '=').fill(x0, y + 1, x1, y + 1, '.'); u.mark(mu, (x0 + x1) >> 1, y - 1); u.links.down = { to: down, at: md }; rooms[down].links.up = { to: up, at: mu }; };
@@ -36,7 +37,7 @@
   {
     const r = room('kiln8', '불숨 고개', 64, 22, 'kilnIn', 2, 'ember'); roof(r, 8, 11, 'u');
     r.fill(3, 9, 6, 9, '=').fill(8, 13, 11, 13, '=').fill(3, 16, 6, 16, '='); r.fill(63, 17, 63, 19, '.').mark('b', 61, 19);
-    r.fill(19, 17, 20, 19, '#').fill(27, 17, 28, 19, '#').fill(32, 20, 43, 20, 'v').fill(34, 17, 37, 17, '=').fill(38, 14, 39, 19, '#').fill(49, 17, 50, 19, '#');
+    r.fill(19, 17, 20, 19, '#').fill(27, 17, 28, 19, '#').fill(32, 20, 42, 20, 'v').fill(34, 17, 37, 17, '=').fill(38, 14, 39, 19, '#').fill(49, 17, 50, 19, '#');
     r.breath = { x0: 13, x1: 55, per: 4.6 };
     pots(r, 19, 2, 14, 22, 58); pots(r, 16, 27, 49); r.ent('A', 24, 19).ent('T', 45, 9).ent('stove', 46, 19).ent('R', 59, 19).ent('G', 4, 8);
     r.text(12, 14, '불숨이 오기 전에 벽 뒤로');
@@ -66,8 +67,8 @@
   {
     const r = room('moon8', '마주 걷는 그림자', 60, 22, 'moon', 3, 'crystal'); roof(r, 9, 12, 'u'); r.fill(13, 9, 15, 9, '=').fill(9, 13, 12, 13, '=').fill(13, 16, 15, 16, '=');
     r.fill(6, 2, 6, 15, '#').fill(6, 16, 6, 19, 'q').gates.push({ x0: 6, y0: 16, x1: 6, y1: 19, g: 'twin', key: true }); r.fill(40, 20, 58, 20, '.').fill(40, 21, 58, 21, '^').fill(38, 2, 39, 21, '#');
-    r.fill(26, 16, 29, 16, '=').fill(20, 13, 23, 13, '=').fill(26, 10, 29, 10, '=').fill(33, 13, 37, 13, '=').fill(33, 7, 37, 7, '=');
-    r.mirror = { c: 39, g: 'twin', orbs: [[56, 11], [42, 18], [43, 5]], beams: [{ x: 52.5, y0: 2, y1: 20, on: 1.5, off: 1.5, ph: 0 }, { x: 46.5, y0: 2, y1: 20, on: 1.4, off: 1.8, ph: 1.4 }, { x: 49.5, y0: 2, y1: 10, on: 1.6, off: 1.4, ph: 0.7 }] };
+    r.fill(26, 16, 29, 16, '=').fill(20, 13, 23, 13, '=').fill(26, 10, 29, 10, '=').fill(33, 13, 37, 13, '=').fill(32, 7, 37, 7, '=');
+    r.mirror = { c: 39, g: 'twin', orbs: [[56, 11], [42, 18], [43, 5]], beams: [{ x: 52.5, y0: 2, y1: 20, on: 1.5, off: 1.5, ph: 0 }, { x: 46.5, y0: 2, y1: 20, on: 1.4, off: 1.8, ph: 1.4 }, { x: 50.5, y0: 2, y1: 10, on: 1.6, off: 1.4, ph: 0.7 }] };
     r.ent('i', 24, 7).ent('lamp', 31, 5).ent('G', 28, 9);
     r.text(17, 10, '건너편의 나는 빛에 닿으면 안 된다').text(1, 13, '아래로');
   }
@@ -108,7 +109,7 @@
     kiln7: { x: 26, y: 0, w: 6, h: 2 }, kiln8: { x: 26, y: 2, w: 6, h: 2 }, kiln9: { x: 32, y: 2, w: 5, h: 2 },
     moon8: { x: 108, y: -17, w: 6, h: 2 }, moon7: { x: 108, y: -15, w: 5, h: 2 }, well1: { x: -4, y: 0, w: 4, h: 2 }, well2: { x: 37, y: -6, w: 5, h: 2 },
   });
-  for (const id in mapLayout) if (rooms[id] && (rooms[id].stage || 1) > 1) mapLayout[id].y -= 4;   // 1스테이지 광산 방들과 겹치지 않게 2·3스테이지를 통째로 위로
+  for (const id in mapLayout) if (stg(id) > 1) mapLayout[id].y -= 4;   // 1스테이지 광산 방들과 겹치지 않게 2·3스테이지를 통째로 위로
   for (const id in rooms) if (rooms[id].still) rooms[id].flips ||= [];
 
   // ───────────── 글 ─────────────
@@ -139,8 +140,8 @@
     // 바닥 틈과 천장 구멍: 잎·재·눈과 새는 빛으로 알려 줌
     function exits(R) {
       const out = [], run = (y, ok, dir) => { let a = -1; for (let x = 0; x <= R.w; x++) { const on = x < R.w && ok(x); if (on && a < 0) a = x; if (!on && a >= 0) { out.push({ x: a * T, w: (x - a) * T, y: y * T, dir }); a = -1; } } };
-      if (R.links.down && R.stage !== 1) run(R.h - 2, x => (R.grid[R.h - 1][x] === '.' && '=.'.includes(R.grid[R.h - 2][x])) || ((R.hatches || []).some(h => x >= h.x0 && x <= h.x1)), 'down');
-      if (R.links.up) run(2, x => R.grid[0][x] === '.' || ((R.gates || []).some(g => g.g === 'lid' && g.y0 === 0 && x >= g.x0 && x <= g.x1)), 'up'); return out;
+      if (R.links.down) run(R.h - 2, x => (R.grid[R.h - 1][x] === '.' && '=.'.includes(R.grid[R.h - 2][x])) || ((R.hatches || []).some(h => x >= h.x0 && x <= h.x1)), 'down');
+      if (R.links.up) run(2, x => '.b'.includes(R.grid[0][x]) || ((R.gates || []).some(g => g.g === 'lid' && g.y0 === 0 && x >= g.x0 && x <= g.x1)), 'up'); return out;
     }
     const exitOpen = e => { const x = Math.floor((e.x + e.w / 2) / T), y = e.dir === 'down' ? E.room.h - 1 : 0; return E.tileAt(x, y) === '.'; };
 
@@ -209,7 +210,7 @@
     const bit = (x, y, a, s, cold, col, k) => { const c = E.ctx; c.save(); c.translate(x, y); c.rotate(a); c.globalAlpha = k; if (cold) dots(col, [[0, 0, s * 0.55]]); else { c.fillStyle = INK; blade(s * 2.6, s)(); c.fill(); c.fillStyle = col; c.translate(0.8, 0); blade(s * 2.1, s * 0.66)(); c.fill(); } c.restore(); };
     // 갈래 안내: 틈에서 새는 빛 + 바람에 실려 오르내리는 잎(2스테이지), 눈송이(3스테이지)
     function guides(time) {
-      const c = E.ctx, R = E.room, th = E.art.theme, cold = R.stage === 3; const L = cold ? ['#f4f8ff', '#cfe0ff'] : R.stage === 2 ? ['#ffb45a', '#ff8a4a', '#ffe0a0'] : ['#b8ec8a', '#8fe0c0'];
+      const c = E.ctx, R = E.room, th = E.art.theme, cold = stg(R.id) === 3; const L = cold ? ['#f4f8ff', '#cfe0ff'] : stg(R.id) === 2 ? ['#ffb45a', '#ff8a4a', '#ffe0a0'] : ['#b8ec8a', '#8fe0c0'];
       for (const e of D.exits) {
         if (!seen(e.x, e.x + e.w)) continue; const on = exitOpen(e), mid = e.x + e.w / 2, down = e.dir === 'down', y = down ? e.y : 2 * T, k = on ? 1 : 0.3, H = down ? 104 : 150, W = e.w * (down ? 1.5 : 1.9);
         c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (0.34 + 0.08 * Math.sin(time * 1.7 + e.x)) * k; c.translate(mid, y); if (!down) c.scale(1, -1); c.drawImage(cone(th.glow || '#ffe2b4'), -W / 2, -H, W, H); c.restore();
@@ -271,13 +272,14 @@
     // 불숨: 예고에는 재가 가마 쪽으로 빨려 들고, 불 때는 벽마다 뒤에 어두운 그늘이 남음
     function drawBreath(time) {
       const R = E.room, b = R.breath, c = E.ctx, q = breath(), x0 = Math.max(b.x0 * T, E.cam.x - 20), x1 = Math.min(b.x1 * T, E.cam.x + VW + 20), top = 2 * T, H = 18 * T;
-      { const x = b.x1 * T, y = 20 * T, hot = q.st === 'warn' ? q.k : q.st === 'blow' ? 1 : 0.15; if (seen(x - 60, x + 90)) { c.save(); c.translate(x, y);   // 안쪽 가마의 큰 입
-        mass(poly([[-14, 0], [-22, -160, 24, -262], [60, -330, 110, -330], [110, -286], [66, -286, 46, -232], [18, -150, 24, 0]]), '#a4604a', -22, -330, 130, 330, { lw: 2.6, s: 9 }); strokes('rgba(60,20,20,0.45)', 1.6, () => { for (let i = 0; i < 11; i++) { const yy = -18 - i * 24, dx = Math.max(0, i - 5) * 6; c.moveTo(-14 + dx, yy); c.lineTo(20 + dx, yy - 2); } }); c.translate(-6, -90); halo(110, '#ff8a3c', 0.2 + 0.6 * hot); c.restore(); } }
+      { const x = b.x1 * T, y = 20 * T, hot = q.st === 'warn' ? q.k : q.st === 'blow' ? 1 : 0.15; if (seen(x - 60, x + 90)) { c.save(); c.translate(x, y);   // 불숨이 나오는 벽돌 굴뚝: 바람구멍 셋
+        mass(poly([[-16, 0], [-14, -430], [40, -430], [42, 0]]), '#8f5444', -16, -430, 58, 430, { lw: 2.6, s: 7 }); strokes('rgba(60,20,20,0.42)', 1.5, () => { for (let i = 1; i < 18; i++) { const yy = -i * 24; c.moveTo(-15, yy); c.lineTo(41, yy); c.moveTo(i % 2 ? 4 : 22, yy); c.lineTo(i % 2 ? 4 : 22, yy + 24); } });
+        for (const vy of [-52, -190, -328]) { c.save(); c.translate(12, vy); mass(ell(0, 0, 25, 29), '#c4785a', -25, -29, 50, 58, { lw: 2.2, s: 4 }); c.fillStyle = '#2a0d10'; ell(-2, 0, 18, 22)(); c.fill(); c.fillStyle = hexA('#ffb04a', 0.2 + 0.75 * hot); ell(-2, 3, 14, 16)(); c.fill(); c.fillStyle = hexA('#fff0b0', 0.85 * hot); ell(-2, 6, 8, 9)(); c.fill(); halo(64, '#ff8a3c', 0.12 + 0.5 * hot); c.restore(); } c.restore(); } }
       if (x1 <= x0) return; c.save();
       if (q.st === 'warn') { c.fillStyle = `rgba(255,130,50,${0.05 + 0.1 * q.k})`; c.fillRect(x0, top, x1 - x0, H); for (let i = 0; i < 26; i++) { const u = (time * (0.9 + (i % 5) * 0.12) + i * 0.377) % 1, x = x0 + u * (x1 - x0), y = top + 60 + (i * 97 % 350); dots(`rgba(255,190,110,${0.8 * q.k * Math.sin(u * Math.PI)})`, [[x, y, 1.6 + i % 3]]); strokes(`rgba(255,190,110,${0.35 * q.k})`, 1.4, () => { c.moveTo(x, y); c.lineTo(x - 26, y); }); } }
       if (q.st === 'blow') {
         const a = Math.min(1, q.k / 0.1, (1 - q.k) / 0.18), front = b.x1 * T - Math.min(1, q.k / 0.12) * (b.x1 - b.x0) * T, xs = Math.max(x0, front); c.globalAlpha = a;
-        c.fillStyle = 'rgba(255,96,30,0.4)'; c.fillRect(xs, top, x1 - xs, H); c.fillStyle = 'rgba(255,196,96,0.22)'; c.fillRect(xs, top + 40, x1 - xs, H - 60);
+        c.fillStyle = 'rgba(255,96,30,0.4)'; c.beginPath(); c.moveTo(x1, top); for (let i = 0; i <= 18; i++) c.lineTo(xs + (front > x0 ? 26 + Math.sin(i * 1.9 + time * 21) * 22 + Math.sin(i * 0.7 - time * 13) * 18 : 0), top + H * i / 18); c.lineTo(x1, top + H); c.fill(); c.fillStyle = 'rgba(255,196,96,0.22)'; c.fillRect(xs + 70, top + 40, x1 - xs - 70, H - 60);
         for (let i = 0; i < 34; i++) { const L = 90 + (i % 6) * 34, sp = 1500 + (i % 7) * 160, W = x1 - x0 + L * 2, x = x1 + L - ((time * sp + i * 173) % W), y = top + 14 + (i * 61 % (H - 24)) + Math.sin(time * 9 + i) * 5; if (x + L < xs) continue; strokes(i % 3 ? 'rgba(255,190,90,0.8)' : 'rgba(255,246,200,0.9)', 2 + i % 4, () => { c.moveTo(Math.max(xs, x), y); c.quadraticCurveTo(x + L * 0.5, y - 5, x + L, y + 2); }); }
         // 벽 뒤의 그늘: 안전한 자리가 눈에 보이게
         for (let x = Math.floor(b.x0); x < b.x1; x++) if (E.solidAt(x, 18) && !E.solidAt(x - 1, 18)) { let yy = 18; while (E.solidAt(x, yy - 1) && yy > 3) yy--; const X = x * T, Y = yy * T, g = c.createLinearGradient(X - 3.4 * T, 0, X, 0); g.addColorStop(0, 'rgba(40,14,20,0)'); g.addColorStop(0.5, 'rgba(40,14,20,0.72)'); g.addColorStop(1, 'rgba(40,14,20,0.86)'); c.fillStyle = g; c.fillRect(X - 3.4 * T, Y + 4, 3.4 * T, 20 * T - Y - 4); }
