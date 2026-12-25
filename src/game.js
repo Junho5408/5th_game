@@ -806,10 +806,10 @@
     p.shadeBuf = 0;
     if (F) {
       if (F.some(f => f.s !== phase && f.y0 !== f.y1 && overlap(p, { x: f.x0 * T, y: f.y0 * T, w: (f.x1 - f.x0 + 1) * T, h: (f.y1 - f.y0 + 1) * T }))) { snd('deny'); p.flipCd = 0.2; return; }   // 벽이 생길 자리에 서 있음
-      phase ^= 1; p.flipCd = 0.2; flipFx = 1; setFlips(); snd('release', cx(p), 0.5);
+      phase ^= 1; p.flipCd = 0.2; flipFx = 1; setFlips(); snd(phase ? 'freeze' : 'thaw', cx(p)); AU.phase(phase);
     }
     if (p.shadeCd <= 0) { p.shadeT = 0.42; p.shadeCd = Math.max(0.8, SKILLS.shade.cd - 0.25 * S.wick); burst(cx(p), cy(p), 18, '#b79cff', 200, 0.5, 3, 0); if (has('C')) shadeStep(p); if (has('k')) WB.crystal(p); }
-    snd('star', cx(p), 0.7);
+    if (!F) snd('star', cx(p), 0.7);
   }
   // 문양 '그림자 걸음': 달그림자를 쓰면 바라보는 쪽으로 미끄러짐 (대시와 따로 셈)
   function shadeStep(p) { const d = (held.right ? 1 : 0) - (held.left ? 1 : 0) || (p.wall ? -p.wall : p.face); p.face = p.dashDir = d; p.dashT = TUNE.dashT; p.jumping = false; p.wall = 0; p.sx = 1.3; p.sy = 0.78; snd('dash', cx(p), 0.6); }
@@ -831,7 +831,7 @@
     const h = ringTarget();
     if (h) {
       p.skillBuf = 0; p.hook = { h, x: h.x * T + 12, y: h.y * T + 18, t: 0, dir: Math.sign(h.x * T + 12 - cx(p)) || p.face }; p.lastRing = h; p.ringCd = 0.9; p.dashT = 0; p.atkT = 0; p.jumping = false; p.onGround = false; p.gliding = false; p.face = p.hook.dir;
-      S.rings = (S.rings || 0) + 1; snd('swing', cx(p)); snd('feather', cx(p)); return;
+      S.rings = (S.rings || 0) + 1; snd('hook', cx(p)); return;
     }
     if (!S.ember || p.skillCd > 0) return;
     p.skillBuf = 0; p.skillCd = SKILLS.ember.cd; p.throwT = 0.2; const m = mouseUser() && mouseDir(p), up = m ? m.dir === 'up' : held.up, down = m ? m.dir === 'down' : held.down; if (m) p.face = m.face; if (p.wall) p.face = -p.wall;
@@ -3616,18 +3616,19 @@
     for (const g of humGates) g.k += ((g.open ? 1 : 0) - g.k) * Math.min(1, dt * 5);
     for (const f of fakes) {
       const near = overlap(P, { x: f.b.x - 4, y: f.b.y, w: f.b.w + 8, h: f.b.h }); f.a += ((near ? 0 : 1) - f.a) * Math.min(1, dt * 9); f.glint = Math.max(0, f.glint - dt); f.d -= dt;
+      if (near && !S.got[`${room.id}:fake:${f.b.x}`]) { S.got[`${room.id}:fake:${f.b.x}`] = true; snd('secret'); }   // 처음 찾은 숨은 길
       if (f.d <= 0 && f.a > 0.5) {   // 벽 틈으로 빨려 드는 포자: 가까이 가면 보이는 단서
         f.d = 0.22; const side = f.side || 1, x = side > 0 ? f.b.x + f.b.w : f.b.x, y = f.b.y + Math.random() * f.b.h; parts.push({ x: x + side * (44 + Math.random() * 20), y: y - 8, vx: -side * 62, vy: 6, life: 0.85, max: 0.85, color: art.theme.glow, size: 2.6, g: 0 });
       }
     }
   }
   // 잠귀쟁이: 큰 귀를 덮고 자는 이끼 굴쥐. 곁에서 칼을 휘두르거나 울림이 닿으면 귀를 세우고(예고) 굴러 옴. 자는 동안은 닿아도 다치지 않음
-  function wakeMole(e) { if (e.st === 'idle') { e.st = 'perk'; e.t = 0; e.dir = Math.sign(cx(P) - cx(e)) || 1; snd('chirp', cx(e)); } }
+  function wakeMole(e) { if (e.st === 'idle') { e.st = 'perk'; e.t = 0; e.dir = Math.sign(cx(P) - cx(e)) || 1; snd('startle', cx(e)); } }
   function moleAI(e, dt, dist, dx) {
     e.vy = Math.min(MAXFALL, e.vy + GRAV * dt); if (moveY(e, e.vy * dt) === 'down') e.vy = 0;
     const go = v => { if (moveX(e, v * dt)) return true; const b = tileAt(Math.floor((v > 0 ? e.x + e.w + 2 : e.x - 2) / T), Math.floor((e.y + e.h + 2) / T)); return !(SOLID[b] || b === '=' || b === '~' || b === 'u'); };   // 벽이나 낭떠러지
     if (e.st === 'idle') { if (e.kT > 0 || (P.atkT > ATK_LIFE - ATK_ACTIVE && dist < 170 && !P.dead) || (fight && !fight.done && fight.n > 0 && e.t > 0.35)) wakeMole(e); }
-    else if (e.st === 'perk') { e.dir = Math.sign(dx) || e.dir; if (e.t > TL(0.6)) { e.st = 'roll'; e.t = 0; snd('dash', cx(e), 0.6); } }
+    else if (e.st === 'perk') { e.dir = Math.sign(dx) || e.dir; if (e.t > TL(0.6)) { e.st = 'roll'; e.t = 0; snd('tumble', cx(e)); } }
     else if (e.st === 'roll') {
       if (e.kT <= 0 && go(e.dir * 330)) { e.st = 'dizzy'; e.t = 0; e.vy = -170; snd('rock', cx(e), 0.7); burst(cx(e) + e.dir * 12, e.y + e.h, 8, '#c9b48c', 140, 0.4, 3); }
       else if (e.t > 1.5) { e.st = 'dizzy'; e.t = 0.3; }
@@ -3744,8 +3745,8 @@
   }
   function threadRide(id) {
     const s = threadView.stops.find(o => o.id === id); if (!s) return; if (id === room.id) { mode = 'bench'; return; }
-    mode = 'play'; P.vx = 0; snd('release', cx(P)); burst(cx(P), cy(P), 40, '#fff0b8', 260, 0.8, 3, -80);
-    startTransition(() => { loadRoom(id, { x: s.x, y: s.y }); S.bench = { room: id, x: s.x, y: s.y }; P.vx = 0; P.vy = 0; saveGame(); snd('rest'); burst(cx(P), cy(P), 40, '#fff0b8', 260, 0.9, 3, 0); });
+    mode = 'play'; P.vx = 0; snd('travel', cx(P)); burst(cx(P), cy(P), 40, '#fff0b8', 260, 0.8, 3, -80);
+    startTransition(() => { loadRoom(id, { x: s.x, y: s.y }); S.bench = { room: id, x: s.x, y: s.y }; P.vx = 0; P.vy = 0; saveGame(); burst(cx(P), cy(P), 40, '#fff0b8', 260, 0.9, 3, 0); });
   }
   function threadMenu() {
     if (consume('left')) threadMove(-1, 0); if (consume('right')) threadMove(1, 0); if (consume('up')) threadMove(0, -1); if (consume('down')) threadMove(0, 1);
@@ -5952,6 +5953,7 @@
     royal: '왕궁', mine: '광산', crystal: '수정 동굴', boss: '보스전', warden: '수호자전', owl: '종탑전', sky: '바람 고원', fen: '반딧불 늪', keeper: '등롱지기전', ember: '잿불 심층', frost: '서리별 정원', crab: '화로지기전', hart: '흰 사슴전', ending: '엔딩' };
   const SFX_TEST = [['jump', '점프'], ['djump', '이단 점프'], ['land', '착지'], ['step', '발소리'], ['swing', '공격'], ['hit', '타격'], ['clink', '막힘'],
     ['dash', '대시'], ['pogo', '튕기기'], ['hurt', '피격'], ['heal', '회복'], ['shard', '조각'], ['boom', '폭발'], ['roar', '포효'], ['toll', '종소리'], ['feather', '깃털'], ['item', '아이템'], ['ability', '능력']];
+  Object.assign(TRACK_NAMES, { echo: '메아리 뿌리굴', kiln: '옹기골', moon: '겹달 골짜기', memory: '기억의 회랑', rush: '회랑 겨루기', kilnBoss: '옹기골 겨루기', moonBoss: '겹달 겨루기' });   // 영어 이름은 audio.js의 MORE_EN
   let previewing = false;
   // 미리 듣기 뒤 지금 상황에 맞는 곡으로 되돌리기
   function restoreMusic() {

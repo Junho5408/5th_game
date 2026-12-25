@@ -7,11 +7,11 @@ const path = require('path');
 
 // ───── 믹스 목표 (기본 볼륨: 음악 55%, 효과음 80%, 환경음 70%) ─────
 // 음악은 통합 음량, 효과음은 100ms 구간 최대 음량. 단위 LUFS.
-const MUSIC = { title: -25, rest: -25, ending: -24, boss: -22, warden: -22, owl: -22, keeper: -22, crab: -22, hart: -22, _default: -24 };
+const MUSIC = { title: -25, rest: -25, ending: -24, boss: -22, warden: -22, owl: -22, keeper: -22, crab: -22, hart: -22, rush: -22, kilnBoss: -22, moonBoss: -22, memory: -25, _default: -24 };
 const AMB = { _default: -38 };
 const SFX = {
   // 자주 나는 작은 소리
-  step: -32, tick: -30, voice: -29, healCharge: -30, shard: -26, map: -28, select: -24, deny: -24, spit: -24, crumble: -24,
+  step: -32, tick: -30, healCharge: -30, shard: -26, map: -28, select: -24, deny: -24, spit: -24, crumble: -24,
   // 움직임·공격
   jump: -21, walljump: -21, djump: -20, land: -21, pogo: -20, swing: -19, dash: -19, pop: -20, clink: -19, rock: -22, heal: -22,
   // 큰 사건
@@ -19,8 +19,11 @@ const SFX = {
   hum: -20, feather: -21, swoop: -19, chirp: -24, gust: -26,
   hit: -16, crunch: -15, ready: -21, splash: -20, croak: -16, gather: -18, release: -16, toll: -15, hurt: -14, boom: -14, breakwall: -14, gate: -16, roar: -15, die: -14, item: -18, ability: -17, rest: -20, wake: -20,
   // 부탁 해결·기억·빠른 이동·업적·비밀, 인물 말소리
-  quest: -19, memory: -20, travel: -19, achieve: -18, secret: -20, talk1: -25, talk2: -25, talk3: -25, talk4: -25, talk5: -25, talk6: -25,
+  quest: -19, memory: -20, travel: -19, achieve: -18, secret: -20, talk1: -25, talk2: -25, talk3: -25, talk4: -25, talk5: -25, talk6: -25, talk7: -25,
+  // 갈래 지역의 장치와 적
+  startle: -22, tumble: -21, bellows: -19, bucket: -23, jar: -22, jarroll: -20, potbreak: -18, latch: -18, freeze: -21, thaw: -21, inhale: -20, fireblow: -17, mothcall: -22, petrify: -21, hook: -20,
 };
+const SHADE = [-6, 0.5];   // 달그림자로 뒤집은 편곡(shade)은 빛 쪽보다 조금 조용하되 사라지지 않아야 함 (LU)
 const LAYER = { battle: 4, rage: 4 };   // 싸움·분노 층이 더해졌을 때 커져도 되는 만큼 (LU). 0.3 LU보다는 커져야 층이 들린 것
 const TOL = 1.5;          // 허용 오차 (LU)
 const PHONE_LOSS = 12;    // 250Hz 아래를 잘랐을 때 이보다 많이 줄면 "휴대폰에서 잘 안 들림"
@@ -70,12 +73,13 @@ function measureInPage() {
   const only = process.argv.find(a => a.startsWith('--only='))?.slice(7) || '';   // music:0/2 처럼 곡을 나누거나 fx(환경음·효과음)만
   const res = await page.evaluate(async ({ MUSIC, AMB, SFX, only }) => {
     const [part, cut] = only.split(':'), [ci, cn] = (cut || '0/1').split('/').map(Number);
-    const A = window.AUDIO, M = window.__mix, out = { music: {}, layer: {}, amb: {}, sfx: {}, lv: A.LV };
+    const A = window.AUDIO, M = window.__mix, out = { music: {}, layer: {}, shade: {}, amb: {}, sfx: {}, lv: A.LV };
     for (const id of Object.keys(A.TRACKS).filter((_, i) => part !== 'fx' && i % cn === ci)) {
-      const s0 = A.compile(id), from = s0.start[s0.secs[1].from], sec = Math.min(44, s0.dur - from), fight = A.TRACKS[id].fight, more = fight ? 'rage' : ['title', 'rest', 'ending'].includes(id) ? null : 'battle';
+      const s0 = A.compile(id), from = s0.start[s0.secs[1].from], sec = Math.min(44, s0.dur - from), fight = A.TRACKS[id].fight, more = fight ? 'rage' : ['title', 'rest', 'ending', 'memory'].includes(id) ? null : 'battle';
       __reseed(); const buf = await A.render('music', id, sec, { comp: false, from });   // 도입이 끝난 첫 단락부터
       out.music[id] = { got: M.integrated(buf), want: MUSIC[id] ?? MUSIC._default };
       if (more) { __reseed(); const b2 = await A.render('music', id, 12, { comp: false, [more]: 1, from }), b1 = await A.render('music', id, 12, { comp: false, from }); out.layer[id] = { kind: more, up: M.integrated(b2) - M.integrated(b1) }; }
+      if (A.TRACKS[id].melL) { __reseed(); out.shade[id] = M.integrated(await A.render('music', id, 30, { comp: false, shade: 1, from })) - M.integrated(await A.render('music', id, 30, { comp: false, from })); }
     }
     for (const id of part === 'music' ? [] : A.AMB_KEYS) {
       __reseed(); const buf = await A.render('amb', id, 12, { comp: false });
@@ -105,6 +109,7 @@ function measureInPage() {
   };
   for (const [id, r] of Object.entries(res.music)) row('music', id, r);
   for (const [id, r] of Object.entries(res.layer)) { const ok = r.up > 0.3 && r.up < LAYER[r.kind]; if (!ok) bad++; console.log(`${ok ? 'OK  ' : 'FIX '} layer ${id.padEnd(11)} ${r.kind === 'rage' ? '분노' : '싸움'} 층 +${r.up.toFixed(1)} LU`); }
+  for (const [id, d] of Object.entries(res.shade)) { const ok = d > SHADE[0] && d < SHADE[1]; if (!ok) bad++; console.log(`${ok ? 'OK  ' : 'FIX '} layer ${id.padEnd(11)} 그림자 편곡 ${d.toFixed(1)} LU`); }
   for (const [id, r] of Object.entries(res.amb)) row('amb', id, r);
   for (const [id, r] of Object.entries(res.sfx)) row('sfx', id, r);
   const busyOk = res.busy.peak < -1 && res.busy.squash < 4;
