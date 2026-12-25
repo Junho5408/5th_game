@@ -5796,7 +5796,7 @@
     P, held, pressed, consume, snd, burst, cam, zone, hints, panel, knot, roundRect, wrap: wrapText, lab, shadow, FONT, DISPLAY, sys: PF.sys, textScale: () => PF.opt.text, get TOUCH() { return TOUCH; }, END_EPI, drawRest, stageGround, stageHero, stageShroom, coming, dying, dieQ, nearBench,
     draw: { mass, limb, poly, ell, dots, strokes, halo, litSprite, hexA, rnd, toadstool, INK },
     get S() { return S; }, get room() { return room; }, get ctx() { return ctx; }, get mode() { return mode; }, set mode(v) { mode = v; }, get endT() { return endT; }, set endT(v) { endT = v; }, get endInfo() { return endInfo; }, get transition() { return transition; }, get echo() { return echo; }, get fight() { return fight; }, get phase() { return phase; }, get embers() { return embers; }, get hums() { return hums; }, get grid() { return grid; }, get WB() { return WB; }, get popupOn() { return !!popup; },
-    shop() { GR.open('shop'); }, get relics() { return GR.relics; }, bossLine: k => GR.bossLine(k), bosses: bossList, save: saveGame, popup: showPopup, banner: showBanner, get bannerUp() { return !!banner; }, flip(v) { lightFlip = v; }, on(g, f) { const was = ctx; ctx = g; try { f(); } finally { ctx = was; } },
+    shop() { GR.open('shop'); }, get relics() { return GR.relics; }, bossLine: k => GR.bossLine(k), bosses: bossList, save: saveGame, popup: showPopup, banner: showBanner, get bannerUp() { return !!banner; }, dropBanner() { if (banner) banner.t = Math.min(banner.t, 0.12); }, flip(v) { lightFlip = v; }, on(g, f) { const was = ctx; ctx = g; try { f(); } finally { ctx = was; } },
   });
 
   // ───────────── 루프 ─────────────

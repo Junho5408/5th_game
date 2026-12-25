@@ -332,7 +332,7 @@
     const fighting = () => G.bosses().some(b => b && b.state !== 'sleep') || !!(G.fight && G.fight.on);
     // 작은 알림: 화면 위 가운데에 한 줄 반. 사람과 구슬을 가리지 않게, 떠 있는 동안 '말 걸기'도 숨김
     let note = null;
-    function tellTop(title, sub, icon = null, dur = 3) { note = { title: tr(title), sub, icon, t: 0, dur }; }
+    function tellTop(title, sub, icon = null, dur = 3) { G.dropBanner(); note = { title: tr(title), sub, icon, t: 0, dur }; }
     // 가까이 있는 이나 기억 자국 (휴식처가 먼저)
     function near() {
       if (!G.room || P.dead || !P.onGround || G.transition || P.hazardT > 0 || G.nearBench() || fighting()) return null;
