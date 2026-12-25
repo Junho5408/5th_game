@@ -2034,20 +2034,18 @@
     return true;
   }
   const comeBars = () => { const b = coming(); if (!b || !b.come.full) return 0; const u = Math.max(0, Math.min(1, comeQ(b) / 0.35, b.t / 0.35)); return u * u * (3 - 2 * u); };   // 위아래 검은 띠
+  // 등장·퇴장의 가운데 그림: 화면 좌표로 옮겨 stage.js의 보스별 그림에 넘김
+  function stageArt(when, kind, b, o) { const f = window.ART.stage[when][kind]; if (!f) return; ctx.save(); f(ctx, { ...o, b, cam, cx: cx(b) - cam.x, gy: (b === owl ? 20 * T : b.y + b.h) - cam.y, surf: b === keeper ? KEEP_SURF() - cam.y : undefined }); ctx.restore(); }
   function drawCome(time) {
     const b = coming(); if (!b) return;
     const M = b.come, C = COME[M.kind], q = comeQ(b), e = q - M.at, cl = v => Math.max(0, Math.min(1, v)), L = b === keeper && e < 0 ? keeperLure(b, time) : null, bx = (L ? L.x : cx(b)) - cam.x, by = (L ? L.y : cy(b) - (b === boss ? 16 : 0)) - cam.y;
     if (M.full) {   // 어둠 속에 보스만 남음 → 포효에 걷힘
       const d = (b === keeper ? 0.74 : 0.66) * cl(q / 0.4) * cl(1 - e / 0.3), g = ctx.createRadialGradient(bx, by, 46, bx, by, 330); g.addColorStop(0, 'rgba(4,4,10,0)'); g.addColorStop(1, `rgba(4,4,10,${d})`); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      // 심장 박동처럼 번지는 고리: 올빼미는 종에서 울려 나옴
-      if (e < 0.2) C.stir.forEach((at, i) => { const u = cl((q - at) / 0.75); if (u <= 0 || u >= 1) return; const ox = b === owl ? BELL_X - cam.x : bx, r = 24 + (90 + i * 40) * (1 - (1 - u) ** 2); strokes(hexA(C.col, 0.5 * (1 - u)), 5 * (1 - u) + 1, () => { ctx.moveTo(ox + r, by); ctx.arc(ox, by, r, 0, 7); }); });
-      if (e < 0) { ctx.save(); ctx.translate(bx, by); halo(60 + 40 * cl(q / M.at), C.col, 0.12 + 0.4 * cl(q / M.at) ** 3); ctx.restore(); }
-      ctx.restore();
+      stageArt('come', M.kind, b, { x: bx, y: by, q, at: M.at, e, stir: C.stir, col: C.col, time }); return;   // 처음 만날 때: 보스마다 다른 그림 (stage.js)
     }
     if (e < 0) return;
     // 포효: 가장자리에서 보스를 향해 꽂히는 집중선 + 울림 고리
-    const out = cl(e / 0.06) * cl(1 - (e - 0.35) / 0.5) * (M.full ? 1 : 0.5);
+    const out = cl(e / 0.06) * cl(1 - (e - 0.35) / 0.5) * 0.5;
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < 44; i++) { const f = Math.floor(time * 22), a = i / 44 * Math.PI * 2 + rnd(i + f % 7) * 0.12, r0 = 250 + rnd(i * 3 + f % 5) * 170, w = 0.006 + rnd(i + 9) * 0.012; ctx.fillStyle = hexA(i % 3 ? C.col : '#fff6e0', out * (0.1 + 0.2 * rnd(i + f % 11))); poly([[bx + Math.cos(a) * r0, by + Math.sin(a) * r0], [bx + Math.cos(a - w) * 1100, by + Math.sin(a - w) * 1100], [bx + Math.cos(a + w) * 1100, by + Math.sin(a + w) * 1100]])(); ctx.fill(); }
     for (const d of [0, 0.16, 0.32]) { const u = cl((e - d) / 0.7); if (u <= 0 || u >= 1) continue; const r = 30 + 430 * (1 - (1 - u) ** 2); strokes(hexA(C.col, (M.full ? 0.5 : 0.28) * (1 - u)), 10 * (1 - u) + 1.5, () => { ctx.moveTo(bx + r, by); ctx.arc(bx, by, r, 0, 7); }); }
@@ -2105,21 +2103,13 @@
     const e = q - D.pop, dark = cl(1 - e / 0.4) * (0.5 + 0.12 * cl(q / D.pop));
     const g = ctx.createRadialGradient(x, y, 60, x, y, 460); g.addColorStop(0, 'rgba(4,4,10,0)'); g.addColorStop(1, `rgba(4,4,10,${dark})`); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
     if (q < 0.22) {   // 마지막 한 방: 몸을 가르는 빛줄기
-      const k = 1 - q / 0.22, L = 520; ctx.save(); ctx.translate(x, y); ctx.rotate(b.cut);
+      const k = 1 - q / 0.22, L = 190; ctx.save(); ctx.translate(x, y); ctx.rotate(b.cut);
       for (const [c, w] of [[hexA(D.col, 0.55), 15], ['#fffdf2', 6]]) { ctx.fillStyle = c; poly([[-L, 0], [0, -w * k], [L, 0], [0, w * k]])(); ctx.fill(); } ctx.restore();
     }
-    // 몸에서 새어 나오는 빛살: 틈이 벌어질 때마다 늘어남
+    const soft = cl(e / 0.12) * cl(1 - e / 1.1); if (soft > 0) { ctx.save(); ctx.translate(x, y); halo(340, D.col, 0.4 * soft); ctx.restore(); }
+    stageArt('die', b.dieKind, b, { x, y, q, pop: D.pop, e, end: D.end, gaps: gaps(D), col: D.col, time });   // 보스마다 다른 마지막 (stage.js)
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    if (e < 0.35) gaps(D).forEach((at, i) => {
-      const u = cl((q - at) / 0.18); if (!u) return; const n = 3 + i;
-      for (let j = 0; j < n; j++) { const a = rnd(i * 9 + j + 3) * Math.PI * 2 + time * 0.16 * (j % 2 ? 1 : -1), l = (110 + rnd(i * 5 + j) * 170) * u * (1 + 0.5 * cl(q / D.pop)), w = 0.05 + rnd(i + j * 7) * 0.07, al = (0.3 + 0.12 * Math.sin(time * 19 + i * 3 + j)) * u * cl(1 - e / 0.35);
-        const bg = ctx.createRadialGradient(x, y, 4, x, y, l); bg.addColorStop(0, hexA('#fffbe6', Math.min(1, al * 2.2))); bg.addColorStop(0.35, hexA(D.col, al * 1.3)); bg.addColorStop(1, hexA(D.col, 0)); ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, l, a - w, a + w); ctx.closePath(); ctx.fill(); }
-    });
-    if (e < 0) { ctx.save(); ctx.translate(x, y); halo(50 + 70 * cl(q / D.pop), D.col, 0.2 + 0.45 * cl(q / D.pop) ** 2); ctx.restore(); ctx.restore(); return; }
-    // 풀려남: 부드러운 고리와 따뜻한 빛이 방을 채웠다 가라앉음
-    const warm = cl(e / 0.15) * cl((D.end - q) / (D.end - D.pop)), wg = ctx.createRadialGradient(x, y, 10, x, y, 260 + 420 * cl(e / 0.7)); wg.addColorStop(0, hexA('#fff3cf', 0.6 * warm)); wg.addColorStop(0.4, hexA(D.col, 0.26 * warm)); wg.addColorStop(1, hexA(D.col, 0)); ctx.fillStyle = wg; ctx.fillRect(0, 0, VW, VH);
-    for (const d of [0, 0.22]) { const u = cl((e - d) / 1.1); if (u > 0 && u < 1) strokes(hexA('#fff6dc', 0.7 * (1 - u) ** 1.5), 9 * (1 - u) + 0.8, () => { const r = 16 + 460 * (1 - (1 - u) ** 2.6); ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 7); }); }
-    const fl = cl(1 - e / 0.3) * 0.26 * calm; if (fl > 0) { ctx.fillStyle = hexA('#fff6e0', fl * PF.flash); ctx.fillRect(0, 0, VW, VH); }
+    const fl = e < 0 ? 0 : cl(1 - e / 0.3) * 0.26 * calm; if (fl > 0) { ctx.fillStyle = hexA('#fff6e0', fl * PF.flash); ctx.fillRect(0, 0, VW, VH); }
     ctx.restore();
   }
 
@@ -2132,7 +2122,7 @@
     for (const [x, y] of tiles) grid[y][x] = closed ? 'G' : '.';
   }
   // 그림이 판정보다 큰 보스는 벽에 붙으면 몸이 화면 밖으로 잘림 → 멈춰 있을 때 온몸이 보이는 자리까지 튕겨 나옴
-  const WALL_PAD = { boss: 74, warden: 66, crab: 84, hart: 70 };
+  const WALL_PAD = { boss: 92, warden: 66, crab: 84, hart: 88 };
   function offWall(dt) {
     for (const [k, b] of [['boss', boss], ['warden', warden], ['crab', crab], ['hart', hart]]) {
       if (!b || b.vx || !/^(stun|recover|uncurl|land|idle|dead|tele_)/.test(b.state)) continue;
@@ -2325,7 +2315,10 @@
     return { x: tx * T - 20, y: (ty + 2) * T - 66, w: 60, h: 66, hp: BHP(HART_HP), maxHp: BHP(HART_HP), vx: 0, vy: 0, state: 'sleep', t: 0, face: -1, flash: 0, last: null, phase: 1, again: false, set: 0 };
   }
   const hartGone = b => b.state === 'blink' || b.state === 'thorn';
-  const hartHurt = b => ({ x: b.x - 6, y: b.y - 16, w: b.w + 12, h: b.h + 16 });
+  // 마지막 급 보스는 그림을 크게: 발밑을 축으로 키우고, 맞는 자리도 그림만큼 넓힘 (닿아서 다치는 몸통과 움직임은 그대로)
+  const HUGE = { boss: 1.3, hart: 1.28 }, grown = (b, r, k) => ({ x: cx(b) + (r.x - cx(b)) * k, y: b.y + b.h + (r.y - b.y - b.h) * k, w: r.w * k, h: r.h * k });
+  const huge = (b, k, f) => { const x = cx(b), y = b.y + b.h; ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.translate(-x, -y); f(); ctx.restore(); };
+  const hartHurt = b => grown(b, { x: b.x - 6, y: b.y - 16, w: b.w + 12, h: b.h + 16 }, HUGE.hart);
   function updateHart(dt) {
     const b = hart; if (!b) return;
     b.flash = Math.max(0, b.flash - dt);
@@ -3972,7 +3965,7 @@
   }
   // 균사 군주: 산호 뿔관을 쓴 늙은 왕. 선반버섯 어깨덮개, 균사 수염, 불씨를 품은 뿌리 지팡이. 갓 밑 주름이 안에서 타오른다.
   // 그림은 판정보다 크다: 몸통 접촉 피해는 48×64 그대로, 맞는 판정은 그림에 맞춰 넓힘(bossHurt).
-  const bossHurt = b => ({ x: b.x - 14, y: b.y - 26, w: b.w + 28, h: b.h + 26 });
+  const bossHurt = b => grown(b, { x: b.x - 14, y: b.y - 26, w: b.w + 28, h: b.h + 26 }, HUGE.boss);
   // 자세표 [기울기, 주저앉음, 머리x, 머리y, 갓 각도, 앞손x, 앞손y, 지팡이 각도, 뒷손x, 뒷손y, 구슬 크기, 화난 눈썹]. 상태가 바뀌면 부드럽게 옮겨 감
   const KING = {
     idle: [0, 0, 0, 0, 0, 34, -35, 0.04, -29, -20, 1, 0.5], sleep: [0.03, 13, 6, 5, 0.17, 27, -30, -0.12, -21, -12, 0.55, 0],
@@ -4279,7 +4272,7 @@
       if (st === 'recover') for (let i = 0; i < 2; i++) { const k = (time * 1.3 + i / 2) % 1; dots(hexA('#ffffff', 0.4 * (1 - k)), [[hx + 26 + k * 16, hy + 14 - k * 4, 3 + k * 4]]); }
     }
   }
-  function drawHart(time) { const b = hart; if (b && !hartGone(b)) litSprite(cx(b), b.y + b.h - 72, 122, 12, () => { ctx.translate(cx(b), b.y + b.h); ctx.scale(b.face, 1); lightFlip = b.face; drawHartBody(b, time); }); }
+  function drawHart(time) { const b = hart; if (b && !hartGone(b)) huge(b, HUGE.hart, () => litSprite(cx(b), b.y + b.h - 72, 122, 12, () => { ctx.translate(cx(b), b.y + b.h); ctx.scale(b.face, 1); lightFlip = b.face; drawHartBody(b, time); })); }
 
   // ───────────── 지형지물 그리기 ─────────────
   // 불기둥·달빛 기둥: age<0 예고(가는 빛+바닥 표식), 0~live 다침, 그 뒤 사그라듦
@@ -4892,7 +4885,7 @@
     // 어두운 실루엣 지형 위에서도 보이도록 캐릭터에 지역색 역광(테두리 빛)
     for (const e of enemies) drawEnemyLit(e, time);
     drawStrands(time); if (surges.length && surges[0].kind === 'root') drawSurges(time);
-    for (const [b, f] of [[boss, () => litSprite(cx(boss), boss.y + 10, 130, 12, () => drawBoss(time))], [warden, () => drawWarden(time)], [owl, () => drawOwl(time)], [keeper, () => drawKeeper(time)], [crab, () => drawCrab(time)], [hart, () => drawHart(time)]]) { const a = dieA(b); if (b && a > 0) { ctx.save(); ctx.globalAlpha = a; squish = jelly(b, b.flash > 0, 2.6); f(); squish = 0; ctx.restore(); } }
+    for (const [b, f] of [[boss, () => huge(boss, HUGE.boss, () => litSprite(cx(boss), boss.y + 10, 130, 12, () => drawBoss(time)))], [warden, () => drawWarden(time)], [owl, () => drawOwl(time)], [keeper, () => drawKeeper(time)], [crab, () => drawCrab(time)], [hart, () => drawHart(time)]]) { const a = dieA(b); if (b && a > 0) { ctx.save(); ctx.globalAlpha = a; squish = jelly(b, b.flash > 0, 2.6); f(); squish = 0; ctx.restore(); } }
     for (const q of projs) if (q.rock || q.kind === 'star' || !(q.delay > 0)) drawProj(q, time);
     for (const c of cols) if (c.t >= 0) drawColumn(c.kind, c.x, c.y, c.w, c.h, c.t - c.warn, c.live, c.t / c.warn, time);
     for (const w of waves) drawWave(w, time);
