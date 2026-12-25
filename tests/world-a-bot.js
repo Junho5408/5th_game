@@ -6,7 +6,7 @@
   const B = window.BOT = {
     log: [], tx, row,
     // 기본은 대시만 (사당까지 온 사람). 능력은 o로
-    go(room, x, y, o = {}) { H.setup(room, x, y, { dash: true, claw: false, djump: false, maxHp: 99, bossDead: false, ...o }); P.hp = 99; g.frames(3); B.log = [room]; return true; },
+    go(room, x, y, o = {}) { g.aim = { at: null, by: 'key' }; /* 앞 검사가 마우스로 공격했으면 칼이 포인터 쪽으로 나가므로 키보드로 되돌림 */ H.setup(room, x, y, { dash: true, claw: false, djump: false, maxHp: 99, bossDead: false, ...o }); P.hp = 99; g.frames(3); B.log = [room]; return true; },
     say(name, ok) { if (!ok) B.log.push([name, g.room.id, +tx().toFixed(1), +row().toFixed(1)]); return ok; },
     walk(x) { let n = 0; while (Math.abs(tx() - x) > 0.25 && n++ < 500) { steer(x); g.frames(1); } H.reset(); g.frames(3); return B.say('walk ' + x, Math.abs(tx() - x) < 0.8); },
     land(x, r, max = 300) { let n = 0; while (n++ < max) { steer(x); g.frames(1); if (near(x, r)) break; } H.reset(); g.frames(2); return B.say(`land ${x},${r}`, P.onGround && Math.abs(row() - r) < 0.2); },
