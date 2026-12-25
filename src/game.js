@@ -5769,7 +5769,7 @@
     if (skillBtn) skillBtn.style.visibility = S && (S.ember || S.vine) ? '' : 'hidden'; if (shadeBtn) shadeBtn.style.visibility = S && S.shade ? '' : 'hidden';
     if (mode === 'title' || !room) { INK = '#10201e'; RIM = 'rgba(200,255,232,0.75)'; drawTitle(time); }
     else {
-      const covered = mode === 'ending' && endT >= END_BLOOM + 1.3 || ST.covers();   // 에필로그가 화면을 다 덮은 뒤에는 방을 그리지 않음
+      const covered = mode === 'ending' && endT >= END_BLOOM + 1.3 || ST.covers() || mode === 'shop';   // 에필로그가 화면을 다 덮은 뒤에는 방을 그리지 않음
       if (!covered) {
         const Z = PF.shake ? rageZoom() || ST.zoom() : ST.zoom(); ctx.save(); if (Z) { ctx.translate(Z.x, Z.y); ctx.scale(Z.z, Z.z); ctx.translate(-Z.x, -Z.y); }
         drawWorld(time); if (mode !== 'ending') { drawCome(time); drawRage(time); drawDying(time); } ctx.restore();

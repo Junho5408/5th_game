@@ -56,7 +56,7 @@
     try {
       for (const L of ['ko', 'en']) { g.L10N.set(L); for (const [grow, shards] of [[{}, 0], [{ kept: Object.fromEntries(GR.LIST.map(r => [r.key, 1])), cycle: 1, shop: { slot: 1, u1: 1, red: 1 }, scarf: 'red' }, 9999]]) {
         H.setup('start', 6, 19, { shards, grow, ended: true, nail: 2 }); const before = JSON.stringify(g.S); g.GR.open('shop'); g.S.grow.seen = grow.seen; g.frames(15); for (let i = 0; i < GR.GOODS.length; i++) { g.GR.win.sel = i; g.render(T += 0.2); } g.GR.close(); g.GR.open('cycle'); g.frames(15); g.render(T += 0.2); g.GR.close();
-        g.ST.openJournal(); g.ST.journal.tab = 3; for (let i = 0; i < 16; i++) { g.ST.journal.sel[3] = i; g.render(T += 0.2); } g.mode = 'play'; out.same = (out.same ?? true) && JSON.parse(before).shards === g.S.shards;
+        g.ST.openJournal(); g.ST.journal.tab = 3; for (let i = 0; i < 16; i++) { g.ST.journal.sel[3] = i; g.render(T += 0.2); } g.ST.journal.tab = 0; g.mode = 'play'; out.same = (out.same ?? true) && JSON.parse(before).shards === g.S.shards;
       } }
     } finally { pr.fillText = fill; g.L10N.set('ko'); }
     return out;
@@ -71,7 +71,7 @@
     for (const r of GR.LIST.filter(r => r.kind === 'piece')) { g.S.got[r.key] = true; g.GR.take({ type: 'G', key: r.key }); out.pieces.push(g.S.owned.includes('u3')); } out.shards = g.S.shards - s0;
     const old = g.newSave(); delete old.grow; old.got = { 'mine3:26,6': true, 'cave2:5,19': true, 'hall:6,5': true }; localStorage.setItem(g.PF.slotKey(), JSON.stringify(old)); const m = g.loadSave(); localStorage.removeItem(g.PF.slotKey()); out.old = [GR.count(m), GR.own(m, 'dew'), typeof m.grow];
     H.setup('cave2', 6, 19); H.hold('left'); g.frames(60); H.reset(); out.pick = [!!g.S.got['cave2:5,19'], g.S.shards];
-    g.ST.openJournal(); g.frames(20); for (let i = 0; i < 40 && g.ST.journal.tab !== 3; i++) H.tap('right'); out.tab = [g.ST.journal.tab, g.GR.relics.n]; const a = g.ST.journal.sel[3]; H.tap('right'); H.tap('down'); out.move = [a, g.ST.journal.sel[3]]; H.tap('pause'); out.mode = g.mode; return out;
+    g.ST.openJournal(); g.frames(20); for (let i = 0; i < 40 && g.ST.journal.tab !== 3; i++) H.tap('right'); out.tab = [g.ST.journal.tab, g.GR.relics.n]; const a = g.ST.journal.sel[3]; H.tap('right'); H.tap('down'); out.move = [a, g.ST.journal.sel[3]]; g.ST.journal.tab = 0; H.tap('pause'); out.mode = g.mode; return out;
   });
   check('모은 것 16개는 모두 원래 결정 더미 자리에 있고 이름·이야기가 다름', rel204.place.length === 0 && rel204.names >= 14, JSON.stringify(rel204));
   check('부적 조각 넷이 모이면 문양 하나, 주우면 결정 대신 기록장에', rel204.pieces.join() === 'false,false,false,true' && rel204.shards === 0 && rel204.pick.join() === 'true,0' && rel204.tab.join() === '3,16' && rel204.move[1] === rel204.move[0] + 9 && rel204.mode === 'pause', JSON.stringify(rel204));
