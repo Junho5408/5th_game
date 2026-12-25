@@ -291,7 +291,7 @@
       if (q.price) { const v = String(q.price), y = p.y + 40, tw = 74, x = p.x; c.save(); c.translate(x + sh, y - 4); c.rotate(-0.05); mass(poly([[-tw / 2, -12], [tw / 2 - 8, -13], [tw / 2, 0], [tw / 2 - 9, 13], [-tw / 2, 12]]), q.state === 'short' ? '#c9a08c' : '#efe0b8', -tw / 2, -13, tw, 26, { lw: 1.4, s: 2 }); gem(-17, 0, 4.2); put(v, 9, 6, 18, q.state === 'short' ? '#7a2c22' : '#3a281c', G.FONT, 'center'); c.restore(); }
       const verb = q.state === 'ready' ? UT.take : q.state === 'own' ? (q.wear === 'scarf' ? UT.wear : UT.dust) : q.state === 'worn' ? (q.wear === 'scarf' ? UT.off : UT.wipe) : '', cw = put(String(G.S.shards), 922, 48, 24, bone, G.FONT, 'right'); gem(908 - cw, 40, 5);
       if (q.state === 'short') put(tr(UT.short(q.price - G.S.shards)), 922, 74, 15, '#e0a490', G.FONT, 'right');
-      if (G.TOUCH) { word(tr(UT.close), 72, 512, close); if (verb) word(tr(verb), 872, 512, () => win && act(win.sel), true); } else G.hints([...(verb ? [[G.lab('jump'), tr(verb)]] : []), [G.sys('back'), tr(UT.close), close]], 480, 522, dim);
+      if (G.TOUCH) { word(tr(UT.close), 72, 512, close); if (verb) word(tr(verb), 872, 512, () => win && act(win.sel), true); } else G.hints([...(verb ? [[G.sys('ok'), tr(verb)]] : []), [G.sys('back'), tr(UT.close), close]], 480, 522, dim);
     }
     // 글씨만으로 된 단추: 밑에 실 한 줄
     function word(s, x, y, act2, strong) { const c = C(), w = put(s, x, y, 24, strong ? '#fff' : bone, G.DISPLAY, 'center'); strokes(strong ? gold : 'rgba(236,228,204,0.4)', 1.6, () => { c.moveTo(x - w / 2 - 6, y + 9); c.quadraticCurveTo(x, y + 13, x + w / 2 + 6, y + 8); }); G.zone(x - 64, y - 36, 128, 56, act2); return w; }

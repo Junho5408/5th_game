@@ -217,7 +217,7 @@
 
   // 화면 글
   const UI = {
-    talk: '말 걸기', look: '기억 만지기', next: '다음', skip: '건너뛰기', pick: '고르기', ok: '결정', flip: '빛과 그늘 뒤집기', light: '밝은 쪽', shade: '그늘 쪽', close: '닫기', mem: '기억', turn: '넘기기', tapNext: '화면을 눌러 넘기기',
+    talk: '말 걸기', look: '기억 만지기', next: '다음', skip: '건너뛰기', pick: '고르기', ok: '정하기', flip: '빛과 그늘 뒤집기', light: '밝은 쪽', shade: '그늘 쪽', close: '닫기', mem: '기억', turn: '넘기기', tapNext: '화면을 눌러 넘기기',
     took: '부탁을 맡았다', done: '부탁을 들어주었다', gem: '포자 결정', deliver: '편지를 곁에 놓아두었다', enough: '들려줄 이야기가 생겼다', chain: '이어 울린 고리',
     journal: '기록장', tabs: ['인물', '부탁', '기억', '모은 것'], nobody: '아직 만난 이가 없다', noquest: '아직 맡은 부탁이 없다', unknown: '? ? ?', where: '지금 있는 곳', riding: '갓 위', charm: '정표', reward: '받은 것', prog: '지금까지', dawn: '마중', flipNote: '달그림자를 얻으면 뒤집어 볼 수 있다', notyet: '어딘가에 아직 떠 있다', view: '펼쳐 보기', garland: '끝낸 부탁의 정표는 숲 입구 휴식처에 걸린다',
   };
@@ -728,7 +728,7 @@
         const n = D.ask.length, U = window.UIK, bh = 44, by = y - 14 - n * (bh + 8); c.font = `22px ${G.DISPLAY}`; const bw = Math.min(520, Math.max(...D.ask.map(a => c.measureText(tr(a)).width)) + 70), bx = x + w - bw;
         U.pool(bx - 10, by - 6, bw + 20, n * (bh + 8) + 12, 0.95);
         D.ask.forEach((a, i) => { const yy = by + i * (bh + 8), sel = i === D.sel; U.word(tr(a), bx + 40, yy + 30, { size: 22, on: sel, max: bw - 60, act: null }); G.zone(bx, yy, bw, bh, () => { talk && asking() && choose(i); }, () => { if (talk && talk.sel !== i) { talk.sel = i; G.snd('tick'); } }); });
-        if (!G.TOUCH) G.hints([[G.sys('move'), tr(UI.pick)], [G.lab('jump'), tr(UI.ok)]], x + w - 126, y + 32, DIM);
+        if (!G.TOUCH) G.hints([[G.sys('move'), tr(UI.pick)], [G.sys('ok'), tr(UI.ok)]], x + w - 126, y + 32, DIM);
       } else { if (G.TOUCH) tapButton(tr(UI.skip), x + w - 124, y + 16, 104, skipTalk); else G.hints([[G.lab('jump'), tr(UI.next)], [G.lab('dash'), tr(UI.skip)]], x + w - 126, y + 32, DIM); G.zone(0, 0, W0, H0, advance); }
     }
     function dark(a = 1) { const c = G.ctx; c.fillStyle = `rgba(5,8,11,${a})`; c.fillRect(0, 0, W0, H0); }

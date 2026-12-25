@@ -209,7 +209,7 @@
       const hole = k => a0 + 38 + k * 34; for (let k = 0; k < cap; k++) { const q = hole(k), yy = sy + wav((q - a0) / L); c.fillStyle = 'rgba(8,34,40,0.72)'; c.beginPath(); c.ellipse(q, yy, 9, 5, 0, 0, 7); c.fill(); }
       let k = 0; for (const id of S.equipped) { const n = G.WD.sigils[id].cost, q = n ? hole(k + (n - 1) / 2) : a0 + 14, yy = sy + wav((q - a0) / L); if (n > 1) { c.strokeStyle = '#f3e6bd'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(hole(k), yy); c.lineTo(hole(k + n - 1), yy); c.stroke(); } if (Q.id === id) G.d.halo2(q, yy, 30, 'rgba(255,226,150,0.6)'); G.amulet(q, yy, 14.5, id, { col: sigilCol(id) }); k += n; } }
     rest.forEach((it, i) => { const n = nS + i, lab = { nail: '잎칼 벼리기', thread: '실뿌리 길', leave: '일어나기' }[it.kind], off = it.kind === 'nail' && S.shards < G.NAIL_COST, q = word(lab, x + w - 176, y1 + 24 + i * rs, { on: n === o.sel, off, act: () => o.act(n), hover: () => o.hover(n), pad: G.TOUCH ? 6 : 1, max: 160 }); o.layout.rows.push({ x: q.x, y: q.y, w: Math.min(q.w, x + w - q.x), h: rs - 2 }); });
-    if (!G.TOUCH) G.hints([[G.PF.sys(nS ? 'move4' : 'move'), '고르기'], [G.PF.device === 'pad' ? G.PF.sys('ok') : G.lab('jump'), Q.kind === 'sigil' ? S.equipped.includes(Q.id) ? '빼기' : '꽂기' : '정하기'], [G.PF.sys('back'), '닫기']], x + w - 190, y + h - 14);
+    if (!G.TOUCH) G.hints([[G.PF.sys(nS ? 'move4' : 'move'), '고르기'], [G.PF.sys('ok'), Q.kind === 'sigil' ? S.equipped.includes(Q.id) ? '빼기' : '꽂기' : '정하기'], [G.PF.sys('back'), '닫기']], x + w - 190, y + h - 14);
   }
 
   // ───────────── 멈춤: 나그네 곁의 글자 ─────────────
