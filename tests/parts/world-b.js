@@ -1,6 +1,6 @@
   // 160. 2·3스테이지에 이어진 새 방: 실제 물리로 지나갈 수 있고, 들어가면 다시 나올 수 있음 (이단 점프 없이)
   const roads160 = await page.evaluate(() => {
-    const g = window.__game, W = g.WB, out = {}, P = g.P, tx = () => (P.x + 8) / 24, row = () => (P.y + P.h) / 24 - 1, steer = x => { const d = x - tx(); g.held.right = d > 0.2; g.held.left = d < -0.2; };
+    window.__game.aim = { at: null, by: null }; const g = window.__game, W = g.WB, out = {}, P = g.P, tx = () => (P.x + 8) / 24, row = () => (P.y + P.h) / 24 - 1, steer = x => { const d = x - tx(); g.held.right = d > 0.2; g.held.left = d < -0.2; };
     const tap = (k, n = 1) => { g.press(k); g.frames(n); g.release(k); }, near = r => P.onGround && Math.abs(row() - r) < 0.25;
     const go = (room, x, y, o = {}) => { H.setup(room, x, y, { claw: true, dash: true, djump: false, maxHp: 99, bossDead: true, crabDead: true, ember: true, ...o }); P.hp = 99; P.inv = 999; g.frames(2); };
     const walk = x => { let n = 0; while (Math.abs(tx() - x) > 0.25 && n++ < 500) { steer(x); g.frames(1); } H.reset(); g.frames(4); return Math.abs(tx() - x) < 0.9; };
@@ -48,7 +48,7 @@
 
   // (이어서) 3스테이지의 새 방: 별·폭포·빛살을 뒤집어 가며 실제 물리로 지나감. 위에서 만든 봇의 손발(R160)을 같이 씀
   const moon161 = await page.evaluate(() => {
-    const g = window.__game, W = g.WB, out = {}, P = g.P, { go, walk, land, hop, glide, cast, cut, zip, until, flip, leave, drop, climb, tap, near, tx, row, steer, ok, board, swim, chimney, L } = window.R160;
+    window.__game.aim = { at: null, by: null }; const g = window.__game, W = g.WB, out = {}, P = g.P, { go, walk, land, hop, glide, cast, cut, zip, until, flip, leave, drop, climb, tap, near, tx, row, steer, ok, board, swim, chimney, L } = window.R160;
     const V = { glide: true, vine: true }, A = { glide: true, vine: true, shade: true }, dark = v => { if ((g.phase === 1) !== v) flip(); return (g.phase === 1) === v; };
     // 굳은 별 디딤: 빛에서 별이 x 근처에 올 때까지 기다렸다 굳히고, 그 별로 뛰어오름
     const stars = () => W.starList().filter(s => s.k > 0.9).map(s => [s.x / 24, s.y / 24]), onto = s => { let n = 0; g.press('jump'); while (n++ < 200) { steer(s[0]); g.frames(1); if (n > 8 && P.onGround) break; } H.reset(); g.frames(2); return P.onGround && Math.abs(tx() - s[0]) < 1.6 && Math.abs(row() - s[1]) < 2; };
@@ -97,7 +97,7 @@
 
   // 163. 새 적 셋: 구르는 옹기, 풍로, 석등나방
   const foes163 = await page.evaluate(() => {
-    const g = window.__game, W = g.WB, P = g.P, out = {}, A = { claw: true, dash: true, ember: true, glide: true, vine: true, shade: true, maxHp: 99, bossDead: true };
+    window.__game.aim = { at: null, by: null }; const g = window.__game, W = g.WB, P = g.P, out = {}, A = { claw: true, dash: true, ember: true, glide: true, vine: true, shade: true, maxHp: 99, bossDead: true };
     const only = (room, x, y, type, px, py) => { H.setup(room, px, py, { ...A, noEnemies: false }); const e = g.enemies.find(q => q.type === type); for (const q of g.enemies) if (q !== e) q.dead = true; e.x = x * 24; e.y = (y + 1) * 24 - e.h; e.hx = e.x; e.hy = e.y; P.hp = 99; P.inv = 0; P.vx = 0; e.woke = false; e.st = 'idle'; e.t = 0; return e; }, slash = d => { g.held[d] = true; g.frames(1); H.reset(); g.press('attack'); g.frames(1); g.release('attack'); g.frames(14); };
     // 옹기: 멀리서는 가만히, 가까이 가면 떨다가 구르고, 구를 때는 튕겨 내고, 벽에 부딪혀 어지러울 때 베임
     let e = only('kiln4', 40, 19, 'jar', 20, 19), n = 0; g.frames(120); out.asleep = e.st === 'idle' && !e.woke; P.x = 44 * 24; const seen = []; while (n++ < 400 && !seen.includes('dizzy')) { g.frames(1); if (seen[seen.length - 1] !== e.st) seen.push(e.st); P.inv = 9; } out.jar = seen.join('>');
@@ -119,7 +119,7 @@
 
   // 164. 겹달 골짜기의 규칙: 빛에서는 흐르고 그림자에서는 굳음. 어디에서 뒤집어도 갇히지 않음
   const still164 = await page.evaluate(() => {
-    const g = window.__game, W = g.WB, P = g.P, out = {}, A = { claw: true, dash: true, ember: true, glide: true, vine: true, shade: true, maxHp: 99, bossDead: true }, tap = k => { g.press(k); g.frames(1); g.release(k); };
+    window.__game.aim = { at: null, by: null }; const g = window.__game, W = g.WB, P = g.P, out = {}, A = { claw: true, dash: true, ember: true, glide: true, vine: true, shade: true, maxHp: 99, bossDead: true }, tap = k => { g.press(k); g.frames(1); g.release(k); };
     const flip = () => { let n = 0; while (P.flipCd > 0 && n++ < 60) g.frames(1); tap('shade'); g.frames(4); }, star = () => W.starList().map(s => s.x).join();
     H.setup('moon1', 12, 19, A); let a = star(); g.frames(20); out.flow = star() !== a; flip(); a = star(); g.frames(60); out.still = star() === a;
     P.hp = 99; P.inv = 0; const s = W.starList().find(q => q.k > 0.9 && q.x > 14 * 24); P.x = s.x - 8; P.y = s.y - 80; P.vy = 0; g.frames(50); out.stand = P.onGround && P.y + P.h < s.y + 2 && P.hp === 99; flip(); P.x = 12 * 24; P.shadeT = 0; P.inv = 0; const h = P.hp; for (let i = 0; i < 300 && P.hp === h; i++) { const q = W.starList().find(z => z.k > 0.9 && z.x > 14 * 24); if (q) { P.x = q.x - 8; P.y = q.y - 15; P.vy = 0; P.shadeT = 0; P.inv = Math.min(P.inv, 0); } g.frames(1); } out.hurt = h - P.hp;
@@ -140,7 +140,7 @@
 
   // 165. 기억의 회랑: 여섯 보스를 이겨야 열리고, 잇달아 겨루고, 져도 잃지 않고, 기록과 목도리가 남음
   const rush165 = await page.evaluate(() => {
-    const g = window.__game, W = g.WB, P = g.P, out = {}, A = { claw: true, dash: true, ember: true, glide: true, vine: true, shade: true, maxHp: 7, wardenDead: true, owlDead: true, fenDead: true, bossDead: true, crabDead: true }, up = () => { g.press('up'); g.frames(2); g.release('up'); g.frames(90); };
+    window.__game.aim = { at: null, by: null }; const g = window.__game, W = g.WB, P = g.P, out = {}, A = { claw: true, dash: true, ember: true, glide: true, vine: true, shade: true, maxHp: 7, wardenDead: true, owlDead: true, fenDead: true, bossDead: true, crabDead: true }, up = () => { g.press('up'); g.frames(2); g.release('up'); g.frames(90); };
     H.setup('memory', 28, 17, A); up(); out.locked = !W.rush && g.room.id === 'memory';
     H.setup('frost4', 38, 19, { ...A, hartDead: true }); g.frames(10); H.hold('right'); let n = 0; while (g.room.id === 'frost4' && n++ < 400) g.frames(1); H.reset(); g.frames(40); out.door = g.room.id;
     H.setup('memory', 28, 17, { ...A, hartDead: true, shards: 77 }); P.hp = 3; P.gauge = 20; up(); const seen = [], hps = []; out.start = [!!W.rush, P.hp];
@@ -160,11 +160,11 @@
 
   // 166. 별길 시험은 넘어져도 잃지 않음. 새 문양 둘, 항아리의 결정은 한 번만, 예전 저장도 읽힘
   const bits166 = await page.evaluate(() => {
-    const g = window.__game, W = g.WB, P = g.P, out = {}, A = { claw: true, dash: true, ember: true, glide: true, vine: true, shade: true, maxHp: 7, bossDead: true, crabDead: true }, tap = k => { g.press(k); g.frames(1); g.release(k); };
+    window.__game.aim = { at: null, by: null }; const g = window.__game, W = g.WB, P = g.P, out = {}, A = { claw: true, dash: true, ember: true, glide: true, vine: true, shade: true, maxHp: 7, bossDead: true, crabDead: true }, tap = k => { g.press(k); g.frames(1); g.release(k); };
     H.setup('moon6', 8, 19, A); P.hp = 3; H.hold('right'); g.frames(40); H.reset(); g.frames(200); out.fall = [P.hp, g.room.id, P.dead, W.trial.n >= 1]; for (let i = 0; i < 3; i++) { P.x = 12 * 24; P.y = 21 * 24; g.frames(200); } out.fall2 = [P.hp, P.dead];
     H.setup('kiln1', 10, 19, A); g.S.owned = ['j', 'k']; g.S.equipped = []; tap('skill'); g.frames(2); const one = g.embers.length; g.frames(120); g.S.equipped = ['j']; tap('skill'); g.frames(2); out.twin = [one, g.embers.length];
     const spit = eq => { H.setup('kiln1', 10, 19, A); g.S.owned = ['j', 'k']; g.S.equipped = eq; P.inv = 99; P.gauge = 0; g.projs.push({ x: P.x + 60, y: P.y, w: 12, h: 12, vx: 0, vy: 0, g: 0, life: 5, color: '#fff' }); tap('shade'); g.frames(3); return [g.projs.length, P.gauge > 0]; }; out.dust = [spit([]), spit(['k'])];
-    H.setup('kiln4', 20, 19, A); const p = W.B.pots.find(q => q.y > 18 * 24 && q.x > 16 * 24), hit = () => { const q = W.B.pots[p.i]; P.x = q.x - 26; P.y = 20 * 24 - 30; P.face = 1; H.hold('right'); g.frames(1); H.reset(); tap('attack'); g.frames(10); return q.gone; }; const a = hit(), paid = g.S.pots.kiln4; g.loadRoom('kiln4', { x: 20, y: 19 }); g.clearEnemies(); out.pot = [a, paid > 0, W.B.pots[p.i].gone, W.B.pots[p.i].paid];
+    H.setup('kiln4', 20, 19, A); const p = W.B.pots.find(q => q.y > 18 * 24 && q.x > 16 * 24), hit = () => { const q = W.B.pots[p.i]; P.x = q.x - 26; P.y = 20 * 24 - 30; P.face = 1; H.hold('right'); g.frames(1); H.reset(); tap('attack'); g.frames(10); return q.gone; }; const a = hit(), paid = (g.S.pots || {}).kiln4; g.loadRoom('kiln4', { x: 20, y: 19 }); g.clearEnemies(); out.pot = [a, paid > 0, W.B.pots[p.i].gone, W.B.pots[p.i].paid];
     // 이 지역이 생기기 전의 저장
     const old = { ...g.newSave(), hp: 5, bossDead: true, shards: 9 }; for (const k of ['rush', 'pots', 'trials', 'scarfOff']) delete old[k]; localStorage.setItem('sporewood-save-v1', JSON.stringify(old)); const back = g.loadSave(); out.old = [!!back, back && back.shards]; H.setup('kiln4', 20, 19, {}); Object.assign(g.S, g.migrate ? g.migrate(back) : back); for (const id of ['kiln4', 'moon6', 'memory']) { g.loadRoom(id, { x: 4, y: 19 }); g.frames(30); g.render(1); } out.scarf = W.scarf(); return out;
   });
