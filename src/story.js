@@ -755,10 +755,10 @@
     }
     // 작은 알림 그림: 위쪽 가운데, 틀 없이 어두운 바탕에 글 두 줄
     function drawNote() {
-      const n = note; if (!n || G.bannerUp) return; const c = G.ctx, k = G.TOUCH ? 1.15 : 1, a = cl(n.t / 0.25) * cl((n.dur - n.t) / 0.4), z = 14 * k * Math.min(1.25, G.textScale()); c.save(); c.globalAlpha = a; c.font = `${19 * k}px ${G.DISPLAY}`; const w1 = Math.min(420, c.measureText(n.title).width); c.font = `${z}px ${G.FONT}`; const w2 = Math.min(420, c.measureText(n.sub).width), ic = n.icon ? 46 : 0, w = Math.max(w1, w2) + ic, h = 54 * k, x = W0 / 2 - w / 2, y = (G.TOUCH ? 64 : 54) - 8 * (1 - ez(n.t / 0.25));   // 위에 늘어진 체력 줄 아래
-      window.UIK.pool(x - 34, y - 4, w + 68, h + 8, 0.8);
+      const n = note; if (!n || G.bannerUp) return; const c = G.ctx, k = G.TOUCH ? 1.15 : 1, a = cl(n.t / 0.25) * cl((n.dur - n.t) / 0.4), z = 16 * k * Math.min(1.25, G.textScale()); c.save(); c.globalAlpha = a; c.font = `${24 * k}px ${G.DISPLAY}`; const w1 = Math.min(420, c.measureText(n.title).width); c.font = `${z}px ${G.FONT}`; const w2 = Math.min(420, c.measureText(n.sub).width), ic = n.icon ? 46 : 0, w = Math.max(w1, w2) + ic, h = 62 * k, x = W0 / 2 - w / 2, y = (G.TOUCH ? 64 : 54) - 8 * (1 - ez(n.t / 0.25));   // 위에 늘어진 체력 줄 아래
+      window.UIK.pool(x - 40, y - 4, w + 80, h + 8, 0.94);
       if (n.icon === 'orb') orb(x + 18, y + h / 2, 12, n.t, 1); else if (n.icon) c.drawImage(charmPic(n.icon), x - 6, y + h / 2 - 23, 46, 46);
-      c.textAlign = 'left'; c.font = `${19 * k}px ${G.DISPLAY}`; c.fillStyle = '#fff6df'; c.fillText(n.title, x + ic, y + 24 * k, 420); c.font = `${z}px ${G.FONT}`; c.fillStyle = BONE; c.fillText(n.sub, x + ic, y + 43 * k, 420); c.restore();
+      c.textAlign = 'left'; c.font = `${24 * k}px ${G.DISPLAY}`; c.fillStyle = '#fff6df'; c.fillText(n.title, x + ic, y + 27 * k, 420); c.font = `${z}px ${G.FONT}`; c.fillStyle = BONE; c.fillText(n.sub, x + ic, y + 51 * k, 420); c.restore();
     }
     const charms = {};   // 줄에 걸린 정표는 한 번만 그려 둠
     function charmPic(id) { if (charms[id]) return charms[id]; const q = document.createElement('canvas'); q.width = q.height = 120; G.on(q.getContext('2d'), () => { G.ctx.translate(60, 60); G.ctx.scale(3, 3); CHARM[id](0.6); }); return charms[id] = q; }
@@ -943,7 +943,7 @@
       const g = c.createLinearGradient(0, 330, 0, 430); g.addColorStop(0, 'rgba(3,7,9,0)'); g.addColorStop(1, 'rgba(3,7,9,0.97)'); c.save(); c.globalAlpha = ez(D.t / 0.3); c.fillStyle = g; c.fillRect(0, 330, W0, 210); c.restore();
       c.save(); c.translate(x + 82, y + 84); G.draw.halo(92, letter ? '#7a94c4' : '#6fae98', 0.4); c.restore();   // 틀 없이, 말하는 이가 어둠 속에 서 있음
       if (letter) { c.save(); c.translate(x + 82, y + 76); c.scale(4.6, 4.6); CHARM.letters(t); c.restore(); } else if (D.who) { const k = facts(); c.save(); c.beginPath(); c.rect(x - 48, 0, 236, H0); c.clip(); big(D.who, x + 82 + FACE[D.who][1], y + 124 + FACE[D.who][2], FACE[D.who][0], 1, t, { ...stateOf(D.who, k, D.npc), talk: sp, bow: D.who === 'post' ? Math.max(0, sw(D.t, 1.7)) * 0.7 : 0, ride: false }); c.restore(); }
-      const name = tr(letter ? LETTERS[line.w].to : WHO[D.who].name); c.textAlign = 'left'; c.font = `24px ${G.DISPLAY}`; c.fillStyle = BONE; c.fillText(name, x + 164, y + 40); const nw = c.measureText(name).width; if (!letter) { c.font = `13px ${G.FONT}`; c.fillStyle = DIM; c.fillText(tr(WHO[D.who].kind), x + 176 + nw, y + 39); }
+      const name = tr(letter ? LETTERS[line.w].to : WHO[D.who].name); c.textAlign = 'left'; const zk = Math.min(1.3, G.textScale()), ny = y + 40 - (zk - 1) * 26; c.font = `${24 * Math.min(1.15, zk)}px ${G.DISPLAY}`; c.fillStyle = BONE; c.fillText(name, x + 164, ny); const nw = c.measureText(name).width; if (!letter) { c.font = `${14 * zk}px ${G.FONT}`; c.fillStyle = 'rgba(236,228,204,0.8)'; c.fillText(tr(WHO[D.who].kind), x + 178 + nw, ny - 1, 300); }
       const face0 = letter ? G.DISPLAY : G.FONT, key0 = line.text + G.textScale(); if (D.wrapKey !== key0) { D.wrapKey = key0; D.size = fit(line.text, letter ? 25 : 23, face0, 660, z => z > 27 ? 2 : 3); c.font = `${D.size}px ${face0}`; D.wrapped = G.wrap(line.text, 660); } c.font = `${D.size}px ${face0}`; const lh0 = D.wrapped.length > 2 ? 33 : Math.max(33, D.size * 1.36);
       let left = Math.floor(D.n); c.fillStyle = letter ? '#fff3d8' : '#fbf6e6'; D.wrapped.forEach((s, i) => { if (left > 0) c.fillText(s.slice(0, left), x + 164, y + (D.wrapped.length > 2 ? 72 : 78) + i * lh0); left -= s.length + 1; });
       if (full && !asking()) { c.save(); c.translate(x + w - 38, y + h - 30 + sw(t, 5) * 2.4); poly([[-8, -4], [8, -4], [0, 7]])(); c.fillStyle = GOLD; c.fill(); c.restore(); }
@@ -1094,16 +1094,16 @@
       if (!dim) big(id, x + FACE[id][1] * r / 58, y + (50 + FACE[id][2]) * r / 58, FACE[id][0] * r / 58, 1, t, { ...stateOf(id, k), ride: false }); c.restore();
       c.beginPath(); c.arc(x, y, r, 0, 7); c.strokeStyle = dim ? INKS.dim : INKS.fg; c.lineWidth = 1.6; c.stroke();
     }
-    const put = (s, x, y, size, col, font = G.FONT, align = 'left', max) => { const c = G.ctx; c.font = `${size}px ${font}`; c.textAlign = align; c.fillStyle = inkOf(col); max ? c.fillText(s, x, y, max) : c.fillText(s, x, y); return c.measureText(s).width; };
-    const block = (s, x, y, size, col, w, lh = 1.6) => { const c = G.ctx; c.font = `${size}px ${G.FONT}`; c.textAlign = 'left'; c.fillStyle = inkOf(col); const ls = G.wrap(s, w); ls.forEach((v, i) => c.fillText(v, x, y + i * size * lh)); return y + ls.length * size * lh; };
+    const put = (s, x, y, size, col, font = G.FONT, align = 'left', max) => { const c = G.ctx; c.font = `${(size * G.textK(size)).toFixed(1)}px ${font}`; c.textAlign = align; c.fillStyle = inkOf(col); max ? c.fillText(s, x, y, max) : c.fillText(s, x, y); return c.measureText(s).width; };
+    const block = (s, x, y, size, col, w, lh = 1.6) => { const c = G.ctx; if (G.textK(size) > 1) { size *= G.textK(size); lh = 1.45; } c.font = `${size}px ${G.FONT}`; c.textAlign = 'left'; c.fillStyle = inkOf(col); const ls = G.wrap(s, w); ls.forEach((v, i) => c.fillText(v, x, y + i * size * lh)); return y + ls.length * size * lh; };
     // 기록장의 줄: 상자 없음. 고른 줄 앞에만 붉은 먹으로 잎칼
     const dot = (x, y, r, full) => { const c = G.ctx; c.beginPath(); c.arc(x, y, r, 0, 7); if (full) { c.fillStyle = INKS.fg; c.fill(); } else { c.strokeStyle = INKS.mid; c.lineWidth = 1.4; c.stroke(); } };
     function rowBox(x, y, w, h, on, act, i) { if (on) window.UIK.mark(x + 5, y + h / 2, 'paper', 18); G.zone(x, y, w, h, () => { if (!jr) return; if (jr.sel[jr.tab] === i) act && act(); else { jr.sel[jr.tab] = i; G.snd('tick'); if (G.TOUCH && act) act(); } }); }
     function drawJournal(t) {
       const c = G.ctx, k = facts(), s = k.s, X = 44, Y = 26, W = 872, H = 488; c.fillStyle = '#060a0d'; c.fillRect(0, 0, W0, H0); window.UIK.paper(X, Y, W, H);
       put(tr(UI.journal), X + 34, Y + 50, 30, BONE, G.DISPLAY);
-      UI.tabs.forEach((n, i) => { const x = X + 166 + i * 124, on = jr.tab === i; put(tr(n), x + 58, Y + 48, 21, on ? '#fff' : DIM, G.DISPLAY, 'center'); if (on) { const tw = c.measureText(tr(n)).width; c.strokeStyle = INKS.hot; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); c.moveTo(x + 58 - tw / 2 - 3, Y + 57); c.quadraticCurveTo(x + 58, Y + 60, x + 58 + tw / 2 + 4, Y + 56); c.stroke(); } G.zone(x, Y + 16, 118, 48, () => setTab(i)); });
-      made = 0; if (G.TOUCH) tapButton(tr(UI.close), X + W - 122, Y + 24, 92, closeJournal, 1); else put(jr.tab !== 2 ? '' : `${tr(UI.mem)} ${k.mem} / ${MEMS.length}`, X + W - 34, Y + 48, 15, DIM, G.FONT, 'right');
+      let tx = X + 34 + c.measureText(tr(UI.journal)).width + 48; UI.tabs.forEach((n, i) => { const on = jr.tab === i, tw = put(tr(n), tx, Y + 48, 21, on ? '#fff' : DIM, G.DISPLAY); if (on) { c.strokeStyle = INKS.hot; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); c.moveTo(tx - 3, Y + 57); c.quadraticCurveTo(tx + tw / 2, Y + 60, tx + tw + 4, Y + 56); c.stroke(); } G.zone(tx - 18, Y + 16, tw + 36, 48, () => setTab(i)); tx += tw + 40; });   // 갈래 사이는 글 폭과 상관없이 늘 같음
+      made = 0; if (G.TOUCH) tapButton(tr(UI.close), X + W - 122, Y + 24, 92, closeJournal, 1); else put(jr.tab !== 2 ? '' : `${k.mem} / ${MEMS.length}`, X + W - 34, Y + 48, 15, DIM, G.FONT, 'right');
       const top = Y + 82, DX = X + 346, DW = W - 346 - 38;
       if (jr.tab === 0) {
         IDS.forEach((id, i) => { const y = top + i * 46, met = s.met[id], on = jr.sel[0] === i; rowBox(X + 28, y, 290, 41, on, null, i); circleFace(id, X + 56, y + 20.5, 17, on ? t : i, k, !met); if (met) put(tr(WHO[id].name), X + 86, y + 28, 20, on ? '#fff' : BONE, G.DISPLAY); });
@@ -1117,7 +1117,7 @@
       } else if (jr.tab === 1) {
         const list = Object.keys(QUESTS).filter(q => k.q(q)).sort((a, b) => k.q(a) - k.q(b)); jr.sel[1] = Math.min(jr.sel[1], Math.max(0, list.length - 1));
         if (!list.length) put(tr(UI.noquest), W0 / 2, top + 170, 18, DIM, G.FONT, 'center');
-        const rh = list.length > 9 ? 29.5 : 38; list.forEach((q, i) => { const y = top + i * rh, on = jr.sel[1] === i, fin = k.q(q) === 2; rowBox(X + 28, y, 290, rh - 4, on, null, i); dot(X + 48, y + rh / 2 - 2, 4, fin); put(tr(QUESTS[q].name), X + 66, y + rh / 2 + 4.5, rh > 30 ? 18 : 16, on ? '#fff' : fin ? DIM : BONE, G.DISPLAY); if (QUESTS[q].max > 1) put(`${progress(q, k)} / ${QUESTS[q].max}`, X + 304, y + rh / 2 + 3, 13, DIM, G.FONT, 'right'); });
+        const rh = list.length > 9 ? 29.5 : 38; list.forEach((q, i) => { const y = top + i * rh, on = jr.sel[1] === i, fin = k.q(q) === 2; rowBox(X + 28, y, 290, rh - 4, on, null, i); dot(X + 48, y + rh / 2 - 2, 4, fin); put(tr(QUESTS[q].name), X + 66, y + rh / 2 + 4.5, rh > 30 ? 18 : 16, on ? '#fff' : fin ? DIM : BONE, G.DISPLAY, 'left', QUESTS[q].max > 1 ? 188 : 236); if (QUESTS[q].max > 1) put(`${progress(q, k)} / ${QUESTS[q].max}`, X + 304, y + rh / 2 + 3, 13, DIM, G.FONT, 'right'); });
         const q = list[jr.sel[1]]; if (q) {
           const o = QUESTS[q], fin = k.q(q) === 2; circleFace(o.who, DX + 44, top + 44, 42, t, k); put(tr(o.name), DX + 106, top + 42, 30, '#fff', G.DISPLAY); put(tr(WHO[o.who].name), DX + 108, top + 68, 16, DIM); const mail = fin && q === 'letters'; let y = mail ? top + 92 : block(tr(o.desc), DX, top + 128, 18, fin ? DIM : BONE, DW);
           if (o.max > 1 && !fin) { put(tr(UI.prog), DX, y + 22, 15, DIM); for (let i = 0; i < o.max; i++) dot(DX + 100 + i * 20, y + 17, 5, i < progress(q, k)); y += 34; }
@@ -1126,15 +1126,25 @@
         put(tr(UI.garland), X + 34, Y + H - 24, 14, DIM);
       } else if (jr.tab === 3) G.relics.draw({ X, Y, W, H, top, sel: jr.sel[3], t, pick: i => { if (jr) { jr.sel[3] = i; G.snd('tick'); } } });   // 모은 것 (growth.js)
       else {
-        const cw = 124, ch = 54, n = ALL.length + (s.dawn ? 1 : 0); put(tr(UI.traces), X + 34, top + 218, 17, '#bfe8d8', G.DISPLAY); put(`${tr(UI.trace)} ${k.trace} / ${TRACES.length}`, X + W - 34, top + 218, 15, DIM, G.FONT, 'right'); 
+        const cw = 122, ch = 58, n = ALL.length + (s.dawn ? 1 : 0); put(tr(UI.traces), X + 34, top + 218, 17, '#bfe8d8', G.DISPLAY); put(`${tr(UI.trace)} ${k.trace} / ${TRACES.length}`, X + W - 34, top + 218, 15, DIM, G.FONT, 'right'); 
         for (let i = 0; i < n; i++) {
-          const m = ALL[i], col = i % 6, row = Math.floor(i / 6), x = X + 32 + col * (cw + 12.8), y = top + [0, 98, 242][Math.min(2, row)], v = m && bag(m)[m.id], on = jr.sel[2] === i; if (!m) { rowBox(X + W - 214, Y + H - 46, 180, 32, on, jrOpen, i); put(tr(UI.dawn), X + W - 124, Y + H - 24, 18, '#ffe9a8', G.DISPLAY, 'center'); continue; }
-          G.roundRect(x, y, cw, ch, 9); c.save(); c.clip(); const th = v && thumb(m.id, 0), th2 = v === 3 && thumb(m.id, 1); if (th) c.drawImage(th, x, y, cw, ch); else { c.fillStyle = 'rgba(70,36,18,0.14)'; c.fill(); } if (th2) { c.beginPath(); c.moveTo(x + cw, y); c.lineTo(x + cw, y + ch); c.lineTo(x + cw * 0.42, y + ch); c.lineTo(x + cw * 0.62, y); c.closePath(); c.clip(); c.drawImage(th2, x, y, cw, ch); } c.restore();
-          if (!v) orb(x + cw / 2, y + ch / 2, 8, 0.9, 0, i >= MEMS.length); G.roundRect(x, y, cw, ch, 9); c.strokeStyle = on ? INKS.hot : INKS.dim; c.lineWidth = on ? 2.6 : 1.1; c.stroke(); if (on) window.UIK.mark(x + 18, y + ch / 2, 'paper', 18);
-          if (v) put(tr(m.title), x + cw / 2, y + ch + 20, 15, on ? '#fff' : BONE, G.DISPLAY, 'center', cw + 8); G.zone(x, y, cw, ch + 28, () => { if (!jr) return; if (jr.sel[2] === i || G.TOUCH) { jr.sel[2] = i; jrOpen(); } else { jr.sel[2] = i; G.snd('tick'); } });
+          const m = ALL[i], col = i % 6, row = Math.floor(i / 6), x = X + 32 + col * (cw + 12.8), y = top + [2, 104, 244][Math.min(2, row)], v = m && bag(m)[m.id], on = jr.sel[2] === i; if (!m) { rowBox(X + W - 214, Y + H - 46, 180, 32, on, jrOpen, i); put(tr(UI.dawn), X + W - 124, Y + H - 24, 18, '#ffe9a8', G.DISPLAY, 'center'); continue; }
+          // 기억은 줄에 집게로 건 그림이고, 흔적은 벽에서 떠 온 둥근 탁본. 아직 못 본 것은 빈 집게와 달 구슬만
+          const cx0 = x + cw / 2, wall = i >= MEMS.length, rope = q => y - 9 + 7 * (1 - (2 * (q - X - 20) / (W - 40) - 1) ** 2);
+          if (!wall && !col) { c.strokeStyle = INKS.mid; c.lineWidth = 1.5; c.beginPath(); for (let q = X + 20; q <= X + W - 20; q += 12) c.lineTo(q, rope(q)); c.stroke(); }
+          c.save(); c.translate(cx0, wall ? y + ch / 2 : rope(cx0)); c.rotate(on ? 0 : wall ? [0.03, -0.05, 0.02, 0.06, -0.03, 0.04][col] : [-0.045, 0.03, 0.055, -0.03, -0.06, 0.04][(col + row * 2) % 6]); if (!wall) c.translate(0, ch / 2 + 6);
+          const th = v && thumb(m.id, 0), th2 = v === 3 && thumb(m.id, 1), shape = () => { if (wall) { c.beginPath(); for (let k = 0; k <= 28; k++) { const a = k / 28 * 6.2832, r = 1 + 0.035 * Math.sin(a * 5 + i) + 0.025 * Math.sin(a * 9 + i * 2); c.lineTo(Math.cos(a) * cw * 0.47 * r, Math.sin(a) * ch * 0.54 * r); } c.closePath(); } else { c.beginPath(); c.rect(-cw / 2 + 4, -ch / 2 + 4, cw - 8, ch - 8); } };
+          if (v) {
+            if (!wall) { c.fillStyle = 'rgba(70,36,18,0.28)'; c.fillRect(-cw / 2 + 2, -ch / 2 + 3, cw, ch); c.fillStyle = '#f7ecd2'; c.fillRect(-cw / 2, -ch / 2, cw, ch); }
+            c.save(); shape(); c.clip(); if (th) c.drawImage(th, -cw / 2, -ch / 2, cw, ch); else { c.fillStyle = 'rgba(70,36,18,0.2)'; c.fill(); } if (th2) { c.beginPath(); c.moveTo(cw / 2, -ch / 2); c.lineTo(cw / 2, ch / 2); c.lineTo(-cw * 0.08, ch / 2); c.lineTo(cw * 0.12, -ch / 2); c.closePath(); c.clip(); c.drawImage(th2, -cw / 2, -ch / 2, cw, ch); } c.restore();
+            if (on) { c.strokeStyle = INKS.hot; c.lineWidth = 2.4; if (wall) shape(); else { c.beginPath(); c.rect(-cw / 2 - 1, -ch / 2 - 1, cw + 2, ch + 2); } c.stroke(); }
+          } else { if (!wall) { c.strokeStyle = INKS.mid; c.lineWidth = 1.2; c.beginPath(); c.moveTo(0, -ch / 2 - 4); c.lineTo(0, -10); c.stroke(); } orb(0, 0, 8, 0.9, 0, wall); if (on) { c.strokeStyle = INKS.hot; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, 15, 0.3, 6.1); c.stroke(); } }
+          if (!wall) for (const d of v ? [-cw * 0.3, cw * 0.3] : [0]) { c.fillStyle = on ? INKS.hot : '#7a4a2a'; c.fillRect(d - 2.6, -ch / 2 - 11, 5.2, 14); }
+          c.restore();
+          if (v) put(tr(m.title), x + cw / 2, y + ch + 20, 15 / G.textK(15), on ? '#fff' : BONE, G.DISPLAY, 'center', cw + 8); G.zone(x, y, cw, ch + 28, () => { if (!jr) return; if (jr.sel[2] === i || G.TOUCH) { jr.sel[2] = i; jrOpen(); } else { jr.sel[2] = i; G.snd('tick'); } });
         }
       }
-      if (!G.TOUCH) { const list = [['←→', tr(UI.tabKeys)], ...(jr.tab === 2 && ALL[jr.sel[2]] && bag(ALL[jr.sel[2]])[ALL[jr.sel[2]].id] ? [[G.sys('ok'), tr(UI.view)]] : []), [G.sys('back'), tr(UI.close), closeJournal]]; if (jr.tab !== 1) G.hints(list, jr.tab === 2 && s.dawn ? W0 / 2 - 120 : W0 / 2, Y + H - 20, INKS.mid, 'paper'); else G.hints(list, W0 / 2 + 200, Y + H - 28, INKS.mid, 'paper'); }
+      if (!G.TOUCH) { const list = [...(jr.tab === 2 || jr.tab === 3 ? [[G.sys('move4'), tr(UI.pick)]] : []), [G.sys('tabL') === 'Q' ? `${G.lab('shade')} ${G.lab('skill')}` : `${G.sys('tabL')} ${G.sys('tabR')}`, tr(UI.tabKeys)], ...(jr.tab === 2 && ALL[jr.sel[2]] && bag(ALL[jr.sel[2]])[ALL[jr.sel[2]].id] ? [[G.sys('ok'), tr(UI.view)]] : []), [G.sys('back'), tr(UI.close), closeJournal]]; if (jr.tab !== 1) G.hints(list, jr.tab === 2 && s.dawn ? W0 / 2 - 120 : W0 / 2, Y + H - 20, INKS.mid, 'paper'); else G.hints(list, W0 / 2 + 200, Y + H - 28, INKS.mid, 'paper'); }
     }
     // 플레이 중에 겹쳐 그리는 것: 말 걸기 표시, 짧은 말풍선, 아래 자막
     function pop(text, x, y, a) { const c = G.ctx; c.save(); c.globalAlpha = a; c.font = `16px ${G.FONT}`; const w = c.measureText(text).width + 26; x = Math.max(w / 2 + 8, Math.min(W0 - w / 2 - 8, x)); G.roundRect(x - w / 2, y - 26, w, 32, 11); c.fillStyle = 'rgba(255,248,226,0.95)'; c.fill(); poly([[x - 6, y + 5], [x + 6, y + 5], [x, y + 13]])(); c.fill(); c.textAlign = 'center'; c.fillStyle = '#2a1d1a'; c.fillText(text, x, y - 4); c.restore(); }

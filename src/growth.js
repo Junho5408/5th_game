@@ -5,14 +5,14 @@
   'use strict';
   const WD = window.WORLD, T = 24, TX = window.STORY.TEXT;
   // ═════════════ 자료 ═════════════
-  // kind: art 칼 기술, piece 부적 조각(넷이면 문양), iron 쇳조각(칼을 끝까지 벼릴 때), old 떠난 이들의 물건. lock: 그 칼 기술로 베어야 열리는 봉오리
+  // kind: art 칼 기술, piece 문양 조각(넷이면 문양), iron 쇳조각(칼을 끝까지 벼릴 때), old 떠난 이들의 물건. lock: 그 칼 기술로 베어야 열리는 봉오리
   const RELICS = {
     'mine3:26,6': { id: 'dew', kind: 'art', name: '이슬 베기', desc: '칼을 잠시 쉬면 이슬이 맺힌다. 다음 한 번은 넓고 세게 베며 날아오는 것도 씻어 낸다. 뜨거운 것은 이슬을 싫어한다.' },
     'ember5:57,10': { id: 'skim', kind: 'art', name: '스침 베기', desc: '대시하는 동안 공격하면 베면서 지나간다. 방패와 가시를 뚫고, 구르는 것도 멈춰 세운다.' },
-    'cave2:5,19': { id: 'p1', kind: 'piece', name: '쪼개진 부적, 물결', desc: '네 조각으로 쪼개진 부적. 물결 무늬의 시작이 남아 있다.' },
-    'sky6:19,7': { id: 'p2', kind: 'piece', lock: 'dew', name: '쪼개진 부적, 바람', desc: '가장자리가 닳았다. 누군가 오래 만지작거린 모양이다.' },
-    'kiln4:3,19': { id: 'p3', kind: 'piece', name: '쪼개진 부적, 불', desc: '그을렸지만 금은 가지 않았다.' },
-    'moon3:2,12': { id: 'p4', kind: 'piece', name: '쪼개진 부적, 달', desc: '맞춰 보면 물결이 한 바퀴를 돌아 제자리로 온다.' },
+    'cave2:5,19': { id: 'p1', kind: 'piece', name: '쪼개진 문양, 물결', desc: '네 조각으로 쪼개진 문양. 물결 무늬의 시작이 남아 있다.' },
+    'sky6:19,7': { id: 'p2', kind: 'piece', lock: 'dew', name: '쪼개진 문양, 바람', desc: '가장자리가 닳았다. 누군가 오래 만지작거린 모양이다.' },
+    'kiln4:3,19': { id: 'p3', kind: 'piece', name: '쪼개진 문양, 불', desc: '그을렸지만 금은 가지 않았다.' },
+    'moon3:2,12': { id: 'p4', kind: 'piece', name: '쪼개진 문양, 달', desc: '맞춰 보면 물결이 한 바퀴를 돌아 제자리로 온다.' },
     'echo4:3,6': { id: 'i1', kind: 'iron', name: '별무늬 쇳조각', desc: '하늘에서 떨어진 쇠. 잎칼을 끝까지 벼리려면 두 조각이 든다.' },
     'kiln2:64,7': { id: 'i2', kind: 'iron', name: '별무늬 쇳조각', desc: '하늘에서 떨어진 쇠. 잎칼을 끝까지 벼리려면 두 조각이 든다.' },
     'rime2:2,7': { id: 'i3', kind: 'iron', name: '별무늬 쇳조각', desc: '하늘에서 떨어진 쇠. 잎칼을 끝까지 벼리려면 두 조각이 든다.' },
@@ -26,7 +26,7 @@
   };
   const LIST = Object.entries(RELICS).map(([key, r]) => Object.assign(r, { key, room: key.split(':')[0] })), N_OLD = 7, N_PIECE = 4, N_IRON = 2;
   const S1 = s => s.grow || {}, gotKey = (s, k) => !!((s.got || {})[k] || (S1(s).kept || {})[k]), own = (s, id) => LIST.some(r => r.id === id && gotKey(s, r.key)), count = (s, kind) => LIST.filter(r => (!kind || r.kind === kind) && gotKey(s, r.key)).length;
-  // 새 문양: 둘은 소포로, 하나는 부적 조각 넷으로
+  // 새 문양: 둘은 소포로, 하나는 문양 조각 넷으로
   Object.assign(WD.sigils, {
     u1: { name: '이어 베는 숨', cost: 1, desc: '쉬지 않고 이어 벤 세 번째 찌르기는 절반 더 세다' },
     u2: { name: '질긴 주머니 끈', cost: 1, desc: '쓰러져도 결정의 절반은 손에 남는다' },
@@ -41,7 +41,7 @@
     { id: 'reach', cost: 300, name: '접어 부친 긴 잎', text: '펴서 칼끝에 이으시면 조금 더 먼 데까지 닿사옵니다.' },
     { id: 'dewUp', cost: 240, name: '찬 새벽 한 병', text: '뚜껑을 살살 여십시오. 칼에 이슬이 훨씬 빨리 맺힙니다.', lock: s => own(s, 'dew') ? '' : '이슬 베기를 익히신 뒤에 쓸모가 있겠습니다' },
     { id: 'skimUp', cost: 240, name: '미끄러운 기름종이', text: '발밑에 까시면 스침 베기로 맞힌 뒤에 한결 빨리 또 미끄러지십니다.', lock: s => own(s, 'skim') ? '' : '스침 베기를 익히신 뒤에 쓸모가 있겠습니다' },
-    { id: 'slot', cost: 420, name: '빈 부적 끈', text: '부적은 없고 끈만 왔습니다. 문양을 하나 더 매다실 수 있겠지요.' },
+    { id: 'slot', cost: 420, name: '빈 문양 끈', text: '문양은 없고 끈만 왔습니다. 하나 더 매다실 수 있겠지요.' },
     { id: 'u1', cost: 220, sigil: 1, text: '쉬지 않고 베는 분께 어울리는 문양입니다. 세 번째 찌르기가 더 매섭습니다.' },
     { id: 'u2', cost: 220, sigil: 1, text: '소인의 가방끈과 같은 끈이올시다. 쓰러지셔도 결정 절반은 손에 남습니다.' },
     { id: 'map', cost: 160, name: '소문 지도', text: '배달하며 들은 소문을 적었습니다. 안 가 보신 방과 거기 남은 물건이 보입니다.' },
@@ -93,10 +93,10 @@
   TX.WHO.post.talk.splice(3, 0, { id: 'shop', then: 'shop', say: ['그리고 이쪽은 소인의 골칫거리올시다. 찾아가지 않은 소포들이지요.', '보관료로 결정을 조금 내시면 열어 보셔도 됩니다. 임자가 늦으시니, 쓰시는 분이 임자이옵니다.'] });
   const UT = {
     gorge: '이제 깊은 골짜기를 건널 수 있겠다', gorgeSub: '갈림길로 돌아가 오른쪽으로', ledge: '한 번 뛰어서는 닿지 않는 턱이다', ledgeSub: '두 번 뛰게 해 줄 날개는 이끼 정원 너머, 광맥 수호자가 지키고 있다',
-    cycNew: n => `${n}번 칸에서 떠나기`, cycHere: '이 칸에서 떠나기', cycSafe: '빈 칸에서 떠나면 지금 저장은 그대로 남습니다.',
+    cycNew: n => `${n}번 칸에서 떠나기`, cycHere: '이 칸에서 떠나기', cycSafe: '빈 칸에서 떠나면 지금 여정은 그대로 남는다.', cycAgain: '숲이 처음부터 다시 시작된다.',
     take: '받기', wear: '두르기', off: '풀기', dust: '바르기', wipe: '닦아 내기', short: n => `결정이 ${n}개 모자랍니다`, tab: '모은 것', none: '아직 어딘가에 있다', where: '찾은 곳', close: '닫기', carry: '가진 결정',
-    lockDew: '이슬 베기로 베면 열릴 것 같다', lockSkim: '스침 베기로 끊으면 열릴 것 같다', kinds: { art: '칼 기술', piece: '쪼개진 부적', iron: '벼리는 재료', old: '떠난 이들의 물건' }, pile: '결정 더미', pile60: '포자 결정 60개',
-    cyc: '새 여정', cycT: '두 번째 밤으로', cycL: ['숲이 처음부터 다시 시작됩니다. 적과 보스가 다르게 움직입니다.', '잎칼과 칼 기술, 문양, 모은 것, 소포, 바람의 날개와 가시 발톱은 가져갑니다.', '체력 그릇과 다른 기술, 지도, 결정 절반은 두고 갑니다.', '이 저장 칸이 새 여정으로 바뀝니다. 남겨 두려면 먼저 저장을 내보내 두세요.'], cycGo: '떠나기', cycNo: '아직', cycB: '두 번째 밤',
+    lockDew: '이슬 베기로 베면 열릴 것 같다', lockSkim: '스침 베기로 끊으면 열릴 것 같다', kinds: { art: '칼 기술', piece: '쪼개진 문양', iron: '벼리는 재료', old: '떠난 이들의 물건' }, pile: '결정 더미', pile60: '포자 결정 60개',
+    cyc: '새 여정', cycT: '두 번째 밤으로', cycK: '가져간다', cycV: '두고 간다', cycL: ['잎칼과 칼 기술, 문양, 모은 것, 소포, 바람의 날개, 이끼 발톱', '생명 그릇, 다른 기술, 지도, 결정 절반', '숲이 처음부터 다시 시작된다. 이 저장 칸에 덮어쓴다.', '지금 여정을 남기려면 먼저 저장을 내보낸다.'], cycGo: '떠나기', cycNo: '조금 더 있기', cycB: '두 번째 밤',
   };
   (window.MORE_ACH ||= []).push(
     { id: 'relics', icon: 'gem', name: '남기고 간 것들', desc: '기록장의 모은 것을 모두 찾기', prog: s => [count(s), LIST.length] },
@@ -168,7 +168,7 @@
       const s = G.S, r = relicOf(it); if (it.type === 'D' && !cyc()) windT = 3.4;
       if (!r) { if (WD.sigils[it.type] && s.owned.includes(it.type)) { s.shards += 60; G.popup(UT.pile, UT.pile60); return true; } return false; }   // 앞 여정에서 이미 가진 문양
       if (r.kind === 'art') { snd('ability'); G.popup(tr(r.name), r.id === 'dew' ? tr('칼을 잠시 쉬었다가 [attack] 이슬 맺힌 칼로 넓게 베기') : tr('대시하는 동안 [attack] 베면서 스쳐 지나가기'), 6); }
-      else if (r.kind === 'piece') { const n = count(s, 'piece'); if (n >= N_PIECE && !s.owned.includes('u3')) { s.owned.push('u3'); snd('ability'); G.popup(WD.sigils.u3.name, '부적이 하나로 이어졌다. 휴식처에서 달 수 있다', 6); } else G.popup(r.name, `부적 조각을 ${n}개 찾았다. 넷이면 하나가 된다`); }
+      else if (r.kind === 'piece') { const n = count(s, 'piece'); if (n >= N_PIECE && !s.owned.includes('u3')) { s.owned.push('u3'); snd('ability'); G.popup(WD.sigils.u3.name, '문양이 하나로 이어졌다. 휴식처에서 달 수 있다', 6); } else G.popup(r.name, `문양 조각을 ${n}개 찾았다. 넷이면 하나가 된다`); }
       else if (r.kind === 'iron') { const n = count(s, 'iron'); G.popup(r.name, n > N_IRON ? '쇳조각은 충분하다. 결정 60개와 바꿨다' : n < N_IRON ? '하나 더 있으면 소인이 칼을 갈아 줄 것이다' : '두 개를 모았다. 소인이 칼을 갈아 줄 것이다'); if (n > N_IRON) s.shards += 60; }
       else { const n = count(s, 'old'); G.popup(r.name, n >= N_OLD ? '소인이 맡아 둔 소포가 있다고 한다' : '떠난 이의 물건이다. 기록장에 적어 두었다'); }
       return true;
@@ -202,7 +202,7 @@
     // 고를 것: 빈 저장 칸이 있으면 거기로 옮겨 떠날 수 있음 (지금 저장은 그 자리에 그대로 남음)
     const spare = () => { const p = window.PLATFORM; return p ? [1, 2, 3].find(n => n !== p.slot && !p.slotInfo(n)) : 0; };
     function cycOpts() { const e = spare(); return [{ s: tr(UT.cycNo), act: close }, ...(e ? [{ s: tr(UT.cycNew(e)), act: () => depart(e) }] : []), { s: tr(e ? UT.cycHere : UT.cycGo), act: () => depart() }]; }
-    const cycLines = () => UT.cycL.map((s, i) => i === 3 && spare() ? UT.cycSafe : s);
+    const cycLines = () => spare() && win.sel < 2 ? [UT.cycAgain, UT.cycSafe] : UT.cycL.slice(2);   // 이 칸에 덮어쓰는 것을 고르고 있으면 그 경고를 보여 줌
     function depart(to) { if (G.transition) return; snd('select'); if (to) G.save(); G.go(() => { win = null; if (to) window.PLATFORM.setSlot(to); G.start(nextSave(G.S)); G.intro(CYCLE.intro.map(([pic, text]) => ({ pic, text }))); }); }
     function vary(list) {   // 새 여정: 자리마다 다른 적, 셋에 하나는 둘이 함께
       skimmed.clear(); ledgeT = 0;   // 방이 바뀌면 스침 자국도 잊음
@@ -242,7 +242,12 @@
       red: t => cloth('#ef6f52', t), blue: t => cloth('#6d8df0', t), pink: t => cloth('#ff9fc0', t), spring: t => cloth(spring(t), t),
     };
     const powder = (a, b) => { mass(poly([[-9, 0], [9, 0], [7, 9, 0, 9.6], [-7, 9, -9, 0]]), '#7d5a48', -9, 0, 18, 10, { lw: 1.4, s: 1.8 }); mass(poly([[-8.4, 0], [-3, -8, 1, -9], [5, -7, 8.4, 0], [0, 2.6, -8.4, 0]]), a, -8, -9, 17, 11, { lw: 1.3, s: 1.8 }); dots(b, [[5, -10, 1.4], [-6, -8, 1.1], [9, -5, 1]]); };
-    const cloth = (c, t) => { mass(poly([[-3, -6], [6, -9, 11, -4 + sw(t, 2)], [6, 0, 12, 5 + sw(t, 2, 1)], [2, 6, -5, 1]]), c, -5, -9, 17, 15, { lw: 1.4, s: 2 }); mass(ell(-4, -2.4, 6.6, 5.2), c, -10.6, -8, 13, 11, { lw: 1.5, s: 2 }); strokes('rgba(255,255,255,0.4)', 1.2, () => { C().moveTo(-9, -3.6); C().quadraticCurveTo(-4, -6.6, 1, -3.8); }); };
+    // 접어 놓은 목도리: 띠를 세 겹으로 접고 한쪽 끝을 늘어뜨림. 나그네 것과 같은 줄무늬와 갈라진 끝
+    const cloth = (col, t) => {
+      const c = C(), dk = window.ART.mix(col, '#1c1420', 0.38), lt = window.ART.mix(col, '#fff2dc', 0.62), f = sw(t, 2) * 0.8, edge = p => { p(); c.strokeStyle = 'rgba(40,18,26,0.62)'; c.lineWidth = 1; c.lineJoin = 'round'; c.stroke(); };
+      const tail = poly([[4, 2], [9, 3, 11, 8 + f], [13, 12 + f], [8.6, 10.4 + f], [5.4, 13.4 + f], [5, 8, 0, 6]]); tail(); c.fillStyle = dk; c.fill(); edge(tail); strokes(lt, 1.3, () => { c.moveTo(4.6, 7); c.lineTo(10, 5.6); c.moveTo(6, 10.4 + f * 0.6); c.lineTo(11, 8.6 + f * 0.6); });
+      for (let i = 0; i < 3; i++) { const y = 4 - i * 4.6, x = i * 0.9 - 1, p = poly([[x - 12, y], [x - 13, y - 5, x - 8, y - 5.2], [x + 8, y - 5.8], [x + 13.4, y - 5.4, x + 12, y - 0.4], [x + 11, y + 1.4, x + 6, y + 1], [x - 8, y + 1.6], [x - 11.6, y + 1.8, x - 12, y]]); p(); c.fillStyle = i === 1 ? window.ART.mix(col, '#1c1420', 0.14) : col; c.fill(); c.save(); p(); c.clip(); strokes(lt, 1.5, () => { for (const q of [-7, 6]) { c.moveTo(x + q, y + 2); c.lineTo(x + q + 0.8, y - 6); } }); strokes(dk, 1.2, () => { c.moveTo(x - 12, y + 0.8); c.lineTo(x + 12, y + 0.4); }); c.restore(); edge(p); }
+    };
     const spring = t => { const L = ['#ffb35a', '#ffd86a', '#a8e08a', '#7fd8e0', '#a9b4ff', '#ffa8c8'], q = (t * 0.35) % L.length, i = Math.floor(q); return window.ART.mix(L[i], L[(i + 1) % L.length], q - i); };
     const pic = (r, t) => r.kind === 'piece' ? (() => { const i = +r.id[1] - 1, a = i * Math.PI / 2 - Math.PI / 4; at(-Math.cos(a) * 8.4, -Math.sin(a) * 8.4, 0, 1, () => PIC.piece(t, i)); })() : r.kind === 'iron' ? PIC.iron(t) : PIC[r.id](t);
     function glyph(id) {   // 새 문양의 그림
@@ -282,7 +287,9 @@
     const block = (s, x, y, size, col, w, lh = 1.5) => { const c = C(); c.font = `${size}px ${G.FONT}`; c.textAlign = 'left'; c.fillStyle = col; const L = G.wrap(tr(s), w); L.forEach((v, i) => c.fillText(v, x, y + i * size * lh)); return y + L.length * size * lh; };
     const gem = (x, y, s = 4.5) => { const c = C(); c.save(); c.translate(x, y); c.rotate(Math.PI / 4); c.fillStyle = gold; c.fillRect(-s, -s, s * 2, s * 2); c.restore(); };
     // 소인의 좌판: 땅에 편 보자기 위에 물건을 늘어놓고, 고른 것 하나만 등불 아래로 들어 올려 이름과 값과 한마디를 적음. 이 함수만 바꾸면 갈아입힐 수 있음 (자료는 shopState, 누르기는 pick·act)
-    const spot = i => { const row = Math.floor(i / COLS), q = i % COLS - (COLS - 1) / 2; return { x: 480 + q * (row ? 116 : 104) + (row ? 0 : 6), y: row ? 318 : 226, k: row ? 2.2 : 1.9 }; };
+    // 자리는 손으로 늘어놓은 듯 조금씩 어긋나고, 목도리 넷은 오른쪽에 한 무더기로 겹쳐 둔다
+    const HEAP = [[622, 330, -0.1], [688, 306, 0.13], [748, 337, -0.05], [816, 311, 0.1]], SET = [[-6, 5], [8, -7], [-3, 8], [9, 2], [-9, -5], [4, 9], [-5, -4], [6, 6], [-10, -6], [7, 4]];
+    const spot = i => { if (GOODS[i].wear === 'scarf') { const [x, y, a] = HEAP[i - GOODS.length + 4]; return { x, y, a, k: 2.35, w: 64 }; } const row = Math.floor(i / COLS), q = i % COLS - (COLS - 1) / 2, d = SET[i % SET.length]; return { x: 480 + q * (row ? 116 : 104) + (row ? 0 : 6) + d[0], y: (row ? 318 : 226) + d[1], a: Math.sin(i * 1.7 + 0.6) * 0.14, k: row ? 2.2 : 1.9, w: 100 }; };
     let night = null;
     function ground() {   // 어두운 땅과 바느질한 보자기 (한 번만 그려 둠)
       if (night) return night; const Z = 2, q = document.createElement('canvas'); q.width = 960 * Z; q.height = 540 * Z; night = q; const g = q.getContext('2d'); g.scale(Z, Z); const rnd = i => { const v = Math.sin(i * 12.9898) * 43758.5453; return v - Math.floor(v); };
@@ -301,10 +308,10 @@
       const p = spot(w.sel); c.save(); c.translate(p.x, p.y - 20); halo(92, '#ffd89a', 0.34); c.restore();
       view.forEach((g, i) => {
         const o = spot(i), on = i === w.sel, up = on ? 20 + sw(t, 2.4) * 2 : 0, gone = g.state === 'sold', k = o.k * (on ? 1.18 : 1), seed = i * 1.7;
-        dots('rgba(16,6,14,0.42)', [[o.x, o.y + 24, 25 - up * 0.3, 0.24]]);
+        dots(`rgba(16,6,14,${0.5 - up * 0.008})`, [[o.x, o.y + (on ? 21 : 17), 26 - up * 0.3, 0.26]]);
         if (gone) { c.save(); c.translate(o.x, o.y + 12); c.rotate(Math.sin(seed) * 0.2); mass(poly([[-22, -6], [-4, -11, 21, -7], [18, 2, 24, 8], [0, 13, -21, 9], [-17, 1, -22, -6]]), '#b99a72', -22, -10, 45, 22, { lw: 1.3, s: 2 }); strokes('rgba(120,70,50,0.7)', 1.6, () => { c.moveTo(-2, -9); c.quadraticCurveTo(3, 0, 0, 11); c.moveTo(-20, 1); c.quadraticCurveTo(0, -3, 21, 1); }); c.restore(); }   // 풀어 간 포장지만 남음
-        else { c.save(); c.translate(o.x + (on ? sh : 0), o.y - up); c.rotate(on ? 0 : Math.sin(seed) * 0.12); c.scale(k, k); if (g.state === 'locked') c.globalAlpha = 0.5; g.sigil ? G.amulet(0, 0, 12, g.id, {}) : PIC[g.id](on ? t : 0.6); c.restore(); if (g.state === 'worn') { c.save(); c.translate(o.x + 22, o.y - up - 20); c.rotate(0.4); limb([[0, 0], [2, 9]], 2.2, '#e9dcae'); mass(ell(0, -3, 4.4, 4.4), '#e86f52', -4, -7, 9, 9, { lw: 1.2, s: 1.2 }); c.restore(); } }   // 지금 쓰는 것에는 빨간 핀
-        G.zone(o.x - 50, o.y - 44, 100, 84, () => { if (!win) return; if (win.sel === i) act(i); else { win.sel = i; snd('tick'); } }, () => { if (win && win.sel !== i && !G.TOUCH) { win.sel = i; snd('tick'); } });
+        else { c.save(); c.translate(o.x + (on ? sh : 0), o.y - up); c.rotate(on ? 0 : o.a); c.scale(k, k); if (g.state === 'locked') c.globalAlpha = 0.5; g.sigil ? G.amulet(0, 0, 12, g.id, {}) : PIC[g.id](on ? t : 0.6); c.restore(); if (g.state === 'worn') { c.save(); c.translate(o.x + 22, o.y - up - 20); c.rotate(0.4); limb([[0, 0], [2, 9]], 2.2, '#e9dcae'); mass(ell(0, -3, 4.4, 4.4), '#e86f52', -4, -7, 9, 9, { lw: 1.2, s: 1.2 }); c.restore(); } }   // 지금 쓰는 것에는 빨간 핀
+        G.zone(o.x - o.w / 2, o.y - 44, o.w, 84, () => { if (!win) return; if (win.sel === i) act(i); else { win.sel = i; snd('tick'); } }, () => { if (win && win.sel !== i && !G.TOUCH) { win.sel = i; snd('tick'); } });
       });
       // 고른 것 하나: 이름, 값, 한 문장
       put(tr(q.name), 480, 440, 31, '#fff6df', G.DISPLAY, 'center', 620); const even = (s, z) => { c.font = `18px ${G.FONT}`; return G.wrap(tr(s), z); }, L = even(q.say, 720); L.forEach((v, i) => put(v, 480, 472 + i * 25, 18, q.state === 'locked' ? '#d9b7a0' : '#d9d2bb', G.FONT, 'center'));
@@ -315,16 +322,23 @@
     }
     // 글씨만으로 된 단추: 밑에 실 한 줄
     function word(s, x, y, act2, strong) { const c = C(), w = put(s, x, y, 24, strong ? '#fff' : bone, G.DISPLAY, 'center'); strokes(strong ? gold : 'rgba(236,228,204,0.4)', 1.6, () => { c.moveTo(x - w / 2 - 6, y + 9); c.quadraticCurveTo(x, y + 13, x + w / 2 + 6, y + 8); }); G.zone(x - 64, y - 36, 128, 56, act2); return w; }
-    function drawCycle(t) {
-      const c = C(), X = 150, Y = 92, W = 660, H = 344; c.fillStyle = 'rgba(3,7,9,0.78)'; c.fillRect(0, 0, 960, 540); G.panel(X, Y, W, H); c.save(); c.translate(480, Y + 58); halo(60, '#dfe6ff', 0.35); c.restore(); dots('#eef2ff', [[480, Y + 50, 17]]); dots('#101c20', [[488 + sw(t, 0.5) * 3, Y + 46, 14]]);
-      put(tr(UT.cycT), 480, Y + 108, 32, '#fff', G.DISPLAY, 'center'); let y = Y + 144; cycLines().forEach((s, i) => { y = block(s, X + 56, y, 16, i === 3 && !spare() ? '#ffb8a0' : i ? '#ffe9b8' : bone, W - 112, 1.42) + 7; });
-      const O = cycOpts(), gap = O.length > 2 ? 212 : 200; O.forEach(({ s, act }, i) => { const x = 480 + (i - (O.length - 1) / 2) * gap, by = Y + H - 40, on = win.sel === i, w = put(s, x, by, 26, on ? '#fff' : dim, G.DISPLAY, 'center'); if (on) window.UIK.mark(x - w / 2 - 10, by - 9); G.zone(x - 90, by - 34, 180, 56, () => { if (win) act(); }, () => { if (win && win.sel !== i) { win.sel = i; snd('tick'); } }); });
+    function drawCycle(t) {   // 생김새는 src/ui.js의 UIK.cycle
+      const c = C(), O = cycOpts(), z = (k, f) => () => { c.save(); c.scale(k, k); f(); c.restore(); }, some = G.S.owned.filter(id => !WD.sigils[id].cost || true).slice(0, 1), rel = LIST.find(r => gotKey(G.S, r.key) && r.kind === 'old');
+      window.UIK.cycle({ t, title: tr(UT.cycT), keepT: tr(UT.cycK), keep: tr(UT.cycL[0]), leaveT: tr(UT.cycV), leave: tr(UT.cycL[1]), lines: cycLines().map(tr), sel: win.sel, opts: O.map(o => o.s),
+        kept: [z(1.7, () => at(-10, 8, -0.7, 1, () => blade('#a5e06a'))), some.length ? z(1.1, () => G.amulet(0, 0, 14, some[0], {})) : null, z(1.7, rel ? () => pic(rel, 0.6) : () => PIC.o3(0.6)), z(1.6, () => PIC.moon())],
+        left: [z(1.9, () => PIC.map())], act: i => { if (win) O[i].act(); }, hover: i => { if (win && win.sel !== i) { win.sel = i; snd('tick'); } } });
     }
     const relics = { n: LIST.length, cols: 8, get name() { return UT.tab; },
-      draw({ X, Y, W, H, top, sel, pick, t }) {   // 선반 두 줄에 놓인 물건들. 아직 못 찾은 자리는 먼지 자국만
-        const c = C(), s = G.S, ink = window.UIK.inkOf, put0 = put, block0 = block; { const put = (a, x, y, z, col, ...r) => put0(a, x, y, z, ink(col), ...r), block = (a, x, y, z, col, ...r) => block0(a, x, y, z, ink(col), ...r); for (const y of [top + 92, top + 196]) { mass(poly([[X + 30, y], [X + W - 30, y - 1], [X + W - 32, y + 9], [X + 32, y + 10]]), '#7a553c', X + 30, y, W - 60, 10, { lw: 1.4, s: 2 }); }
-        LIST.forEach((r, i) => { const x = X + 32 + (i % 8) * 101.5 + 47, y = top + Math.floor(i / 8) * 104 + 62, on = sel === i, g = gotKey(s, r.key); if (on) { c.save(); c.translate(x, y); halo(54, '#fff6d8', 0.7); c.restore(); }
-          c.save(); c.translate(x, y - (on && g ? 6 + sw(t, 2.4) : 0)); if (g) { c.scale(2.1, 2.1); pic(r, on ? t : 0.6); } else dots(on ? 'rgba(156,47,28,0.4)' : 'rgba(43,26,24,0.16)', [[0, 26, 20, 0.22]]); c.restore(); G.zone(x - 49, y - 50, 98, 92, () => pick(i)); });
+      draw({ X, Y, W, H, top, sel, pick, t }) {   // 종이에 붉은 먹으로 그은 줄 위의 물건들. 못 찾은 것은 물건이 눌려 있던 옅은 자국만. 쇳조각은 한자리에 겹치고 곁에 몇 개인지
+        const c = C(), s = G.S, ink = window.UIK.inkOf, hot = window.UIK.INK.hot, put0 = (a, x, y, z, ...r) => put(a, x, y, z * G.textK(z), ...r), block0 = (a, x, y, z, ...r) => block(a, x, y, z * G.textK(z), ...r), iron = LIST.filter(r => r.kind === 'iron'), nIron = iron.filter(r => gotKey(s, r.key)).length; { const put = (a, x, y, z, col, ...r) => put0(a, x, y, z, ink(col), ...r), block = (a, x, y, z, col, ...r) => block0(a, x, y, z, ink(col), ...r);
+        for (const y of [top + 94, top + 198]) { c.strokeStyle = 'rgba(156,47,28,0.62)'; c.lineCap = 'round'; for (const [d, w] of [[0, 2.4], [1.4, 1.1]]) { c.lineWidth = w; c.beginPath(); c.moveTo(X + 34, y + d); c.bezierCurveTo(X + W * 0.3, y - 3 + d, X + W * 0.6, y + 4 - d, X + W - 36, y - 1 + d); c.stroke(); } }
+        LIST.forEach((r, i) => { const x = X + 32 + (i % 8) * 101.5 + 47 + [0, 5, -4, 3, -6, 2, 6, -3][i % 8], y = top + Math.floor(i / 8) * 104 + 62, on = sel === i, g = gotKey(s, r.key), heap = r.kind === 'iron' && nIron > 1, first = heap && iron.find(q => gotKey(s, q.key)) === r;
+          c.save(); c.translate(x, y); c.rotate(((i * 37) % 11 - 5) * 0.022);
+          if (heap && g && !first) { if (on) { c.strokeStyle = hot; c.lineWidth = 1.8; c.beginPath(); c.arc(0, 6, 15, 0.3, 6.1); c.stroke(); } }   // 무더기로 옮겨 놓은 자리
+          else if (g) { if (first) for (const [dx, dy] of [[-15, 4], [13, 6]].slice(0, nIron - 1)) { c.save(); c.translate(dx, dy); c.scale(1.5, 1.5); PIC.iron(0.6); c.restore(); } c.scale(2.1, 2.1); pic(r, on ? t : 0.6); }
+          else { c.save(); c.scale(2, 2); c.globalAlpha *= on ? 0.3 : 0.15; c.fillStyle = on ? hot : '#2b1a18'; c.beginPath(); for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283, q = 7.5 + ((i * 7 + k * 5) % 4) * 1.3; c.lineTo(Math.cos(a) * q, 1 + Math.sin(a) * q * 0.9); } c.closePath(); c.fill(); c.restore(); }
+          c.restore(); if (first) put(`× ${nIron}`, x + 30, y - 18, 16, '#fff'); if (on) { c.strokeStyle = hot; c.lineWidth = 2.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 30, y + 37); c.quadraticCurveTo(x, y + 42, x + 31, y + 36); c.stroke(); window.UIK.mark(x - 40, y + 14, 'paper', 16); }
+          G.zone(x - 49, y - 50, 98, 92, () => pick(i)); });
         const r = LIST[sel], g = gotKey(s, r.key), y = top + 240; if (g) put(tr(r.name), X + 36, y, 28, '#fff', G.DISPLAY); put(tr(UT.kinds[r.kind]), X + W - 38, y - 4, 16, '#ffdf9a', G.FONT, 'right'); if (g) { const y1 = block(r.desc, X + 36, y + 34, 18, bone, W - 74); put(`${tr(UT.where)}   ${tr(WD.rooms[r.room].name)}`, X + 36, y1 + 8, 15, dim); } else put(tr(UT.none), X + 36, y, 18, dim);
         put(`${count(s)} / ${LIST.length}`, X + W - 38, Y + H - 24, 16, dim, G.FONT, 'right'); }
       } };
@@ -349,8 +363,8 @@
 (window.MORE_EN ||= []).push({
   '이슬 베기': 'Dew Cut', '칼을 잠시 쉬면 이슬이 맺힌다. 다음 한 번은 넓고 세게 베며 날아오는 것도 씻어 낸다. 뜨거운 것은 이슬을 싫어한다.': 'Rest the blade and dew gathers on it. The next cut is wide and heavy, and washes away whatever is flying at you. Hot things hate dew.',
   '스침 베기': 'Skimming Cut', '대시하는 동안 공격하면 베면서 지나간다. 방패와 가시를 뚫고, 구르는 것도 멈춰 세운다.': 'Attack while dashing to cut straight through. It ignores shields and spines, and stops things that roll.',
-  '쪼개진 부적, 물결': 'Broken Charm, Ripple', '쪼개진 부적, 바람': 'Broken Charm, Wind', '쪼개진 부적, 불': 'Broken Charm, Fire', '쪼개진 부적, 달': 'Broken Charm, Moon',
-  '네 조각으로 쪼개진 부적. 물결 무늬의 시작이 남아 있다.': 'A charm broken in four. This piece holds the start of a ripple.', '가장자리가 닳았다. 누군가 오래 만지작거린 모양이다.': 'The edge is worn. Someone turned it over in their fingers for a long time.', '그을렸지만 금은 가지 않았다.': 'Scorched, but not cracked.', '맞춰 보면 물결이 한 바퀴를 돌아 제자리로 온다.': 'Fitted together, the ripple goes all the way round and comes home.',
+  '쪼개진 문양, 물결': 'Broken Sigil, Ripple', '쪼개진 문양, 바람': 'Broken Sigil, Wind', '쪼개진 문양, 불': 'Broken Sigil, Fire', '쪼개진 문양, 달': 'Broken Sigil, Moon',
+  '네 조각으로 쪼개진 문양. 물결 무늬의 시작이 남아 있다.': 'A sigil broken in four. This piece holds the start of a ripple.', '가장자리가 닳았다. 누군가 오래 만지작거린 모양이다.': 'The edge is worn. Someone turned it over in their fingers for a long time.', '그을렸지만 금은 가지 않았다.': 'Scorched, but not cracked.', '맞춰 보면 물결이 한 바퀴를 돌아 제자리로 온다.': 'Fitted together, the ripple goes all the way round and comes home.',
   '별무늬 쇳조각': 'Starmarked Iron', '하늘에서 떨어진 쇠. 잎칼을 끝까지 벼리려면 두 조각이 든다.': 'Iron that fell from the sky. Finishing the leaf blade takes two pieces.',
   '반들반들한 곡괭이 자루': 'Polished Pick Handle', '광부의 것. 왼쪽만 반들반들하다. 오른손에는 늘 다른 것을 쥐고 있었나 보다.': "The miner's. Only the left side is polished. The right hand must have always been holding something else.",
   '두 번 낸 뱃삯': 'Fare, Paid Twice', '사공이 받아 둔 동전 두 닢. 하나는 가는 몫, 하나는 돌아오는 몫이다.': 'Two coins the ferryman put aside. One for going, one for coming back.',
@@ -365,22 +379,22 @@
   '접어 부친 긴 잎': 'A Long Leaf, Folded', '펴서 칼끝에 이으시면 조금 더 먼 데까지 닿사옵니다.': 'Unfold it, fix it to the tip, and your blade will reach a little farther.',
   '찬 새벽 한 병': 'A Bottle of Cold Dawn', '뚜껑을 살살 여십시오. 칼에 이슬이 훨씬 빨리 맺힙니다.': 'Open it gently. Dew will gather on your blade much sooner.', '이슬 베기를 익히신 뒤에 쓸모가 있겠습니다': 'This will be of use once you have learned the Dew Cut',
   '미끄러운 기름종이': 'Slippery Oilpaper', '발밑에 까시면 스침 베기로 맞힌 뒤에 한결 빨리 또 미끄러지십니다.': 'Lay it underfoot. Land a Skimming Cut and you may dash again much sooner.', '스침 베기를 익히신 뒤에 쓸모가 있겠습니다': 'This will be of use once you have learned the Skimming Cut',
-  '빈 부적 끈': 'An Empty Charm Cord', '부적은 없고 끈만 왔습니다. 문양을 하나 더 매다실 수 있겠지요.': 'The cord came without its charm. You could hang one more sigil on it, I dare say.',
+  '빈 문양 끈': 'An Empty Sigil Cord', '문양은 없고 끈만 왔습니다. 하나 더 매다실 수 있겠지요.': 'No sigil, only the cord. It will hold one more.',
   '쉬지 않고 베는 분께 어울리는 문양입니다. 세 번째 찌르기가 더 매섭습니다.': 'A sigil for those who never stop swinging. The third one, the thrust, is the fierce one.', '소인의 가방끈과 같은 끈이올시다. 쓰러지셔도 결정 절반은 손에 남습니다.': 'The very same string as my satchel. Should you fall, half of your crystals stay with you.',
   '소문 지도': 'Map of Rumors', '배달하며 들은 소문을 적었습니다. 안 가 보신 방과 거기 남은 물건이 보입니다.': 'Rumors I heard on my rounds. It shows rooms you have not seen, and what still lies in them.',
   '달빛 분': 'Moonlight Powder', '칼에 바르는 가루라 칼자국이 달빛으로 물듭니다. 얼굴에 바르시면 안 됩니다.': 'For the blade, to color your cuts like moonlight. Not for the face, if you please.', '노을 분': 'Sunset Powder', '받는 곳이 ‘해 지는 쪽’인데 해가 안 져서 못 보냈습니다. 칼자국이 노을빛이 됩니다.': 'Addressed to “where the sun sets.” It never set, so here it is. Your cuts will glow like dusk.',
   '단풍 목도리': 'Autumn Scarf', '가을에 부치신 것인데 가을이 오지 않았습니다.': 'Posted for autumn. Autumn did not come.', '먹물 목도리': 'Ink Scarf', '소인이 잉크를 쏟은 것은 아니올시다. 아마도.': 'I did not spill ink on it. I think.', '복숭아 목도리': 'Peach Scarf', '상자를 열면 아직 꽃 냄새가 납니다.': 'Open the box and it still smells of blossom.',
   '일곱이 짠 목도리': 'Scarf of Seven Hands', '여섯 분이 한 줄씩 짜고 한 줄은 비워 두셨습니다. 볼 때마다 빛깔이 다릅니다.': 'Six of them knitted a row each, and left one row empty. It is a different color every time I look.', '떠난 이들의 물건을 다 보신 분께 드리라 하셨습니다': 'I was told to give it to the one who has seen all that they left behind', '이미 드린 소포이옵니다. 잘 쓰고 계시지요?': 'That parcel is already yours. I trust it is treating you well?',
   '받기': 'Take', '두르기': 'Wear', '풀기': 'Take off', '바르기': 'Apply', '닦아 내기': 'Wipe off', '결정이 {}개 모자랍니다': 'You are {} crystals short', '모은 것': 'Keepsakes', '아직 어딘가에 있다': 'Still out there somewhere', '찾은 곳': 'Found in', '닫기': 'Close', '가진 결정': 'Crystals',
-  '이슬 베기로 베면 열릴 것 같다': 'A Dew Cut might open it', '스침 베기로 끊으면 열릴 것 같다': 'A Skimming Cut might sever it', '칼 기술': 'Blade art', '쪼개진 부적': 'Broken charm', '벼리는 재료': 'For sharpening', '떠난 이들의 물건': 'Left by those who went', '결정 더미': 'Crystal Pile', '포자 결정 60개': '60 spore crystals',
-  '칼날이 매워졌다. 다음은 소인의 숫돌로': 'The blade bites harder. Next, ask the postmaster for a whetstone', '새 여정': 'New Journey', '두 번째 밤으로': 'Into the Second Night', '숲이 처음부터 다시 시작됩니다. 적과 보스가 다르게 움직입니다.': 'The forest begins again from the start. Foes and bosses move differently.', '잎칼과 칼 기술, 문양, 모은 것, 소포, 바람의 날개와 가시 발톱은 가져갑니다.': 'You bring your blade, blade arts, sigils, keepsakes, parcels, Wind Wings and Thorn Claws.', '체력 그릇과 다른 기술, 지도, 결정 절반은 두고 갑니다.': 'You leave health vessels, other skills, the map and half of your crystals.',
+  '이슬 베기로 베면 열릴 것 같다': 'A Dew Cut might open it', '스침 베기로 끊으면 열릴 것 같다': 'A Skimming Cut might sever it', '칼 기술': 'Blade art', '쪼개진 문양': 'Broken sigil', '벼리는 재료': 'For sharpening', '떠난 이들의 물건': 'Left by those who went', '결정 더미': 'Crystal Pile', '포자 결정 60개': '60 spore crystals',
+  '칼날이 매워졌다. 다음은 소인의 숫돌로': 'The blade bites harder. Next, ask the postmaster for a whetstone', '새 여정': 'New Journey', '두 번째 밤으로': 'Into the Second Night', '가져간다': 'You bring', '두고 간다': 'You leave', '잎칼과 칼 기술, 문양, 모은 것, 소포, 바람의 날개, 이끼 발톱': 'Your blade and its arts, sigils, keepsakes, parcels, Windwing, Moss Claws', '생명 그릇, 다른 기술, 지도, 결정 절반': 'Life Vessels, other skills, the map, half your crystals',
+  '숲이 처음부터 다시 시작된다. 이 저장 칸에 덮어쓴다.': 'The forest starts over, in this same save slot.', '지금 여정을 남기려면 먼저 저장을 내보낸다.': 'To keep this journey, export the save first.', '떠나기': 'Set out', '조금 더 있기': 'Stay a while', '두 번째 밤': 'Second Night',
   '이제 깊은 골짜기를 건널 수 있겠다': 'Now I could cross the Deep Hollow', '갈림길로 돌아가 오른쪽으로': 'Back to The Crossing, then right', '한 번 뛰어서는 닿지 않는 턱이다': 'One jump will not reach this ledge',
   '두 번 뛰게 해 줄 날개는 이끼 정원 너머, 광맥 수호자가 지키고 있다': 'Beyond the Moss Garden, the Vein Warden guards the wings for a second jump',
-  '{}번 칸에서 떠나기': 'Set out in slot {}', '이 칸에서 떠나기': 'Set out in this slot', '빈 칸에서 떠나면 지금 저장은 그대로 남습니다.': 'Set out in an empty slot and this save stays as it is.',
-  '이 저장 칸이 새 여정으로 바뀝니다. 남겨 두려면 먼저 저장을 내보내 두세요.': 'This save slot becomes the new journey. To keep the old one, export it first.', '떠나기': 'Set out', '아직': 'Not yet', '두 번째 밤': 'Second Night',
+  '{}번 칸에서 떠나기': 'Set out in slot {}', '이 칸에서 떠나기': 'Set out in this slot', '숲이 처음부터 다시 시작된다.': 'The forest starts over.', '빈 칸에서 떠나면 지금 여정은 그대로 남는다.': 'Set out in an empty slot and this journey stays as it is.',
   '남기고 간 것들': 'What They Left Behind', '기록장의 모은 것을 모두 찾기': 'Find every keepsake in the journal', '두 번째 아침': 'The Second Morning', '새 여정을 끝까지 걷기': 'Walk a new journey to its end',
   '칼을 잠시 쉬었다가 [attack] 이슬 맺힌 칼로 넓게 베기': 'Rest the blade a moment, then [attack] for one wide, dewy cut', '대시하는 동안 [attack] 베면서 스쳐 지나가기': 'Press [attack] during a dash to cut straight through',
-  '부적이 하나로 이어졌다. 휴식처에서 달 수 있다': 'The charm is whole again. You can wear it at a resting place', '부적 조각을 {}개 찾았다. 넷이면 하나가 된다': 'Charm pieces found: {}. Four make a whole', '쇳조각은 충분하다. 결정 60개와 바꿨다': 'You have enough iron. Traded for 60 crystals', '하나 더 있으면 소인이 칼을 갈아 줄 것이다': 'One more, and the postmaster can sharpen your blade', '두 개를 모았다. 소인이 칼을 갈아 줄 것이다': 'That makes two. The postmaster will sharpen your blade', '소인이 맡아 둔 소포가 있다고 한다': 'The postmaster is said to be holding a parcel for you', '떠난 이의 물건이다. 기록장에 적어 두었다': 'It belonged to one who left. Noted in your journal',
+  '문양이 하나로 이어졌다. 휴식처에서 달 수 있다': 'The sigil is whole again. You can wear it at a resting place', '문양 조각을 {}개 찾았다. 넷이면 하나가 된다': 'Sigil pieces found: {}. Four make a whole', '쇳조각은 충분하다. 결정 60개와 바꿨다': 'You have enough iron. Traded for 60 crystals', '하나 더 있으면 소인이 칼을 갈아 줄 것이다': 'One more, and the postmaster can sharpen your blade', '두 개를 모았다. 소인이 칼을 갈아 줄 것이다': 'That makes two. The postmaster will sharpen your blade', '소인이 맡아 둔 소포가 있다고 한다': 'The postmaster is said to be holding a parcel for you', '떠난 이의 물건이다. 기록장에 적어 두었다': 'It belonged to one who left. Noted in your journal',
   '아침이 왔고, 숲은 처음으로 저녁을 기다렸다.': 'Morning came, and for the first time the forest waited for evening.', '“이번에는 우리가 기다릴게.”': "“This time, we'll do the waiting.”", '달은 기울고 다시 찬다. 밤도 그렇다.': 'The moon wanes and fills again. So does the night.', '의자에서, 나그네가 다시 일어선다.': 'From the bench, the wanderer rises once more.', '두 번째 밤에도 달은 제때 기울었다. 이제 아무도 붙들지 않는다.': 'On the second night, too, the moon waned on time. No one holds it back now.',
   '“두 번 빚으니 금이 어디로 가는지 알겠다.”': '“Shaped twice, I know where the cracks run.”', '“떡이 식기도 전에 또 왔네.”': '“Back already? The rice cakes are still warm.”',
   '“또 자네인가. 이번에는 연장이 자네를 기억하네.”': '“You again. This time, the tools remember you.”', '“같은 종이라도, 두 번째는 다르게 울리지.”': '“The same bell never rings the same way twice.”', '“단골이시군. 이번 물길은 좀 거치오.”': '“A regular, I see. The water is rougher this time.”', '“다시 왔구나. 나도 기다리는 법을 새로 배웠다.”': '“You came back. I, too, have learned a new way to wait.”', '“두 번 구운 그릇은 쉽게 안 깨져.”': "“A pot fired twice doesn't break so easily.”", '“이번에는 달이 나를 따라온다.”': '“This time, the moon follows me.”',

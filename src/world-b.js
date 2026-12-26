@@ -225,7 +225,7 @@
   hatch('ember10', 14, 16, 'd', 'kiln5', 'u');
   hatch('frost9', 53, 55, 'd', 'rime1', 'u');
   hatch('frost3', 4, 6, 'd', 'rime2', 'u');
-  hatch('frost10', 32, 34, 'd', 'moon1', 'u'); rooms.frost10.text(33, 14, '[down]+[jump] 겹달 골짜기');
+  hatch('frost10', 32, 34, 'd', 'moon1', 'u'); rooms.frost10.text(35, 12, '[down]+[jump] 겹달 골짜기');
   hatch('frost11', 4, 6, 'd', 'moon2', 'u');
   rooms.moon4.links.up = { to: 'moon1', at: 'c' };
   {   // ember2 바닥의 뚜껑: 항아리 곳간에서 걸쇠를 쳐야 열림

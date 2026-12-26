@@ -17,12 +17,12 @@ html,body{margin:0;height:100%;background:#050b0d;color:#ece4cc;font:15px/1.5 "G
 #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
 canvas{display:block;width:min(100vw,calc(100vh * 16 / 9));height:auto;aspect-ratio:16/9;background:#000}
 body[data-mode=play] #wrap{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' fill='none' stroke-linecap='round'%3E%3Cg stroke='%2311181c' stroke-width='4.5'%3E%3Ccircle cx='14' cy='14' r='7.5'/%3E%3Cpath d='M14 2v4M14 22v4M2 14h4M22 14h4'/%3E%3C/g%3E%3Cg stroke='%23ffe9a8' stroke-width='2'%3E%3Ccircle cx='14' cy='14' r='7.5'/%3E%3Cpath d='M14 2v4M14 22v4M2 14h4M22 14h4'/%3E%3C/g%3E%3Ccircle cx='14' cy='14' r='1.8' fill='%23ffe9a8'/%3E%3C/svg%3E") 14 14,crosshair}
-#touch{position:fixed;inset:auto 0 0 0;display:none;justify-content:space-between;align-items:flex-end;padding:12px 14px calc(12px + env(safe-area-inset-bottom));pointer-events:none}
+#touch{position:fixed;inset:auto 0 0 0;display:none;justify-content:space-between;align-items:flex-end;padding:12px max(6px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));pointer-events:none}
 @media (pointer:coarse){#touch{display:flex}}
 .pad,.acts{display:grid;gap:8px;pointer-events:auto}
 .pad{grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,52px)}
 .acts{grid-template-columns:54px 76px 76px;grid-template-rows:54px 76px;justify-items:center;align-items:end;gap:8px}
-.acts button,.pad button{transition:opacity .2s}.thru button{opacity:.28}
+.acts button,.pad button{transition:opacity .2s}.thru button{opacity:.55}
 .acts button{position:relative;width:54px;height:54px;padding:0}
 .acts [data-a=attack],.acts [data-a=jump]{width:76px;height:76px}
 .acts canvas{aspect-ratio:1;position:absolute;left:50%;top:41%;width:88%;height:auto;transform:translate(-50%,-50%);pointer-events:none;background:none}
@@ -33,13 +33,15 @@ body[data-mode=play] #wrap{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://w
 .sys{position:fixed;top:10px;right:10px;display:none;gap:8px;pointer-events:auto}
 @media (pointer:coarse){.sys{display:flex}}
 .sys button{width:46px;height:46px;border:1.5px solid rgba(236,228,204,.4);background:rgba(9,18,20,.6);color:#ece4cc;border-radius:50%;font:700 13px "Gowun Dodum","Noto Sans KR",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+.sys canvas{display:block;width:30px;height:30px;margin:auto;aspect-ratio:1;background:none;pointer-events:none}
 .sys button.on{background:rgba(236,228,204,.3);border-color:#fff}
 body:not([data-mode="play"]) #touch,body:not([data-mode="play"]) .sys{display:none}
 /* 설정: 틀 없는 어둠 위에 갈래(왼쪽)와 줄(오른쪽). 고른 값은 밑줄 하나 */
-#tune,#pf-io{--line:rgba(236,228,204,.16);position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse 75% 85% at 50% 50%,rgba(3,8,10,.985),rgba(3,8,10,.9));font-size:15px}
+#tune,#pf-io{--line:rgba(236,228,204,.16);position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;font-size:15px}
+#pf-io{background:rgba(3,8,10,.97)}
 #pf-io{z-index:7}
 #tune[hidden],#tune [hidden]{display:none!important}
-#tune .box{width:min(880px,calc(100vw - 48px));height:min(600px,calc(100vh - 40px));display:grid;grid-template:auto 1fr auto/150px 1fr;column-gap:44px}
+#tune .box{zoom:var(--z,1);width:min(880px,calc((100vw - 48px)/var(--z,1)));height:min(600px,calc((100vh - 40px)/var(--z,1)));display:grid;grid-template:auto 1fr auto/150px 1fr;column-gap:calc(44px/var(--z,1)/var(--z,1))}
 #pf-io .box{width:min(620px,calc(100vw - 48px));display:flex;flex-direction:column}
 #tune .th{grid-column:1/-1}
 #tune .th,#pf-io .th{display:flex;justify-content:space-between;align-items:baseline;font:30px "Song Myung","Gowun Dodum","Noto Serif KR",serif;color:#ece4cc;margin-bottom:14px}
@@ -49,43 +51,48 @@ body:not([data-mode="play"]) #touch,body:not([data-mode="play"]) .sys{display:no
 #tune :focus,#pf-io :focus{outline:none}
 #tune button:focus::before,#pf-io button:focus::before{content:"";position:absolute;left:0;right:0;top:3px;bottom:3px;border-radius:40% 60% 50% 50%/55% 45% 60% 40%;background:rgba(236,228,204,.12);z-index:-1}
 #tune select:focus,#pf-io textarea:focus{outline:1px solid #ece4cc;outline-offset:2px}
-#tune .seg button,#tune .tp button{color:rgba(236,228,204,.58)}
+#tune .seg button,#tune .tp button{color:rgba(236,228,204,.68)}
 #tune .seg button.on,#tune .tp button.on{color:#fff8e2}
 #tune .seg button.on::after,#tune .tp button.on::after{content:"";position:absolute;left:9px;right:9px;bottom:4px;height:3px;border-bottom:1.6px solid #fff8e2;border-radius:0 0 50% 60%/0 0 100% 100%}
 kbd{display:inline-block;min-width:24px;padding:1px 6px;margin-right:4px;border:1.2px solid rgba(236,228,204,.65);border-radius:5px;font:700 12px/18px "Gowun Dodum","Noto Sans KR",sans-serif;text-align:center;color:#ece4cc}
-body[data-input=touch] kbd,body[data-input=pad] kbd{display:none}
+body[data-input=touch] kbd{display:none}
+body[data-input=pad] kbd{border-radius:12px}
 #tune .tabs{display:flex;flex-direction:column;gap:2px;align-items:flex-start;padding-top:4px}
 #tune .tabs button{font:20px "Song Myung","Gowun Dodum","Noto Serif KR",serif;color:rgba(236,228,204,.6);padding:4px 8px 4px 30px;min-height:40px;white-space:nowrap;text-align:left}
 #tune .tabs button.on{color:#fff8e2}
 #tune .tabs button.on::after{content:"";position:absolute;left:0;top:50%;width:22px;height:10px;margin-top:-5px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 10'%3E%3Cpath d='M0 5h7' stroke='%23b07a4a' stroke-width='2'/%3E%3Cpath d='M6 5Q11 0 21 5Q11 10 6 5Z' fill='%23a5e06a'/%3E%3Cpath d='M7 5h12' stroke='%23e9ffc4' stroke-width='.8'/%3E%3C/svg%3E") center/contain no-repeat}
 #tune .tbody{overflow-y:auto;padding:0 10px 10px 0;scrollbar-width:thin;scrollbar-color:#8a6a4a transparent}
-.tnote{margin:6px 0 8px;font-size:13px;color:rgba(236,228,204,.62)}
-.tfoot{grid-column:2;margin:10px 0 0;display:flex;gap:18px;font-size:13px;color:rgba(236,228,204,.66)}
-body[data-input=pad] .tfoot,body[data-input=touch] .tfoot{display:none}
+.tnote{margin:6px 0 8px;font-size:14px;color:rgba(236,228,204,.8)}
+.tfoot{grid-column:2;margin:10px 0 0;display:flex;gap:18px;font-size:14px;color:rgba(236,228,204,.8)}
+body[data-input=touch] .tfoot{display:none}
 .tp{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;align-items:center}
 .tsfx button{padding:4px 8px;font-size:12px}
-.seg{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.seg.wide{justify-content:flex-start}.seg.wide button{font:20px "Song Myung","Gowun Dodum",serif!important}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg.wide button{font:20px "Song Myung","Gowun Dodum",serif!important}
 #snd-track{background:#0f1d1f;color:#ece4cc;border:1px solid var(--line);border-radius:6px;padding:5px 6px;font:inherit;font-size:13px}
 .tread{padding:4px 0;font-size:13px;margin:8px 0 12px;color:rgba(236,228,204,.7)}
 .tread b{color:#fff8e2}
 .twarn{color:#ffb38a;margin-top:4px}
-.tr,.kr{padding:7px 0;border-bottom:1px solid rgba(236,228,204,.08)}
-.tr{display:grid;grid-template-columns:1fr auto;gap:2px 8px;border:0}
-.kr{display:flex;align-items:center;gap:10px;min-height:50px}
-.kr>span{flex:1}
-.tr:focus-within,.kr:focus-within{border-color:rgba(236,228,204,.5)}.tr:focus-within .tl,.kr:focus-within>span{color:#fff8e2}
-.tl small,.kr small{display:block;font-size:12.5px;color:rgba(236,228,204,.55);line-height:1.35}
+.tr,.kr{padding:5px 0}
+.tr{display:grid;grid-template-columns:1fr auto;gap:2px 8px}
+.kr{display:flex;align-items:center;gap:10px;min-height:52px}
+.kr>span{flex:0 0 250px}.kr>output{flex:0 0 auto;min-width:96px}
+/* 소리: 가지에 봉오리를 매달아 옮김 */
+.br{display:grid;grid-template-columns:110px minmax(0,330px) 60px;align-items:center;gap:0 20px;min-height:72px}
+#tune .br input{appearance:none;-webkit-appearance:none;margin:0;cursor:pointer;grid-column:auto;width:100%;height:48px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 330 48' preserveAspectRatio='none' fill='none' stroke-linecap='round'%3E%3Cg stroke='%239a7050'%3E%3Cpath d='M1 23Q60 15 120 19T236 18T328 14' stroke-width='3.4'/%3E%3Cpath d='M58 18Q66 9 76 7M182 20Q192 29 204 31M268 17Q276 8 288 6' stroke-width='1.8'/%3E%3C/g%3E%3Cg fill='%2362a06c'%3E%3Cpath d='M75 8Q80 0 91 2Q87 10 75 8ZM203 31Q212 26 221 32Q212 38 203 31ZM287 6Q293 -1 303 2Q298 9 287 6Z'/%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat}
+#tune .br input::-webkit-slider-thumb{width:17px;height:25px;margin-top:10px}#tune .br input::-moz-range-thumb{width:17px;height:25px}#tune .br output{order:2}
+.tr:focus-within .tl,.kr:focus-within>span{color:#fff8e2}
+.tl small,.kr small{display:block;font-size:14px;color:rgba(236,228,204,.76);line-height:1.35}
 .tr output,.kr output{color:#ece4cc;font-variant-numeric:tabular-nums;font-size:14px}
 .tr input{grid-column:1/-1;width:100%;height:26px;margin:0;appearance:none;-webkit-appearance:none;background:linear-gradient(#8a6a4a,#8a6a4a) center/100% 2px no-repeat;cursor:pointer}
-.tr input::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:20px;border:0;border-radius:50% 50% 46% 46%/62% 62% 38% 38%;background:#d9ab72;box-shadow:inset 0 6px 0 #a5e06a}
-.tr input::-moz-range-thumb{width:14px;height:20px;border:0;border-radius:50% 50% 46% 46%/62% 62% 38% 38%;background:#d9ab72;box-shadow:inset 0 6px 0 #a5e06a}
-.tr input:focus::-webkit-slider-thumb{background:#ffe0a0}.tr input:focus::-moz-range-thumb{background:#ffe0a0}
+.tr input::-webkit-slider-thumb,.br input::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:20px;border:0;border-radius:50% 50% 46% 46%/62% 62% 38% 38%;background:#d9ab72;box-shadow:inset 0 6px 0 #a5e06a}
+.tr input::-moz-range-thumb,.br input::-moz-range-thumb{width:14px;height:20px;border:0;border-radius:50% 50% 46% 46%/62% 62% 38% 38%;background:#d9ab72;box-shadow:inset 0 6px 0 #a5e06a}
+.tr input:focus::-webkit-slider-thumb,.br input:focus::-webkit-slider-thumb{background:#ffe0a0}.tr input:focus::-moz-range-thumb,.br input:focus::-moz-range-thumb{background:#ffe0a0}
 #pf-io textarea{height:130px;resize:none;margin-top:4px;padding:10px;border-radius:3px;border:1px solid var(--line);background:#0a1517;color:#ece4cc;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;word-break:break-all;user-select:text}
 #io-msg{min-height:20px;color:#ece4cc}
 @media (pointer:coarse){.tkeys,kbd,#tune .tfoot{display:none}#tune button,#pf-io button{min-height:42px}}
 @media (max-height:460px){#tune .box{height:calc(100vh - 20px);column-gap:26px}#tune .th{font-size:24px;margin-bottom:6px}#tune .tabs button{font-size:18px}}
-@media (max-width:620px){#tune .box{grid-template:auto auto 1fr auto/1fr}#tune .tabs{flex-direction:row;flex-wrap:wrap;margin-bottom:10px}#tune .tabs button{font-size:17px;padding-left:26px}.tfoot{grid-column:1}.kr{flex-wrap:wrap}.kr>span{flex-basis:100%}.seg{justify-content:flex-start}}
+@media (max-width:620px){#tune .box{grid-template:auto auto 1fr auto/1fr}#tune .tabs{flex-direction:row;flex-wrap:wrap;margin-bottom:10px}#tune .tabs button{font-size:17px;padding-left:26px}.tfoot{grid-column:1}.kr{flex-wrap:wrap}.kr>span{flex-basis:100%}.br{grid-template-columns:70px 1fr 44px;gap:0 10px}#tune .br input{width:100%}}
 @media (max-width:480px){.acts{grid-template-columns:repeat(2,60px);grid-template-rows:repeat(3,60px)}.acts button,.acts [data-a=attack],.acts [data-a=jump]{width:60px;height:60px}}
 #tune-msg{font-size:12px;color:#ece4cc}
 #pf-corner{position:fixed;top:12px;right:14px;display:none;gap:8px}
@@ -118,7 +125,7 @@ section>.tsec:first-child,.tkeys:first-child>.tsec,#pad-sec:first-child>.tsec,#t
 </div>
 <div id="rotate">휴대폰을 가로로 돌리면 화면이 더 크게 보여요</div>
 <aside id="tune" hidden aria-label="설정"></aside>
-<div class="sys" id="touch-sys"><button data-a="map" aria-label="지도">지도</button><button data-a="pause" aria-label="일시정지">Ⅱ</button></div>
+<div class="sys" id="touch-sys"><button data-a="map" aria-label="지도"><canvas data-g="map" width="96" height="96"></canvas></button><button data-a="pause" aria-label="일시정지">Ⅱ</button></div>
 <script src="src/world.js"></script>
 <script src="src/world-a.js"></script>
 <script src="src/world-b.js"></script>

@@ -40,6 +40,9 @@ function missing() {
     for (const { s, line } of f.endsWith('.html') ? [{ s: src, line: 1 }] : strings(src)) for (const p of pieces(s)) {
       const k = p.trim(); if (!HAN.test(k) || seen.has(k)) continue; seen.add(k);
       if (!L.knows(k)) out.push({ s: k, at: `${f}:${line}` });
+      // 이어 붙이는 글: 쉼표·빈칸·마침표나 '의'로 시작하면 앞에 방 이름 같은 말이 붙음. 붙은 채로도 옮겨지는지
+      if (/^([ ,.]|의 )/.test(p) && !/<|\n/.test(s) && p === s && !/\beng\b|TENS/.test(src.split('\n')[line - 1]) && !L.knows('숲 입구' + p))   // 두 언어를 따로 만드는 줄은 뺌
+        out.push({ s: '숲 입구' + p, at: `${f}:${line} (이어 붙인 글)` });
     }
   }
   return { out, total: seen.size };
