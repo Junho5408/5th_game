@@ -97,13 +97,13 @@
     check('어두웠던 방의 평균 밝기가 26을 넘고 군주·화로지기 무대는 찬 빛', lum.every(q => q[1] > 26) && hue.throne && hue.ember4, JSON.stringify({ lum, hue }));
   }
 
-  // 220. 보스의 등장·퇴장: 여섯이 저마다 다른 그림, 길이는 그대로, 끝까지 오류 없이 그려짐. 군주·사슴은 맞는 자리도 그림만큼 큼
+  // 220. 보스의 등장·퇴장: 여섯과 중간 보스 둘이 저마다 다른 그림, 길이는 그대로, 끝까지 오류 없이 그려짐. 군주·사슴은 맞는 자리도 그림만큼 큼
   const stage = await page.evaluate(() => {
-    const g = window.__game, A = window.ART, o = { bad: [], drawn: 0 }, K = ['warden', 'owl', 'keeper', 'boss', 'crab', 'hart']; o.come = new Set(K.map(k => String(A.stage.come[k]))).size; o.die = new Set(K.map(k => String(A.stage.die[k]))).size;
+    const g = window.__game, A = window.ART, o = { bad: [], drawn: 0 }, K = ['warden', 'owl', 'keeper', 'boss', 'crab', 'hart', 'coil', 'ear']; o.come = new Set(K.map(k => String(A.stage.come[k]))).size; o.die = new Set(K.map(k => String(A.stage.die[k]))).size;
     const c = document.createElement('canvas').getContext('2d'); for (const k of K) { const C = g.COME[k], D = g.DIE[k], base = { x: 480, y: 420, cx: 480, gy: 470, surf: 408, time: 3, col: C.col, b: { face: 1 }, cam: { x: 0, y: 0 } }; try { for (let q = 0; q <= C.at + 1.35; q += 0.05) { A.stage.come[k](c, { ...base, q, at: C.at, e: q - C.at, stir: C.stir }); o.drawn++; } for (let q = 0; q <= D.end; q += 0.05) { A.stage.die[k](c, { ...base, q, pop: D.pop, e: q - D.pop, end: D.end, gaps: [0.3, 0.55, 0.78].map(v => v * D.pop) }); o.drawn++; } } catch (e) { o.bad.push(k + ': ' + e.message); } }
     o.len = K.map(k => [g.COME[k].at, g.DIE[k].end].join('/')).join(); const b = { x: 100, y: 100, w: 48, h: 64 }, r = g.hurtBox.boss(b); o.box = [Math.round(r.w), Math.round(r.h), Math.round(r.y + r.h)]; return o;
   });
-  check('보스마다 등장·퇴장 그림이 다르고 길이는 그대로', stage.come === 6 && stage.die === 6 && !stage.bad.length && stage.len === '1.5/2.7,1.6/2.8,1.7/2.9,1.9/4.7,1.8/4.5,2/4', JSON.stringify(stage));
+  check('보스마다 등장·퇴장 그림이 다르고 길이는 그대로', stage.come === 8 && stage.die === 8 && !stage.bad.length && stage.len === '1.5/2.7,1.6/2.8,1.7/2.9,1.9/4.7,1.8/4.5,2/4,1.7/2.9,1.8/3', JSON.stringify(stage));
   check('커진 군주는 맞는 자리도 넓고 발밑은 그대로', stage.box[0] === 99 && stage.box[1] === 117 && stage.box[2] === 164, JSON.stringify(stage.box));
 
   // 221. 방 풍경은 나눠 만듦: 들어선 순간에는 먼 그림만, 뒤이어 한 장면에 한 조각씩, 되돌아오면 다시 만들지 않음

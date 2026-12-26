@@ -171,6 +171,7 @@ Object.assign(KIT, { echo: ['ringRoot', 'echoHorn', 'rootArch', 'podTower'], nes
   const STAGE = {
     throne: [['#30346e', '#0b0a1c'], '#4a55b8', 0.72, ['throneSeat', 'crownRoots', 'curtainArch']], ember4: [['#2c5560', '#081114'], '#3f8494', 0.7, ['chimneys', 'charTree', 'bellows']], frost4: [['#3a2a6e', '#0b0719'], '#5a3aa8', 0.6, ['moonGate', 'iceArch', 'fountain']],
     mine4: [['#5a4430', '#140d08'], '#a8763a', 0.6, ['mineWheel', 'trestle', 'gears']], fen4: [['#54406e', '#120b1a'], '#8a5aa0', 0.55, ['droopTree', 'stiltHut', 'boat']], belfry: [['#5a3448', '#160a10'], '#c0607a', 0.24, ['bellTower', 'halfBell', 'columns']],
+    kiln9: [['#33526a', '#0a0f18'], '#4a7a9a', 0.62, ['jarTower', 'shelfStack', 'bellows']], moon7: [['#245070', '#070f1e'], '#3a7ca8', 0.6, ['moonGate', 'shadowDial', 'observatory']],
   }, staged = {};
   const stageOf = (id, th) => { const q = STAGE[id]; if (!q) return th; return staged[id] ||= { ...th, sky: q[0], grade: q[1], mid: mix(th.mid, q[0][1], 0.6), stage: q }; };
   const paintOf = (key, th) => A.painted[key] || A.painted[th.paint];
