@@ -458,6 +458,7 @@
     }
     for (let y = 0; y < room.h; y++) for (let x = 0; x < room.w; x++) if (grid[y][x] === 'b' && S.got[`${id}:b:${x},${y}`]) grid[y][x] = '.';
     for (const g of room.gates || []) if (S.got[`${id}:gate:${g.g}`] || g.skill && (S[g.skill] || spawn.mark === g.from && (S.got[`${id}:gate:${g.g}`] = true))) for (let y = g.y0; y <= g.y1; y++) for (let x = g.x0; x <= g.x1; x++) grid[y][x] = '.';
+    if (room.past && S.visited[room.past.room]) for (const [x, y] of room.past.tiles) grid[y][x] = '.';   // 한 번 지나간 뒤 무너진 벽
     if (room.door && (echo || !S[room.door.flag])) for (const [x, y] of room.door.tiles) grid[y][x] = 'd';
     WB.prep();
     art = window.ART.buildRoom(room, grid, RS);
@@ -3793,8 +3794,8 @@
   }
 
   // ───────────── 지도: 아직 못 여는 곳 (기술별 표시) ─────────────
-  // 방의 장치에서 저절로 찾음. r.later {x, y, k, to(이 방에 가 보면 지움), got(이것을 얻으면 지움)}로 자리를 직접 정할 수도 있음
-  const LATER_COL = { ember: '#ffab5a', glide: '#ffd9a0', vine: '#b8ec8a', shade: '#c9b4ff', hum: '#9ff0e2' }, laterCache = {};
+  // 방의 장치에서 저절로 찾음. r.later {x, y, k, to(이 방에 가 보면 지움), got(이것을 얻으면 지움), need(이 기술을 얻거나 이 방에 가 본 뒤에야 나옴)}로 자리를 직접 정할 수도 있음
+  const LATER_COL = { ember: '#ffab5a', glide: '#ffd9a0', vine: '#b8ec8a', shade: '#c9b4ff', hum: '#9ff0e2', djump: '#f3e3c4', dash: '#a8f080' }, laterCache = {};
   function laterMarks(id) {
     if (!laterCache[id]) {
       const r = WD.rooms[id], L = (r.later || []).slice(), set = new Set(L.map(l => l.k)), add = (x, y, k, o) => L.push({ x, y, k, ...o });
@@ -3805,7 +3806,7 @@
       if (w && !set.has('glide')) add((w.x0 + w.x1) / 2, w.y0 + 1, 'glide'); if (h && !set.has('vine')) add(h.x, h.y, 'vine'); if (f && !set.has('shade')) add((f.x0 + f.x1) / 2, (f.y0 + f.y1) / 2, 'shade');
       laterCache[id] = L;
     }
-    return laterCache[id].filter(l => !(l.got && S.got[l.got]) && !(l.to && S.visited[l.to]) && (l.stay || l.got || l.to || !S[l.k]));
+    return laterCache[id].filter(l => !(l.need && !S[l.need] && !S.visited[l.need]) && !(l.got && S.got[l.got]) && !(l.to && S.visited[l.to]) && (l.stay || l.got || l.to || !S[l.k]));
   }
   function drawLater(k, x, y, able) {
     ctx.save(); ctx.translate(x, y); if (able) { ctx.globalAlpha = 0.5 + 0.3 * Math.sin(uiT * 4); knot(0, 0, 9, LATER_COL[k]); ctx.globalAlpha = 1; }
@@ -3814,6 +3815,8 @@
     else if (k === 'glide') { ctx.beginPath(); ctx.moveTo(-5, 1.6); ctx.quadraticCurveTo(-4, -4.6, 0, -4.6); ctx.quadraticCurveTo(4, -4.6, 5, 1.6); ctx.quadraticCurveTo(0, 0, -5, 1.6); ctx.fill(); strokes(LATER_COL[k], 1.2, () => { ctx.moveTo(0, 0.6); ctx.lineTo(0, 4.4); }); }
     else if (k === 'vine') { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? 2.1 : 5; ctx.lineTo(Math.cos(a) * q, Math.sin(a) * q); } ctx.fill(); }
     else if (k === 'shade') { ctx.beginPath(); ctx.arc(0, 0, 4.6, 0.7, 5.6); ctx.quadraticCurveTo(-2.4, 0, 3.5, 3); ctx.fill(); }
+    else if (k === 'dash') strokes(LATER_COL[k], 1.6, () => { for (const x of [-1.4, 2.8]) { ctx.moveTo(x - 1.4, -3.6); ctx.lineTo(x + 2.4, 0); ctx.lineTo(x - 1.4, 3.6); } });
+    else if (k === 'djump') strokes(LATER_COL[k], 1.6, () => { for (const y of [-1.4, 2.8]) { ctx.moveTo(-3.6, y + 1.4); ctx.lineTo(0, y - 2.4); ctx.lineTo(3.6, y + 1.4); } });
     else strokes(LATER_COL[k], 1.3, () => { ctx.arc(0, 0, 1.4, 0, 7); ctx.moveTo(4.4, 0); ctx.arc(0, 0, 4.4, 0, 7); });
     ctx.restore();
   }
@@ -5890,7 +5893,7 @@
     get room() { return room; }, get grid() { return grid; }, get enemies() { return enemies; },
     get boss() { return boss; }, get warden() { return warden; }, get owl() { return owl; }, get keeper() { return keeper; }, get crab() { return crab; }, get hart() { return hart; }, get cols() { return cols; }, get fight() { return fight; }, get chase() { return chase; }, get moons() { return moons; }, get jets() { return jets; }, get windT() { return windT; }, get icicles() { return icicles; }, cyc, STAGES, stageOf, ghost, get projs() { return projs; }, get waves() { return waves; }, render, get windT() { return windT; }, windAt: (x, y, g) => windAt(x, y, g), get items() { return items; },
     set manual(v) { manual = v; }, advance,
-    newGame, loadRoom, saveGame, loadSave, resetPlayer, drawCrab, drawHart, openDoor,
+    newGame, loadRoom, saveGame, makeEnemy, swingBox, loadSave, resetPlayer, drawCrab, drawHart, openDoor,
     clearEnemies() { enemies = []; },
     get plants() { return art.plants; }, hurtBox: { boss: bossHurt, hart: hartHurt }, HUGE, benchLayout, pose, enrage, RAGE, defeat, DIE, COME, comeQ, drawShot: { proj: drawProj, wave: drawWave }, drawProp: { item: drawItem, rest: drawRest, bouncer: drawBouncer, amulet }, drawFoe: { boss: drawBoss, warden: drawWardenBody, owl: drawOwlBody, keeper: drawKeeperBody, crab: drawCrabBody, hart: drawHartBody }, get banner() { return banner; }, spitPump, drawEnemy, cam, canvas: cv, get RS() { return RS; }, set rsCap(v) { rsCap = v; },
     PF, L10N: window.L10N, PAUSE_OPTS, showPopup, itemArt, get titleIdx() { return titleIdx; }, get pauseIdx() { return pauseIdx; }, get clickZones() { return clickZones; }, get shake() { return shake; }, set shake(v) { shake = v; },

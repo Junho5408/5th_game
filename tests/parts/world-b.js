@@ -253,7 +253,7 @@
   });
   check('물레·공이·불숨·거울 그림자: 예고 0.4초 이상, 숨을 곳에서는 안 다침', gear170.wheel && gear170.pestWarn >= 0.4 && gear170.breathWarn >= 0.4 && gear170.pest.join() === '1,0' && gear170.breath[0] === 1 && gear170.breath[1] === 0 && gear170.breath[2] === 0 && gear170.twin && gear170.beam.join() === '1,0' && gear170.cam, JSON.stringify(gear170));
 
-  // 171. 중간 보스 둘: 기술이 다섯 가지 이상(2단계에 새것), 예고 0.4초 이상, 붙어 베기만 하면 40~60초, 지역 장치로 큰 틈
+  // 171. 중간 보스 둘: 기술이 다섯 가지 이상(2단계에 새것), 예고 0.4초 이상, 붙어 베기만 하면 28~45초 (본 보스보다 짧음), 지역 장치로 큰 틈
   const mids171 = await page.evaluate(() => {
     window.__game.aim = { at: null, by: null }; const g = window.__game, P = g.P, out = {}, A = { claw: true, dash: true, ember: true, glide: true, bossDead: true, maxHp: 9 }, B3 = { ...A, crabDead: true, vine: true, shade: true, hartDead: false };
     for (const [kind, room, nail, o] of [['coil', 'kiln9', 1, A], ['ear', 'moon7', 2, B3]]) {
@@ -275,7 +275,7 @@
     out.ears = []; for (const s of [0, 1]) for (const ph of [0, 1]) { const b = ready('moon7', B3); if (g.phase !== ph) { P.flipCd = 0; g.press('shade'); g.frames(1); g.release('shade'); g.frames(40); } b.x = 34 * 24; b.state = 'recover'; b.t = 9; P.x = 12 * 24; P.hp = 9; P.inv = 0; P.shadeT = 0; g.MB.obj.push({ k: 'cres', s, x: P.x + 90, y: 450, vx: -330, delay: 0, t: 0 }); g.frames(50); out.ears.push(9 - P.hp); }
     return out;
   });
-  for (const k of ['coil', 'ear']) check(`${k === 'coil' ? '흙타래' : '겹귀'}: 기술 다섯 가지 이상과 2단계의 새 기술, 예고 0.4초 이상, 붙어 베면 40~60초`, mids171[k].n1 >= 5 && mids171[k].fresh.length >= 1 && mids171[k].min >= 0.4 && mids171[k].raged && mids171[k].dead && mids171[k].avg >= 38 && mids171[k].avg <= 62, JSON.stringify(mids171[k]));
+  for (const k of ['coil', 'ear']) check(`${k === 'coil' ? '흙타래' : '겹귀'}: 기술 다섯 가지 이상과 2단계의 새 기술, 예고 0.4초 이상, 붙어 베면 28~45초`, mids171[k].n1 >= 5 && mids171[k].fresh.length >= 1 && mids171[k].min >= 0.4 && mids171[k].raged && mids171[k].dead && mids171[k].avg >= 28 && mids171[k].avg <= 45, JSON.stringify(mids171[k]));
   check('지역 장치로 틈을 만듦: 풀무에 떠오른 흙타래, 되돌려 친 굴렁쇠, 뒤집기에 놀란 겹귀, 빛·그림자에만 다치는 귀', mids171.topple && mids171.hoop && mids171.fall && mids171.ears.join() === '1,0,0,1', JSON.stringify({ t: mids171.topple, h: mids171.hoop, hd: mids171.hoopDmg, f: mids171.fall, e: mids171.ears }));
 
   // 172. 중간 보스의 앞뒤: 문이 닫히고, 지면 다시 처음부터, 이기면 저장되고 열쇠가 나오고, 기억 버섯으로 다시 겨룸. 지도·업적에도 나옴

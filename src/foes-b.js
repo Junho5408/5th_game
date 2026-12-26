@@ -13,7 +13,7 @@
   const WD = window.WORLD, T = WD.T;
   const DEF = {
     coil: {
-      hp: 148, w: 64, h: 72, flag: 'coilDead', tune: 'kilnBoss', light: ['#ffb27a', '#ffd06a'], pad: 62,
+      hp: 140, w: 64, h: 72, flag: 'coilDead', tune: 'kilnBoss', light: ['#ffb27a', '#ffd06a'], pad: 62,
       combos: { 1: ['<sweep', 'hoop', '<sweep spring', 'spin', '>hoop spring', 'vents', '>spin sweep'], 2: ['lid sweep', 'hoop spin', '<sweep sweep spring', 'spring spring', 'vents hoop', 'lid spin', 'spin vents'] },
       come: { at: 1.7, stir: [0.45, 0.9, 1.35], col: '#ffb27a', sfx: 'rock', roar: ['roar', 'crumble'], name: '흙타래', line: '끝내 가마에 들지 못한 큰 항아리' },
       rage: { col: '#7ae0d0', name: '흙타래', line: '몸이 저절로 구워지고 있다', roar: ['roar', 'flame'], next: 'idle' },
