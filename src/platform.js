@@ -422,7 +422,7 @@
   const covers = () => !!(screen && screen !== 'first' || dialog || !DEV && panel && !panel.hidden);   // 뒤의 화면을 다 덮고 있는가 (game.js는 그동안 방과 멈춤 목록을 그리지 않음)
   function draw(time) {
     const dt = Math.max(0, Math.min(0.05, time - lastT)); lastT = time;
-    if (document.body.dataset.screen !== (screen || '')) document.body.dataset.screen = screen || '';
+    const scr = screen || (covers() ? 'tune' : ''); if (document.body.dataset.screen !== scr) document.body.dataset.screen = scr;
     if (!screen && !dialog && covers()) { G.clearZones(); window.UIK.rest(time); }   // 설정이 열려 있음 (글은 index.html의 #tune)
     if (screen || dialog) {
       if (screen && !dialog) { G.clearZones(); if (screen === 'first') { const c = G.ctx; c.fillStyle = 'rgba(4,9,12,0.52)'; c.fillRect(0, 0, G.VW, G.VH); window.UIK.plain(0, 40, 690, 470, 0.72, 160); } else window.UIK.road(); ({ slots: drawSlots, ach: drawAch, credits: drawCredits, first: drawFirst })[screen](time); }

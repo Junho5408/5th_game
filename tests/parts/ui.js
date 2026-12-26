@@ -178,7 +178,7 @@
   // 247. 창이 화면을 덮는 동안 뒤의 글이 비치지 않음: 멈춤에서 설정·업적·지우기 확인
   await page.evaluate(require('./ui-help.js'));
   const cv0 = await page.evaluate(() => {
-    const g = window.__game, P = window.PLATFORM, o = {}, see = k => UT.texts().some(t => t.s === g.L10N.t(k)); H.setup('mine1', 6, 19); P.news.length = 0; H.tap('pause'); UT.draw(2); o.pause = see('계속하기'); g.toggleTune(true); UT.draw(2); o.tune = !UT.texts().length; g.toggleTune(false); P.open('ach'); UT.draw(2); o.ach = see('업적') && !see('계속하기') && !see('광산 입구'); P.close(); UT.draw(1); o.back = see('계속하기'); g.mode = 'play'; return o;
+    const g = window.__game, P = window.PLATFORM, o = {}, see = k => UT.texts().some(t => t.s === g.L10N.t(k)); H.setup('mine1', 6, 19); P.news.length = 0; H.tap('pause'); UT.draw(2); o.pause = see('계속하기'); g.toggleTune(true); UT.draw(2); o.tune = !UT.texts().length; g.toggleTune(false); P.open('ach'); UT.draw(2); o.ach = see('업적') && !see('계속하기') && !see('광산 입구'); P.close(); UT.draw(1); o.back = see('계속하기'); const bar = () => getComputedStyle(document.querySelector('#pf-corner')).display !== 'none'; g.mode = 'title'; UT.draw(2); o.bar = bar(); g.toggleTune(true); UT.draw(2); o.barOff = !bar(); g.toggleTune(false); g.mode = 'play'; UT.draw(1); return o;
   });
   check('설정과 업적을 여는 동안 멈춤 목록과 방의 글을 그리지 않음', Object.values(cv0).every(Boolean), JSON.stringify(cv0));
 
@@ -196,6 +196,6 @@
 
   // 249. 게임 속도: 80%면 같은 시간에 걸음 수가 열에 여덟. 소리 쪽에 없는 기능의 칸은 숨음
   const sp = await page.evaluate(() => {
-    const g = window.__game, P = window.PLATFORM, o = {}, run = () => { H.setup('start', 12, 19); const t0 = g.S.time; for (let i = 0; i < 120; i++) g.advance(1 / 60); return g.S.time - t0; }; o.one = run(); P.setOpt('speed', 0.8); o.slow = run() / o.one; P.setOpt('speed', 1); o.hide = [...document.querySelectorAll('#tune [data-need]')].every(r => r.hidden === (typeof g.AU[r.dataset.need] !== 'function')) && document.querySelectorAll('#tune [data-need]').length === 2; H.setup('start', 12, 19); return o;
+    const g = window.__game, P = window.PLATFORM, o = {}, run = () => { H.setup('start', 12, 19); const t0 = g.S.time; for (let i = 0; i < 120; i++) g.advance(1 / 60); return g.S.time - t0; }; o.one = run(); P.setOpt('speed', 0.8); o.slow = run() / o.one; P.setOpt('speed', 1); { const was = [g.AU.master(), g.AU.mono()], el = document.querySelector('#tune'); g.toggleTune(true); const m = el.querySelector('#vol-master'); m.value = 0.4; m.dispatchEvent(new Event('input', { bubbles: true })); el.querySelector('[data-opt="mono"] button:nth-child(2)').click(); o.snd = [g.AU.master(), g.AU.mono(), el.querySelector('#vv-master').textContent, el.querySelector('[data-opt="mono"] .on').dataset.v].join(); g.toggleTune(false); g.AU.master(was[0]); g.AU.mono(was[1]); } o.hide = [...document.querySelectorAll('#tune [data-need]')].every(r => r.hidden === (typeof g.AU[r.dataset.need] !== 'function')) && document.querySelectorAll('#tune [data-need]').length === 2; H.setup('start', 12, 19); return o;
   });
-  check('게임 속도 80%: 시간이 그만큼 천천히', Math.abs(sp.slow - 0.8) < 0.03 && sp.hide, JSON.stringify(sp));
+  check('게임 속도 80%: 시간이 그만큼 천천히. 전체 음량과 한쪽 소리 칸은 소리 쪽 값과 이어짐', Math.abs(sp.slow - 0.8) < 0.03 && sp.hide && sp.snd === '0.4,true,40%,true', JSON.stringify(sp));
