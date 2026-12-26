@@ -5373,13 +5373,16 @@ stageArt('rage', b.rageKind, b, { x: bx, y: by, q, k: k, e: q - RAGE_POP, out: 0
     const ly = VH - 24, LEG = [['me', '나'], ['bench', '휴식처'], ['item', '남은 물건'], ['boss', '보스'], ['exit', '안 가본 길'], ['able', '기술이 있어야 하는 곳'], ['hum', '아직 못 여는 곳'], ['key', '갈림길 문의 열쇠'], ['well', '달 웅덩이'], ['lost', '잃어버린 결정']], met = S.met.mapK ||= {};
     if (mapView.count) { mapView.count = false; for (const k of onMap) met[k] = (met[k] || 0) + 1; }
     const leg = LEG.filter(([k]) => onMap.has(k) && (S.met.mapN < 3 || k !== 'me' && k !== 'exit' && (met[k] || 0) < 3)), lfs = TOUCH ? 15 : 13 * PF.textK(13); ctx.font = `${lfs}px ${FONT}`; ctx.textAlign = 'left';
-    { const pos = [], room4 = VW - 290; let lx0 = 44, row = 0; leg.forEach(([kind, l], i) => { const w = ctx.measureText(l).width + (kind === 'able' ? 38 : 32); if (TOUCH ? i && i % 4 === 0 : lx0 > 44 && lx0 + w > 44 + room4) { row++; lx0 = 44; } pos.push([lx0, row]); lx0 += TOUCH ? Math.max(w, 128) : w; });
+    // 오른쪽 확대·축소 단추가 차지하는 폭을 재서 그 앞에서 줄을 바꿈 (영어는 단추 이름이 더 김)
+    const ZOOM = [[PF.sys('zoomOut') || lab('dash'), '축소', 'dash'], [PF.sys('zoomIn') || lab('jump'), '확대', 'jump']], zoomW = ZOOM.reduce((n, [key, label]) => { ctx.font = `15px ${FONT}`; const lw = ctx.measureText(label).width; return n + lw + (TOUCH ? 34 : keyW(key) + 7 + 22); }, 40);
+    ctx.font = `${lfs}px ${FONT}`;
+    { const pos = [], room4 = Math.min(VW - 290, VW - zoomW - 44); let lx0 = 44, row = 0; leg.forEach(([kind, l], i) => { const w = ctx.measureText(l).width + (kind === 'able' ? 38 : 32); if (TOUCH ? i && i % 4 === 0 : lx0 > 44 && lx0 + w > 44 + room4) { row++; lx0 = 44; } pos.push([lx0, row]); lx0 += TOUCH ? Math.max(w, 128) : w; });
       leg.forEach(([kind, l], i) => { const lx = pos[i][0], y = ly + (row ? (pos[i][1] - row / 2) * 21 + 1 : 0);
         if (kind === 'hum') drawLater('hum', lx, y - 4); else if (kind === 'able') { drawLater('glide', lx - 4, y - 5); drawLater('ember', lx + 5, y - 3); } else if (kind === 'exit') { ctx.strokeStyle = hexA(UI.gold, 0.8); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(lx, y - 4, 4, 0, 7); ctx.stroke(); } else if (kind === 'lost') knot(lx, y - 4, 4, UI.mist, true); else if (kind === 'key' || kind === 'well') { ctx.save(); ctx.translate(lx, y - 4); WB.roads.mapSign(kind); ctx.restore(); } else mapIcon(kind, lx, y - 4);
         ctx.font = `${lfs}px ${FONT}`; ctx.textAlign = 'left'; ctx.fillStyle = UIK.MID; ctx.fillText(l, lx + (kind === 'able' ? 17 : 13), y); }); }
     // 확대와 축소
     let bx = VW - 40;
-    for (const [key, label, act] of [[PF.sys('zoomOut') || lab('dash'), '축소', 'dash'], [PF.sys('zoomIn') || lab('jump'), '확대', 'jump']]) {
+    for (const [key, label, act] of ZOOM) {
       ctx.font = `15px ${FONT}`; const lw = ctx.measureText(label).width, kw = TOUCH ? 0 : keyW(key) + 7; ctx.font = `15px ${FONT}`; ctx.textAlign = 'left'; ctx.fillStyle = UI.bone; ctx.fillText(label, bx - lw, ly); if (!TOUCH) keycap(bx - lw - kw, ly - 5, key);
       zone(bx - lw - kw - 10, ly - 30, lw + kw + 20, 46, () => { press(act); release(act); }); bx -= lw + kw + (TOUCH ? 34 : 22);
     }
