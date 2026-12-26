@@ -32,7 +32,7 @@ function strings(src, line0 = 1) {
 }
 // HTML 조각이면 태그 사이의 글과 aria-label·title·placeholder만
 const pieces = s => /<\/?[a-z]/i.test(s) ? [...s.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>|<meta[^>]*>|<!--[\s\S]*?-->/g, '').matchAll(/(?:aria-label|title|placeholder)="([^"]*)"|>([^<]+)</g)].map(m => (m[1] || m[2]).trim()) : [s];
-function load() { const w = { window: {}, navigator: { language: 'en', languages: ['en'] }, localStorage: { getItem: () => null, setItem() {} } }; w.window = w; vm.runInNewContext(fs.readFileSync(path.join(root, 'src/l10n.js'), 'utf8'), w); w.L10N.set('en'); return w.L10N; }
+function load() { const w = { window: {}, navigator: { language: 'en', languages: ['en'] }, localStorage: { getItem: () => null, setItem() {} } }; w.window = w; for (const f of fs.readdirSync(path.join(root, 'src')).filter(f => f !== 'l10n.js')) for (const m of fs.readFileSync(path.join(root, 'src', f), 'utf8').matchAll(/\(window\.MORE_EN \|\|= \[\]\)\.push\(\{[\s\S]*?\n\s*\}\);/g)) vm.runInNewContext(m[0], w); vm.runInNewContext(fs.readFileSync(path.join(root, 'src/l10n.js'), 'utf8'), w); w.L10N.set('en'); return w.L10N; }
 function missing() {
   const L = load(), seen = new Set(), out = [];
   for (const f of [...fs.readdirSync(path.join(root, 'src')).filter(f => f.endsWith('.js') && f !== 'l10n.js').map(f => 'src/' + f), 'index.html']) {
@@ -47,7 +47,7 @@ function missing() {
 // 영어로 온 게임을 훑음: 모든 방·줍기·메뉴·보스 연출·엔딩. 번역 안 된 채 그려진 글과 화면 밖으로 넘친 글을 모음
 async function play() {
   const { chromium } = require('playwright'), b = await chromium.launch(), p = await b.newPage({ viewport: { width: 960, height: 540 } }); await p.route(/^https?:/, r => r.abort()); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto('file://' + path.join(root, 'index.html')); await p.waitForFunction(() => window.__game);
+  await p.addInitScript(() => localStorage.setItem('sporewood-hello-v1', '1')); await p.goto('file://' + path.join(root, 'index.html')); await p.waitForFunction(() => window.__game);
   await p.evaluate(() => {
     const drawn = new Set(), g = window.__game, wide = new Map(), pr = CanvasRenderingContext2D.prototype, fill = pr.fillText; g.manual = true; g.L10N.set('en'); g.L10N.clearMissing();
     pr.fillText = function (s, x, y, mw) {   // 실제로 그려지는 왼쪽·오른쪽 끝을 재어 화면 밖이면 적음
@@ -74,9 +74,12 @@ async function play() {
     ST.intro(); for (let i = 0; i < 4; i++) { ST.scene.i = i; ST.scene.t = 2; see(1); } tap('dash');
     for (const id of people) { const w = D.WHO[id]; g.cancelTransition(); g.S.story = story(0); ST.start(id); for (const n of w.talk) { say(n.say); if (n.ask) { ST.talk.ask = n.ask; see(1); ST.talk.ask = null; say(n.re.flat()); } } say(Object.values(w.idle).flat(2)); say([w.hi, w.hit, ...D.WINDTOP, ...D.TEA.flat(), ...D.RIDE]); for (const k in D.LETTERS) say(D.LETTERS[k].say.map(text => ({ text, w: k }))); g.mode = 'play'; }
     for (const m of D.MEMS) for (const side of [0, 1]) { ST.openMem(m); ST.scene.side = side; ST.scene.t = 5; see(1); tap('dash'); }
-    for (const v of [0, 1, 2]) { g.S.story = v ? story(v) : { met: {}, q: {}, mem: {} }; ST.openJournal('play'); for (const t of [0, 1, 2]) { ST.journal.tab = t; for (let i = 0; i < 12; i++) { ST.journal.sel[t] = i % (t ? 9 : 6); see(1); } } tap('pause'); }
+    for (const v of [0, 1, 2]) { g.S.story = v ? story(v) : { met: {}, q: {}, mem: {} }; ST.openJournal('play'); for (const t of [0, 1, 2, 3]) { ST.journal.tab = t; for (let i = 0; i < 16; i++) { ST.journal.sel[t] = t > 2 ? i : i % (t ? 9 : 6); see(1); } } tap('pause'); }
     g.S.thread = true; g.S.rests = one(Object.keys(W.rooms).filter(id => W.rooms[id].ents.some(e => e.type === 'R')), true); g.S.visited = one(Object.keys(W.rooms), true); const bench = W.rooms.start.ents.find(e => e.type === 'R'); g.loadRoom('start', { x: bench.x, y: bench.y }); g.clearEnemies(); still(); g.frames(20); tap('up'); see(1); for (let i = 0; i < 12 && g.mode === 'bench'; i++) { tap('up'); see(1); if (i) tap('jump'); } if (g.mode !== 'thread') throw new Error('실뿌리 길이 안 열림: ' + g.mode); for (const id in g.S.rests) { g.threadView.sel = id; see(1); } tap('attack'); tap('attack');
     for (const [d, rush] of [[false, null], [true, null], [true, { grade: 0, t: 700, hits: 1, n: 1 }]]) { for (const k of ['wardenDead', 'owlDead', 'fenDead', 'bossDead', 'crabDead', 'hartDead']) g.S[k] = d; g.S.rush = rush; const h = W.rooms.memory.hall; for (const x of [h.x, h.peg]) { g.cancelTransition(); g.loadRoom('memory', { x, y: 17 }); still(); for (let i = 0; i < 20; i++) { still(); see(1); } } }
+    // 성장: 소인의 좌판(물건 하나하나, 모자람·받음·잠김), 새 여정 창, 모은 것 줍기, 새 여정의 말
+    { const GR = window.GROWTH, LS = GR.LIST, n0 = g.S.nail; for (const [grow, shards, nail] of [[{}, 0, 0], [{ kept: one(LS.map(r => r.key), 1) }, 9999, 2], [{ kept: one(LS.map(r => r.key), 1), cycle: 1, shop: one(GR.GOODS.map(v => v.id), 1), scarf: 'red', trail: 'moon' }, 50, 4]]) { g.S.grow = grow; g.S.shards = shards; g.S.nail = nail; g.GR.open('shop'); for (let i = 0; i < GR.GOODS.length; i++) { g.GR.win.sel = i; see(1); } g.GR.close(); g.GR.open('cycle', 'play'); see(3); g.GR.close(); }
+      for (const r of LS) { g.S.grow = {}; g.S.got = {}; g.GR.take({ type: 'G', key: r.key, x: 0, y: 0 }); see(2); } for (const m of [0, 1, 3]) { g.S.got = one(LS.filter(r => r.kind !== 'art').slice(0, 4 + m * 4).map(r => r.key), 1); for (const r of LS) { g.GR.take({ type: 'G', key: r.key, x: 0, y: 0 }); see(1); } } ST.intro(GR.TEXT.CYCLE.intro.map(([pic, text]) => ({ pic, text }))); for (let i = 0; i < 4; i++) { ST.scene.i = i; ST.scene.t = 2; see(1); } tap('dash'); g.S.got = {}; g.S.grow = {}; g.S.nail = n0; g.mode = 'play'; }
     g.S.trials = { moon6: 41.2 }; g.cancelTransition(); g.loadRoom('moon6', { x: 8, y: 19 }); still(); see(10);
     g.S.story = story(1); g.startEnding(); ST.startEpilogue(); for (let i = 0; i < ST.scene.cards.length; i++) { ST.scene.i = i; ST.scene.t = 2; see(1); } g.S.story = story(2); ST.startEpilogue(); for (let i = 0; i < ST.scene.cards.length; i++) { ST.scene.i = i; ST.scene.t = 2; see(1); } tap('dash');
     g.mode = 'play'; g.S.shards = 5; g.P.inv = 0; g.P.hp = 0; g.P.dead = true; g.render(T += 1); g.P.dead = false;

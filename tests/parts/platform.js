@@ -8,7 +8,7 @@
     PAD.stick(0.3, -0.9); H.run(1); PAD.set(2, 1); H.run(2); o.up = P.atkDir; PAD.stick(0, 0); let n = 0, was = P.atkCd; for (let i = 0; i < 90; i++) { H.run(1); if (P.atkCd > was) n++; was = P.atkCd; } o.hold = n; PAD.set(2, 0); H.run(40); was = P.atkCd; o.rest = was;
     PAD.stick(1, 0); H.run(8); o.diag = (PAD.stick(0.9, -0.4), H.run(2), g.held.up); PAD.stick(0, 0); H.run(4);
     PAD.set(7, 0.6); H.run(2); o.dash = P.dashT > 0; PAD.set(7, 0); H.run(60); P.hp = 3; P.gauge = 99; PAD.set(6, 1); H.run(70); o.heal = P.hp; PAD.set(6, 0); H.run(4); o.healOff = P.healT;
-    o.labs = ['jump', 'attack', 'dash', 'skill', 'shade', 'heal', 'up'].map(g.lab).join(); PAD.on('DualSense 054c'); PAD.tap(11); o.ps = g.lab('jump') + g.lab('dash'); PAD.on('Pro Controller 057e'); PAD.tap(11); o.nin = g.lab('jump');
+    o.labs = ['jump', 'attack', 'dash', 'skill', 'shade', 'heal', 'up'].map(g.lab).join(); PAD.on('DualSense 054c'); PAD.tap(10); o.ps = g.lab('jump') + g.lab('dash'); PAD.on('Pro Controller 057e'); PAD.tap(10); o.nin = g.lab('jump');
     P.inv = 0; g.PF.setOpt('rumble', 1); window.RUMBLE = []; P.hp -= 1; H.run(1); o.rumble = RUMBLE.length; g.PF.setOpt('rumble', 0); P.hp -= 1; H.run(1); o.quiet = RUMBLE.length === o.rumble; g.PF.setOpt('rumble', 1); return o;
   });
   check('패드로 걷기·십자키·점프·대시·회복, 스틱을 살짝 건드린 것은 무시', gp.dead < 1 && gp.walk && gp.stop && gp.dpad && gp.jump && gp.dash && gp.heal === 4 && gp.healOff === 0, JSON.stringify(gp));
@@ -22,7 +22,7 @@
     const g = window.__game, o = {}; localStorage.removeItem('sporewood-slot2-v1'); H.setup('start', 6, 19, { owned: ['1', '2'], equipped: [] }); g.saveGame(); PAD.on(); PAD.tap(9); o.pause = g.mode;
     for (let i = g.PAUSE_OPTS.findIndex(q => q[0] === 'map'); i > 0; i--) PAD.tap(13); PAD.tap(0); o.map = g.mode; g.render(1); PAD.stick(1, 0); for (let i = 0; i < 6; i++) { H.run(1); g.render(1 + i * 0.04); } o.pan = g.held.right; PAD.stick(0, 0); PAD.tap(7); H.run(1); PAD.tap(1); o.mapOff = g.mode;
     PAD.tap(8); o.sel = g.mode; PAD.tap(8); o.selOff = g.mode; const r = g.room.ents.find(e => e.type === 'R'); g.loadRoom('start', { x: r.x, y: r.y }); g.clearEnemies(); H.run(8); PAD.tap(12); o.bench = g.mode; PAD.tap(0); o.eq = g.S.equipped.join(); PAD.tap(0, 1); o.benchOff = g.mode; o.eq2 = g.S.equipped.join();
-    const tune = document.getElementById('tune'); const item = k => { const n = g.PAUSE_OPTS.findIndex(q => q[0] === k); while (g.pauseIdx !== n) PAD.tap(13); PAD.tap(0); }; PAD.tap(9); item('tune'); o.set = tune.hidden === false; const v = g.AU.vol.music; PAD.tap(5, 14); o.tab = document.querySelector('[data-go].on').dataset.go; o.vol = g.AU.vol.music < v; PAD.tap(15); PAD.tap(5, 5, 13, 15); o.shake = g.PF.opt.shake; PAD.tap(14); o.shakeBack = g.PF.opt.shake; PAD.tap(1); o.setOff = tune.hidden && g.mode === 'pause';
+    const tune = document.getElementById('tune'); const item = k => { const n = g.PAUSE_OPTS.findIndex(q => q[0] === k); while (g.pauseIdx !== n) PAD.tap(13); PAD.tap(0); }; PAD.tap(9); item('tune'); o.set = tune.hidden === false; const v = g.AU.vol.music; PAD.tap(5, 14); o.tab = document.querySelector('[data-go].on').dataset.go; o.vol = g.AU.vol.music < v; PAD.tap(15); PAD.tap(5, 5, 15); o.shake = g.PF.opt.shake; PAD.tap(14); o.shakeBack = g.PF.opt.shake; PAD.tap(1); o.setOff = tune.hidden && g.mode === 'pause';
     item('ach'); o.ach = g.PF.screen; PAD.tap(13, 15, 1); o.achOff = g.PF.screen === null && g.mode === 'pause'; item('title'); H.run(60); o.title = g.mode;
     PAD.tap(13, 0); o.slots = g.PF.screen; PAD.tap(1, 12, 12, 0); o.items = g.titleIdx; o.scr2 = g.PF.screen; PAD.tap(1); while (g.titleIdx) PAD.tap(12); PAD.tap(0); H.run(60); o.play = g.mode;
     g.S.hartDead = true; g.startEnding(); g.endT = 99; PAD.tap(15); g.endT = 99; PAD.tap(0); H.run(60); o.end = g.mode; PAD.off(); H.run(1); return o;
@@ -36,7 +36,7 @@
   const po = await page.evaluate(() => {
     const g = window.__game, o = {}; H.setup('start', 8, 19); PAD.on(); PAD.stick(1, 0); H.run(6); o.held = g.held.right; PAD.off(); H.run(1); o.mode = g.mode; o.rel = !g.held.right; o.lab = g.lab('jump'); o.msg = document.querySelector('#pf-toast').textContent;
     H.setup('start', 8, 19); H.hold('right'); window.dispatchEvent(new Event('blur')); o.blur = g.mode === 'pause' && !g.held.right; g.mode = 'bench'; window.dispatchEvent(new Event('blur')); o.keep = g.mode === 'bench';
-    H.setup('start', 8, 19); PAD.on(); PAD.tap(11); g.toggleTune(true); g.PF.showTab('조작'); document.querySelector('[data-padbind="jump"]').click(); PAD.tap(2); o.swap = g.PF.padBinds.jump.join() === '2' && g.PF.padBinds.attack.join() === '0'; document.querySelector('[data-padbind="jump"]').click(); PAD.tap(9); o.cancel = g.PF.padBinds.jump.join() === '2' && !document.getElementById('tune').hidden;
+    H.setup('start', 8, 19); PAD.on(); PAD.tap(10); g.toggleTune(true); g.PF.showTab('조작'); document.querySelector('[data-padbind="jump"]').click(); PAD.tap(2); o.swap = g.PF.padBinds.jump.join() === '2' && g.PF.padBinds.attack.join() === '0'; document.querySelector('[data-padbind="jump"]').click(); PAD.tap(9); o.cancel = g.PF.padBinds.jump.join() === '2' && !document.getElementById('tune').hidden;
     o.saved = JSON.parse(localStorage.getItem('sporewood-pad-v1')).jump.join() === '2'; g.toggleTune(false); H.run(2); PAD.set(2, 1); H.run(6); o.jump = g.P.vy < 0; PAD.set(2, 0); g.toggleTune(true); document.querySelector('#pad-reset').click(); g.toggleTune(false); o.back = g.PF.padBinds.jump.join() === '0'; PAD.off(); H.run(1); return o;
   });
   check('패드가 빠지면 멈추고 알려 줌, 누르던 방향도 놓임', po.held && po.mode === 'pause' && po.rel && po.lab === 'Space' && /끊겨/.test(po.msg), JSON.stringify(po));
@@ -69,15 +69,15 @@
 
   // 105. 설정 창: 플레이어용 네 칸만 보이고 개발용은 숨김, 놀다가 열면 멈췄다가 닫으면 이어짐, 방향키로 조작, 고른 값은 저장
   const st5 = await page.evaluate(() => {
-    const g = window.__game, o = {}, k = c => document.dispatchEvent(new KeyboardEvent('keydown', { code: c, bubbles: true, cancelable: true })); H.setup('start', 8, 19); g.toggleTune(true); o.mode = g.mode; g.PF.showTab('화면');
+    const g = window.__game, o = {}, k = c => document.dispatchEvent(new KeyboardEvent('keydown', { code: c, bubbles: true, cancelable: true })); H.setup('start', 8, 19); g.PF.showTab('게임'); g.toggleTune(true); o.mode = g.mode;
     o.tabs = [...document.querySelectorAll('[data-go]')].filter(b => b.offsetParent).map(b => b.dataset.go).join(); o.dev = !document.querySelector('#tune-run').offsetParent && !document.querySelector('#snd-track').offsetParent;
-    k('KeyE'); k('KeyE'); k('KeyE'); const L = () => document.activeElement.closest('[data-row]'); o.row = L().textContent.includes('글자 크기'); k('ArrowRight'); o.text = g.PF.opt.text; k('ArrowLeft'); k('ArrowDown'); k('ArrowDown'); k('ArrowRight'); o.flash = g.PF.flash; k('ArrowLeft'); k('ArrowDown'); k('ArrowRight'); o.heal = g.PF.opt.healTap; o.saved = JSON.parse(localStorage.getItem('sporewood-opts-v1')).healTap;
+    const L = () => document.activeElement.closest('[data-row]'); k('ArrowDown'); o.row = L().textContent.includes('글자 크기'); k('ArrowRight'); o.text = g.PF.opt.text; k('ArrowLeft'); k('KeyE'); k('KeyE'); k('KeyE'); k('ArrowDown'); k('ArrowRight'); o.flash = g.PF.flash; k('ArrowLeft'); k('ArrowDown'); k('ArrowRight'); o.heal = g.PF.opt.healTap; o.saved = JSON.parse(localStorage.getItem('sporewood-opts-v1')).healTap;
     o.still = !g.held.right && !g.pressed.right; k('Escape'); o.after = g.mode; o.shut = document.getElementById('tune').hidden;
     // 회복 한 번 누르기: 떼도 이어지고, 한 번 더 누르거나 움직이면 멈춤
     H.setup('start', 8, 19); const P = g.P; P.hp = 2; P.gauge = 99; H.tap('heal'); H.run(70); o.tap = P.hp; H.tap('heal'); H.run(3); o.off = P.healT === 0 && !g.held.heal; H.tap('heal'); H.run(3); const on = P.healT > 0; H.hold('right'); H.run(3); H.reset(); o.move = on && !g.held.heal; g.PF.setOpt('healTap', false);
     g.TUNE.run += 20; g.toggleTune(true); g.PF.showTab('조작'); o.odd = !!document.querySelector('#tune-back').offsetParent; document.querySelector('#tune-back').click(); o.fixed = g.TUNE.run === 250; g.toggleTune(false); return o;
   });
-  check('설정 창: 화면·소리·조작·접근성만, 개발용 슬라이더와 소리 시험은 숨김', st5.tabs === '화면,소리,조작,접근성' && st5.dev, JSON.stringify(st5));
+  check('설정 창: 게임·소리·조작·접근성만, 개발용 슬라이더와 소리 시험은 숨김', st5.tabs === '게임,소리,조작,접근성' && st5.dev, JSON.stringify(st5));
   check('놀다가 열면 멈추고 닫으면 이어짐, 방향키로 고르고 저장됨', st5.mode === 'pause' && st5.after === 'play' && st5.shut && st5.row && st5.text === 1.2 && st5.flash === 0.35 && st5.heal === true && st5.saved === true && st5.still, JSON.stringify(st5));
   check('회복 한 번 누르기: 떼도 이어지고 다시 누르거나 움직이면 멈춤', st5.tap >= 3 && st5.off && st5.move, JSON.stringify(st5));
   check('예전에 바꿔 둔 조작감은 알려 주고 되돌릴 수 있음', st5.odd && st5.fixed, JSON.stringify(st5));
@@ -143,7 +143,7 @@
     const s = Object.assign(g.newSave(), { story: { met: { blink: 1 }, q: { glow: 2, gems: 1 }, mem: { promise: 1, spring: 3 } }, rush: { grade: 1, t: 900, hits: 9 }, trials: {} }); o.mid = val(s);
     s.story = { met: all(Object.keys(D.WHO), 1), q: all(Object.keys(D.QUESTS), 2), mem: all(D.MEMS.map(m => m.id), 1) }; s.rush.grade = 0; s.trials.moon6 = 40; s.got['echo7:choir'] = true; for (const r of Object.values(window.WORLD.rooms)) if (r.theme === 'moon') s.visited[r.id] = true; o.full = ids.every(id => { const p = of(id).prog(s); return p[0] === p[1] && p[1] > 0; }); o.vale = of('vale').prog(s)[1]; return o;
   });
-  check('새 업적 여덟: 예전 저장 0, 하는 만큼 오르고, 다 하면 참', ac10.all && new RegExp(`^0/1 0/6 0/9 0/12 0/${ac10.vale} 0/1 0/1 0/1$`).test(ac10.old) && new RegExp(`^0/1 1/6 1/9 2/12 0/${ac10.vale} 0/1 1/1 0/1$`).test(ac10.mid) && ac10.full && ac10.vale > 3, JSON.stringify(ac10));
+  check('새 업적 여덟: 예전 저장 0, 하는 만큼 오르고, 다 하면 참', ac10.all && new RegExp(`^0/1 0/8 0/12 0/12 0/${ac10.vale} 0/1 0/1 0/1$`).test(ac10.old) && new RegExp(`^0/1 1/8 1/12 2/12 0/${ac10.vale} 0/1 1/1 0/1$`).test(ac10.mid) && ac10.full && ac10.vale > 3, JSON.stringify(ac10));
 
   // 111. 영어 글도 자리에 들어감: 대사 세 줄, 기억 한 줄, 자막 두 줄, 기록장 이름 한 줄 (글자를 가장 크게 해도 대화 창을 넘지 않음)
   const en11 = await page.evaluate(() => {
@@ -164,8 +164,84 @@
   const hall12 = await page.evaluate(() => {
     const g = window.__game, h = window.WORLD.rooms.memory.hall, bad = []; let n = 0; const boss = v => Object.fromEntries(['wardenDead', 'owlDead', 'fenDead', 'bossDead', 'crabDead', 'hartDead'].map(k => [k, v]));
     for (const dev of ['key', 'pad', 'touch']) for (const [done, rush] of [[false, null], [true, null], [true, { grade: 1, t: 700, hits: 3, n: 1 }]]) for (const [x, y] of [[h.x, 17], [h.peg, 19]]) {
-      H.setup('memory', x, y, { ...boss(done), rush }); if (dev === 'pad') { PAD.on(); PAD.tap(11); } else PAD.off(); g.frames(2); if (g.mode === 'pause') H.tap('pause'); if (dev === 'touch') g.PF.setDevice('touch'); for (let i = 0; i < 30; i++) { g.frames(2); try { g.render(5 + i * 0.05); n++; } catch (e) { bad.push([dev, done, e.message]); break; } }
+      H.setup('memory', x, y, { ...boss(done), rush }); if (dev === 'pad') { PAD.on(); PAD.tap(10); } else PAD.off(); g.frames(2); if (g.mode === 'pause') H.tap('pause'); if (dev === 'touch') g.PF.setDevice('touch'); for (let i = 0; i < 30; i++) { g.frames(2); try { g.render(5 + i * 0.05); n++; } catch (e) { bad.push([dev, done, e.message]); break; } }
     }
     PAD.off(); H.run(1); g.PF.setDevice('key'); H.reset(); return { bad, n };
   });
   check('회랑의 버섯과 목도리 걸이 앞에서도 그리기 오류 없음', hall12.bad.length === 0 && hall12.n === 540, JSON.stringify(hall12));
+
+  // 113. 안내 글: 기술을 얻기 전에는 그 기술 이야기를 하지 않음 (모든 방), 배우기 안내는 필요한 순간에 한 번
+  await page.evaluate(require('./pad.js'));
+  const sg13 = await page.evaluate(() => {
+    const g = window.__game, WD = window.WORLD, S0 = ['dash', 'claw', 'ember', 'glide', 'vine', 'shade'], o = { early: [], lost: [] };
+    for (const r of Object.values(WD.rooms)) { if (!r.texts.length) continue; H.setup(r.id, ...Object.values(r.marks)[0] ? [Object.values(r.marks)[0].x, Object.values(r.marks)[0].y] : [3, 3]); const a = new Set(g.signs().filter(t => !t.top)); for (const t of r.texts) if (a.has(t) && /\[(dash|skill|shade)\]|활공|벽 점프/.test(t.str)) o.early.push(r.id + ' ' + t.str);
+      for (const k of S0) g.S[k] = true; if (g.signs().filter(t => !t.top).length !== r.texts.length) o.lost.push(r.id); }
+    let T = 1; const say = () => { g.frames(1); g.render(T += 1 / 60); return g.PF.lesson && g.PF.lesson.on ? g.PF.lesson.str : ''; }, P = g.P, wait = n => { for (let i = 0; i < n; i++) { const s = say(); if (s) return s; } return ''; };
+    H.setup('hall', 5, 19); g.cancelTransition(); g.S.visited.hall = true; g.S.time = 100; g.enemies.length = 0; g.S.met.l_map = 9; g.PF.news.length = 0; o.none = wait(60); P.hp = 2; P.gauge = 99; o.heal = wait(60); H.hold('heal'); g.frames(60); H.reset(); o.healed = P.hp; for (let i = 0; i < 40; i++) say(); o.gone = !g.PF.lesson; P.hp = 2; P.gauge = 99; g.S.time += 100; o.again = wait(60);
+    P.hp = g.S.maxHp; g.S.met = { l_heal: 9 }; g.S.visited = { a1: 1, a2: 1, a3: 1, hall: 1 }; g.S.time += 100; o.map = wait(60); H.tap('map'); o.mapMode = g.mode; H.tap('map'); g.S.time += 100; o.mapAgain = wait(60);
+    g.S.met = { l_map: 9 }; g.PF.setOpt('tips', 'off'); P.hp = 2; P.gauge = 99; g.S.time += 100; o.off = wait(60); g.PF.setOpt('tips', 'first'); PAD.on(); PAD.tap(10); o.pad = wait(60); o.glyph = g.lab('heal'); PAD.off(); H.run(1); g.PF.setDevice('key'); H.reset(); return o;
+  });
+  check('기술 이야기를 하는 안내 글은 그 기술을 얻은 뒤에만, 얻으면 모두 보임', sg13.early.length === 0 && sg13.lost.length === 0, JSON.stringify(sg13));
+  check('배우기 안내: 다치고 게이지가 차면 회복, 해 보면 사라지고 다시 안 뜸', !sg13.none && /회복/.test(sg13.heal) && sg13.healed > 2 && sg13.gone && !sg13.again, JSON.stringify(sg13));
+  check('배우기 안내: 지도는 네 방째에 한 번, 도움말을 끄면 없음, 패드로도 나옴', /지도/.test(sg13.map) && sg13.mapMode === 'map' && !sg13.mapAgain && !sg13.off && /회복/.test(sg13.pad) && sg13.glyph === 'LT', JSON.stringify(sg13));
+
+  // 114. 바람 사당: 바람깃을 얻기 전에는 오른쪽에서 달려 들어와도 늪으로 빠지지 않고, 얻으면 바닥이 열림. 예전 저장(이미 얻음)·아래에서 올라온 때는 열려 있음
+  const sh14 = await page.evaluate(() => {
+    const g = window.__game, P = g.P, o = {}; H.setup('shrine', 29, 19); H.hold('left'); H.run(150); o.room = g.room.id; o.x = Math.round(P.x / 24); H.reset(); const hole = () => [26, 27, 28].map(x => g.grid[20][x]).join('');
+    o.shut = hole(); P.x = 7 * 24; P.y = 16 * 24; H.run(30); o.dash = g.S.dash; o.open = hole(); o.saved = !!g.S.got['shrine:gate:wind']; g.loadRoom('shrine', { x: 24, y: 19 }); o.keep = hole();
+    H.setup('shrine', 24, 19, { dash: true }); o.old = hole(); H.setup('fen1', 5, 5); g.loadRoom('shrine', { mark: 'b' }); o.below = hole(); return o;
+  });
+  check('사당 바닥은 바람깃을 얻어야 열림', sh14.room === 'shrine' && sh14.x < 26 && sh14.shut === 'qqq' && sh14.dash && sh14.open === '...' && sh14.saved && sh14.keep === '...' && sh14.old === '...' && sh14.below === '...', JSON.stringify(sh14));
+
+  // 115. 처음 켤 때 언어·난이도·글자 크기, 건너뛰기. 두 번째부터는 안 뜸. 새 게임 자리에서도 난이도를 보고 바꿈
+  const fresh = await browser.newPage({ viewport: { width: 960, height: 540 } }); await fresh.route(/^https?:/, r => r.abort()); await fresh.goto(page.url()); await fresh.waitForFunction(() => window.__game);
+  const hi15 = await fresh.evaluate(() => {
+    const g = window.__game, o = {}, K = a => { g.press(a); g.frames(1); g.release(a); g.frames(1); }; g.manual = true; g.frames(2); o.shown = g.PF.screen; g.render(1); o.zones = g.clickZones.length; K('right'); o.lang = g.L10N.lang; K('left'); K('confirm'); K('left'); o.diff = g.difficulty; K('down'); K('right'); o.text = g.PF.opt.text; K('confirm'); K('confirm'); o.shut = !g.PF.screen && g.mode === 'title'; o.kept = localStorage.getItem('sporewood-hello-v1');
+    g.render(2); o.sub = g.PF.titleItems()[0].sub; g.titleIdx; K('right'); o.diff2 = g.difficulty; g.PF.open('slots'); K('up'); K('right'); o.diff3 = g.difficulty; g.render(3); K('pause'); return o;
+  });
+  await fresh.reload(); await fresh.waitForFunction(() => window.__game); hi15.again = await fresh.evaluate(() => { localStorage.clear(); return window.__game.PF.screen; });
+  await fresh.reload(); await fresh.waitForFunction(() => window.__game); hi15.skip = await fresh.evaluate(() => { const g = window.__game; g.manual = true; g.frames(1); const was = g.PF.screen; g.press('pause'); g.frames(1); g.release('pause'); return was + g.PF.screen + g.difficulty; }); await fresh.close();
+  check('처음 켤 때 화면: 언어·난이도·글자 크기, 한 번만, 건너뛸 수 있음', hi15.shown === 'first' && hi15.zones > 8 && hi15.lang === 'en' && hi15.diff === '편하게' && hi15.text === 1.2 && hi15.shut && hi15.kept === '1' && hi15.again === null && hi15.skip === 'firstnull보통', JSON.stringify(hi15));
+  check('새 게임 자리와 저장 칸에서 난이도를 보고 바꿈', /난이도 편하게/.test(hi15.sub) && hi15.diff2 === '보통' && hi15.diff3 === '도전', JSON.stringify(hi15));
+
+  // 116. 위쪽 알림은 한 번에 하나: 방 이름·보스 기술 안내가 떠 있으면 업적은 기다렸다가 뜸. 보스의 말이 끝난 뒤 체력 막대. 이야기 중의 알림은 뒤로 미룸
+  const nt16 = await page.evaluate(() => {
+    const g = window.__game, o = { both: 0, bar: 0, line: 0 }; let T = 50; const step = () => { g.frames(1); g.render(T += 1 / 60); };
+    H.setup('chasm', 5, 14); g.PF.news.length = 0; g.showBanner('이름', '', 1.5); g.PF.news.push({ id: 'x', icon: 'star', name: '업적', desc: '글' }); let seen = 0; for (let i = 0; i < 420; i++) { step(); if (g.PF.newsOn) { seen++; if (g.banner) o.both++; } } o.seen = seen; o.left = g.PF.news.length;
+    const pr = CanvasRenderingContext2D.prototype, fill = pr.fillText; let names = [];
+    for (const [id, x, name] of [['throne', 6, '균사 군주'], ['ember4', 6, '화로지기'], ['mine4', 6, '광맥 수호자']]) {
+      H.setup(id, x, 19, { claw: true, dash: true }); const P = g.P; let on = 0, over = 0, talk = 0; pr.fillText = function (s, X, Y) { if (Y > 480 && Y < 530 && String(s).includes(name) && this.globalAlpha > 0.05 && String(s).length < name.length + 3) names.push(1); return fill.apply(this, arguments); };
+      for (let i = 0; i < 700; i++) { P.inv = 9; P.hp = g.S.maxHp; if (i < 200) P.vx = 120; names = []; step(); const c = g.ST.caps.length; if (c) talk++; if (names.length) { on++; if (c) over++; } } pr.fillText = fill; o[id] = [talk > 20, on > 60, over];
+    }
+    H.setup('start', 8, 19); g.mode = 'scene'; g.PF.toast('먼저'); document.querySelector('#pf-toast') || (g.mode = 'play', g.PF.toast('먼저'), H.run(1), g.mode = 'scene'); document.querySelector('#pf-toast').textContent = ''; g.PF.toast('나중에'); o.wait = document.querySelector('#pf-toast').textContent === ''; g.mode = 'play'; H.run(2); o.then = document.querySelector('#pf-toast').textContent; H.reset(); return o;
+  });
+  check('업적 알림은 방 이름이 사라진 뒤에 뜨고, 이야기 중의 알림은 미룸', nt16.both === 0 && nt16.seen > 200 && nt16.left === 0 && nt16.wait && nt16.then === '나중에', JSON.stringify(nt16));
+  check('보스의 첫 대사가 다 사라진 뒤에 체력 막대가 나옴', ['throne', 'ember4', 'mine4'].every(k => nt16[k][0] && nt16[k][1] && nt16[k][2] < 12), JSON.stringify(nt16));
+
+  // 117. 보스 큰 기술 안내글: 처음 볼 때와 그 기술에 맞은 다음에만 (항상·끄기도), 멈춤 메뉴의 기록장 단추 이름, 저장의 없는 방
+  await page.evaluate(require('./pad.js'));
+  const tp17 = await page.evaluate(() => {
+    const g = window.__game, o = {}; H.setup('frost4', 6, 19, { ember: true, glide: true, vine: true, shade: true, dash: true, claw: true }); H.run(20); const b = g.hart; if (!b) return { none: g.room.id };
+    const go = () => { b.turns = 9; b.bigN = -1; g.tip = null; const id = g.bigMove(b, 'hart'); return [id, !!g.tip]; }; const [id, a] = go(); o.first = a; o.second = go()[1]; g.S.met['hit_' + id] = 1; o.hit = go()[1]; o.after = go()[1]; g.PF.setOpt('tips', 'all'); o.all = go()[1]; g.PF.setOpt('tips', 'off'); g.S.met = {}; o.off = go()[1]; g.PF.setOpt('tips', 'first'); g.tip = null;
+    H.setup('start', 8, 19); PAD.on(); PAD.tap(10); PAD.tap(11); o.pad = g.mode; PAD.tap(11); o.close = g.mode; o.sys = g.PF.sys('journal'); g.toggleTune(true); o.row = !!document.querySelector('[data-padbind="journal"]'); g.toggleTune(false); PAD.off(); H.run(1); g.PF.setDevice('key'); o.key = g.PF.sys('journal');
+    localStorage.setItem('sporewood-slot3-v1', JSON.stringify({ dash: true, maxHp: 6, bench: { room: 'no_such_room', x: 5, y: 5 }, visited: { hall: true, no_such_room: true }, rests: { start: true, shrine: true, gone: true }, lost: { room: 'gone', x: 1, y: 1, amount: 3 }, got: {} })); const s = g.PF.slotInfo(3); o.mend = s && s.s.bench.room + s.s.bench.x + s.s.lost + !!s.s.visited.no_such_room; g.cancelTransition(); g.mode = 'title'; g.PF.open('slots'); g.PF.sel.row = 2; g.PF.sel.col = 0; g.press('confirm'); g.frames(1); g.release('confirm'); g.frames(40); o.at = g.room.id + g.P.hp; g.render(3); localStorage.removeItem('sporewood-slot3-v1'); g.PF.setSlot(1); H.reset(); return o;
+  });
+  check('보스 큰 기술 안내: 처음과 맞은 다음에만, 항상·끄기', tp17.first && !tp17.second && tp17.hit && !tp17.after && tp17.all && !tp17.off, JSON.stringify(tp17));
+  check('패드의 기록장 단추: 놀다가 열고 닫음, 화면에도 그 이름', tp17.pad === 'journal' && tp17.close === 'play' && tp17.sys === 'RS' && tp17.row && tp17.key === 'N', JSON.stringify(tp17));
+  check('저장에 없는 방이 적혀 있으면 쉬어 본 휴식처에서 이어짐', tp17.mend === 'shrine22nullfalse' && tp17.at === 'shrine6', JSON.stringify(tp17));
+
+  // 118. 설치판 다리: window.sporeDesk가 있으면 파일의 저장을 되살리고, 저장할 때마다 넘겨 줌. 업적도 알림. (없을 때는 다른 모든 검사가 그 경우)
+  const desk = await browser.newPage(); await desk.route(/^https?:/, r => r.abort()); await desk.addInitScript(() => { window.DISK = { file: JSON.stringify({ 'sporewood-hello-v1': '1', 'sporewood-diff-v1': '도전', 'sporewood-save-v1': JSON.stringify({ dash: true, bench: { room: 'shrine', x: 22, y: 19 }, visited: { shrine: true }, got: {} }), other: 'x' }), un: [], quit: 0 }; window.sporeDesk = { load: () => DISK.file, save: t => { DISK.file = t; }, unlock: id => DISK.un.push(id), quit: () => DISK.quit++ }; });
+  await desk.goto(page.url()); await desk.waitForFunction(() => window.__game);
+  const dk18 = await desk.evaluate(() => { const g = window.__game, o = {}; g.manual = true; o.room = g.PF.slotInfo(1).room; o.diff = g.difficulty; o.other = localStorage.getItem('other'); g.PF.titleItems()[0].act(); g.frames(60); g.S.shards = 77; g.saveGame(); const f = JSON.parse(DISK.file); o.saved = JSON.parse(f['sporewood-save-v1']).shards; o.keys = Object.keys(f).every(k => /^sporewood-/.test(k)); g.PF.checkAch(g.S); o.un = DISK.un.length > 0; document.querySelector('#pf-quit').click(); o.quit = DISK.quit; return o; }); await desk.close();
+  check('설치판 저장 다리: 파일에서 되살리고, 저장과 업적을 넘겨 줌', dk18.room === '바람 사당' && dk18.diff === '도전' && dk18.other === null && dk18.saved === 77 && dk18.keys && dk18.un && dk18.quit === 1, JSON.stringify(dk18));
+
+  // 119. 글꼴: 소스의 모든 글자가 같이 넣은 글꼴에 있고, 바깥으로 나가는 요청이 없음. 지도: 이름이 표시에 가려지지 않고 끝까지 줄이면 다 들어옴
+  const ft19 = require('./fonts.js').missing();
+  check('소스의 모든 글자가 글꼴에 있음 (빠졌으면 tools/fonts.py로 다시 추리기)', ft19.have > 2700 && ft19.lost.length === 0, JSON.stringify(ft19.lost.slice(0, 8)));
+  const mp19 = await page.evaluate(async () => {
+    const g = window.__game, WD = window.WORLD, o = {}; await document.fonts.ready; o.fonts = ['16px "Gowun Dodum"', '20px "Song Myung"'].map(f => document.fonts.check(f, '숲')).join(); o.local = [...document.querySelectorAll('link,script')].every(e => !/^https?:/.test(e.src || e.href || ''));
+    H.setup('hall', 5, 19); for (const id in WD.rooms) g.S.visited[id] = true; g.mode = 'map'; g.render(1); g.mapView.st = 0; for (let i = 0; i < 8; i++) { H.tap('dash'); } for (let i = 0; i < 90; i++) g.render(2 + i / 60); const L = Object.values(WD.mapLayout), k = g.mapScale() * g.mapView.zoom, w = (Math.max(...L.map(m => m.x + m.w)) - Math.min(...L.map(m => m.x))) * k, h = (Math.max(...L.map(m => m.y + m.h)) - Math.min(...L.map(m => m.y))) * k; const cx0 = (Math.max(...L.map(m => m.x + m.w)) + Math.min(...L.map(m => m.x))) / 2; o.fit = [Math.round(w), Math.round(h), Math.abs(cx0 - g.mapView.x) < 0.5]; g.mode = 'play'; H.reset(); return o;
+  });
+  check('글꼴은 파일로, 바깥 주소는 하나도 없음', mp19.fonts === 'true,true' && mp19.local && outside.length === 0, JSON.stringify([mp19, outside]));
+  check('지도를 끝까지 줄이면 온 숲이 한 화면에', mp19.fit[0] <= 872 && mp19.fit[1] <= 362 && mp19.fit[2], JSON.stringify(mp19));

@@ -65,7 +65,7 @@
     B.go('mine5', 26, 41, V); end('별이 떨어진 갱', [B.walk(24), B.zip(0), B.zip(1), B.zip(2), B.zip(3), B.zip(4), B.land(16.4, 7), B.walk(12.4), g.S.wick === 1, hp()]);
     B.go('grotto', 21, 19, L); end('이끼 정원 → 온실', [B.walk(21.4), (() => { g.press('jump'); g.frames(12); g.release('jump'); g.frames(1); g.press('jump'); let n = 0; while (g.room.id === 'grotto' && n++ < 700) { g.held.right = B.tx() < 23.6; g.held.left = B.tx() > 24.4; g.frames(1); } H.reset(); g.frames(50); return g.room.id === 'grotto2'; })()]);
     B.go('grotto2', 19, 41, L); end('이끼 온실', [B.walk(21), B.glide([[24, 26]], 17, 27), B.walk(12), B.glide([[6, 13]], 12, 14), B.walk(16), B.glide([], 26.5, 17), B.walk(28.6), B.glide([[33, 6]], 25.6, 7), B.walk(17.4), g.S.loops === 1, g.slotCap() === 4, hp()]);
-    B.go('fen3', 21, 18, M); end('등불나무 결정', [shade(), B.hop(25, 14), B.hop(20.6, 10, { at: 24.4 }), B.hop(25, 7), B.walk(27.2), got('fen3:27,7')]);
+    B.go('fen3', 21, 18, M); end('등불나무 결정', [shade(), B.hop(25, 14), B.hop(20.6, 10, { at: 24.4 }), B.hop(25, 7), B.walk(27.2), !got('fen3:27,7'), (g.S.grow = { kept: { 'mine3:26,6': 1 } }, g.frames(200), B.slash('right')), B.walk(27.2), got('fen3:27,7')]);
     B.go('fen5', 20, 15, M); end('다락 결정', [shade(), B.hop(18.6, 11), B.hop(13, 8, { at: 17.4 }), B.hop(6.4, 6, { dash: 16 }), B.walk(5.4), got('fen5:5,6')]);
     B.go('mine2', 16, 25, E); end('갱도의 벽 속', [B.walk(15.4), B.cast('left'), g.grid[25][8] === '.', B.hop(8, 25, { at: 15.2, dash: 14 }), B.walk(3.4), got('mine2:3,25')]);
     // 떨어지면서 불씨를 던져 태우고, 발판에서 왼쪽으로 내려앉아 들어감
@@ -163,4 +163,4 @@
     for (const id in W.rooms) if (g.stageOf(id) === 1 && W.rooms[id].theme) { const m = Object.values(W.rooms[id].marks)[0]; H.setup(id, m.x, m.y, { noEnemies: false, ember: true, glide: true, vine: true, shade: true }); g.sleeps.forEach(s => s.want = 1); g.hums.forEach(b => { b.sw = 1; }); g.frames(6); try { g.render(1); g.render(1.1); const t = performance.now(); for (let i = 0; i < 6; i++) g.render(2 + i * 0.02); const ms = (performance.now() - t) / 6; slow.push([id, +ms.toFixed(1)]); } catch (err) { bad.push(id + ' ' + err.message); } }
     return { bad, n: slow.length, worst: slow.sort((a, b) => b[1] - a[1]).slice(0, 4) };
   });
-  check('새 방과 잠귀쟁이 그리기', !draw149.bad.length && draw149.n === 15, JSON.stringify(draw149));
+  check('새 방과 잠귀쟁이 그리기', !draw149.bad.length && draw149.n === 16, JSON.stringify(draw149));
