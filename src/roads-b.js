@@ -58,7 +58,7 @@
   }
   // 갈림길: 뚜껑의 걸쇠가 위에도 있음
   { const r = rooms.ember2; r.levers = [{ x: 9, y: 19, g: 'lid', also: 'kiln4:gate:lid' }]; for (const id of ['ember2', 'kiln4']) for (const g of rooms[id].gates) if (g.g === 'lid') g.key = true;
-    r.mural = { x: 8.6, y: 14.4, keys: ['red', 'blue'], look: 'hearth' }; r.text(3, 11, '화로 문에는 밑불이 둘 든다. 재 너머 풀무와 옹기골 아랫가마'); }
+    r.mural = { x: 8.6, y: 14.4, keys: ['red', 'blue'], look: 'hearth' }; r.text(3, 11, '화로 문에는 밑불이 둘 든다. 하나는 재 너머 풀무에, 하나는 옹기골 아랫가마에 있다'); }
   rooms.ember12.keys = [{ x: 37, y: 18, k: 'red' }]; rooms.ember12.braz.forEach(b => { b.hold = 12; });
   { const r = rooms.ember11; r.fill(39, 4, 39, 6, 'q'); r.gates.push({ x0: 39, y0: 4, x1: 39, y1: 6, g: 'seal', key: true }); r.seal = { x: 38, y: 6, keys: ['red', 'blue'], look: 'hearth' }; }
 
@@ -84,7 +84,7 @@
     const f = rooms.frost6; f.fill(30, 20, 32, 21, 'q').mark('d', 31, 19); (f.gates ||= []).push({ x0: 30, y0: 20, x1: 32, y1: 21, g: 'lid', key: true }); f.hatches = [{ x0: 30, x1: 32, y: 20, g: 'lid' }]; f.links.down = { to: 'moon3', at: 'u' }; r.links.up = { to: 'frost6', at: 'd' };
     f.fill(35, 2, 36, 13, '#').fill(35, 14, 36, 19, 'q').gates.push({ x0: 35, y0: 14, x1: 36, y1: 19, g: 'seal', key: true }); f.seal = { x: 36, y: 19, keys: ['lit', 'dim'], look: 'moons' };
   }
-  { const r = rooms.frost10; r.mural = { x: 30.6, y: 15.2, keys: ['lit', 'dim'], look: 'moons' }; r.text(19, 7, '겹달 문에는 반달이 둘 든다. 별자리 사이와 골짜기 바닥'); }
+  { const r = rooms.frost10; r.mural = { x: 30.6, y: 15.2, keys: ['lit', 'dim'], look: 'moons' }; r.text(19, 7, '겹달 문에는 반달이 둘 든다. 하나는 별자리 사이에, 하나는 골짜기 바닥에 있다'); }
   rooms.frost12.keys = [{ x: 36, y: 10, k: 'lit' }];
 
   // ───────────── 달 웅덩이: 3스테이지의 기술로 아래 스테이지에 되돌아올 이유 ─────────────
@@ -171,7 +171,7 @@
       for (const k of keysHere()) if (can && overlap(P, { x: k.x * T - 8, y: k.y * T - 10, w: 40, h: 48 })) take(k);
       if (R.seal && !isOpen(R.id)) seal(R.seal, dt);
       if (R.well && !(S.wells || {})[R.id] && P.onGround && Math.abs(cx(P) - R.well.x * T - 12) < 40 && Math.abs(P.y + P.h - (R.well.y + 1) * T) < 4 && E.phase === 1 && S.shade) soak(R);
-      if (S.shade && !S.met.wells && D.t > 5 && P.onGround && !E.busy && !(S.wells && (S.wells.well1 || S.wells.well2))) { S.met.wells = 1; E.showPopup(TXT.wellT, TXT.wellHint); }
+      if (S.shade && !S.met.wells && D.t > 5 && P.onGround && !E.busy && (R.well || R.ents.some(e => e.type === 'R')) && !E.bossList().some(b => b && b.state !== 'dead') && !(S.wells && (S.wells.well1 || S.wells.well2))) { S.met.wells = 1; E.showPopup(TXT.wellT, TXT.wellHint); }
     }
     const keysHere = () => (E.room.keys || []).filter(k => !has(k.k) && (!k.after || (E.S[k.after] && !E.echo && !E.bossList().some(Boolean))));
     function take(k) {
@@ -333,21 +333,22 @@
       if (R.breath) { const q = breath(); L.push({ x: R.breath.x1 * T, y: 15 * T, r: 220, i: q.st === 'rest' ? 0.45 : 0.8, c: '#ff9a4a' }); if (q.st === 'blow') for (let x = R.breath.x0 * T; x < R.breath.x1 * T; x += 210) if (seen(x, x)) L.push({ x, y: 12 * T, r: 260, i: 0.7, c: '#ff9a4a' }); }
       if (R.mirror) { for (const b of R.mirror.beams) if (beamOn(b).on) L.push({ x: b.x * T, y: Math.max(b.y0 * T, Math.min(b.y1 * T, cy(P))), r: 130, i: 0.7, c: '#ffd98a' }); for (const o of D.orbs) if (!o.got) L.push({ x: o.x * T, y: o.y * T, r: 90, i: 0.7, c: '#d6c2ff' }); if (twinOn()) L.push({ x: twinX(), y: cy(P), r: 110, i: 0.7, c: '#a98cff' }); }
     }
+    // 열쇠의 지도 표시: 벽그림에 파인 홈과 같은, 이가 난 고리
+    const notch = col => { const c = E.ctx; for (const [s, w] of [['#0b0f12', 5], [col, 2.2]]) { c.strokeStyle = s; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.arc(0, 0, 4.4, 0, 7); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + 0.3; c.moveTo(Math.cos(a) * 5, Math.sin(a) * 5); c.lineTo(Math.cos(a) * 7.6, Math.sin(a) * 7.6); } c.stroke(); } }, wellSign = () => { halo(12, '#cdb8ff', 0.7); dots('#cdb8ff', [[0, 0, 5, 0.5]]); };
+    const mapSign = k => k === 'key' ? notch('#e9dcc0') : wellSign();
     // 큰 지도에 얹는 표시: 두 자리 문, 찾아 둔 열쇠, 달 웅덩이
     function mapMarks(id) {
       const r = rooms[id], S = E.S, out = []; if (r.seal) out.push({ x: r.seal.x, y: r.seal.y - 2, paint: () => { const o = isOpen(id); if (o) return; ell(0, 0, 9, 6)(); E.ctx.fillStyle = '#120c14'; E.ctx.fill(); E.ctx.strokeStyle = r.seal.look === 'moons' ? '#cfe0ff' : '#ffb070'; E.ctx.lineWidth = 1.5; E.ctx.stroke(); for (const i of [0, 1]) dots(has(r.seal.keys[i]) ? KEY[r.seal.keys[i]].col : 'rgba(236,228,204,0.25)', [[i ? 4 : -4, 0, 2.6]]); } });
-      for (const k of r.keys || []) if (!has(k.k)) out.push({ x: k.x, y: k.y, paint: () => { halo(12, KEY[k.k].col, 0.7); dots(INK, [[0, 0, 4.6]]); dots(KEY[k.k].col, [[0, 0, 3.4]]); } });
-      if (r.well && !(S.wells || {})[id]) out.push({ x: r.well.x, y: r.well.y, paint: () => { halo(12, '#cdb8ff', 0.7); dots('#cdb8ff', [[0, 0, 5, 0.5]]); } }); return out;
+      for (const k of r.keys || []) if (!has(k.k)) out.push({ x: k.x, y: k.y, kind: 'key', paint: () => notch(KEY[k.k].col) });
+      if (r.well && !(S.wells || {})[id]) out.push({ x: r.well.x, y: r.well.y, kind: 'well', paint: wellSign }); return out;
     }
-    return { view: () => D.room === E.room && twinOn() ? E.room.mirror.c * T - VW / 2 : null, prep, build, update, swing, back, front, hud, lights, mapMarks, wells, has, KEY, pestle, breath, sheltered, beamOn, twinX, twinOn, get D() { return D; } };
+    return { view: () => D.room === E.room && twinOn() ? E.room.mirror.c * T - VW / 2 : null, prep, build, update, swing, back, front, hud, lights, mapMarks, mapSign, wells, has, KEY, pestle, breath, sheltered, beamOn, twinX, twinOn, get D() { return D; } };
   };
 
   (window.MORE_EN ||= []).push({
     '언제든 다시 겨룰 수 있다': 'Come back for another bout anytime', '넘겨 보기': 'Turn page', '전체': 'All',
     '물레간': 'The Wheel Loft', '불숨 고개': 'Firebreath Pass', '덜 빚은 가마': 'The Unfinished Kiln', '마주 걷는 그림자': 'The Shadow That Walks Opposite', '달 뜨는 못': 'Moonrise Pool', '뿌리 위의 달 웅덩이': 'Moonwell Above the Roots', '재 위의 달 웅덩이': 'Moonwell Above the Ash',
     '물레의 축을 베면 거꾸로 돈다': 'Strike a wheel\'s post to turn it back', '공이가 들린 사이에': 'Go while the pestle is up', '불숨이 오기 전에 벽 뒤로': 'Get behind a wall before the fire breathes',
-    '화로 문에는 밑불이 둘 든다. 재 너머 풀무와 옹기골 아랫가마': 'The hearth door needs two bedfires — one at the hidden bellows past the ash, one in the kiln below Potter\'s Hollow',
-    '겹달 문에는 반달이 둘 든다. 별자리 사이와 골짜기 바닥': 'The twin-moon door needs two half-moons — one among the constellations, one on the valley floor',
     '건너편의 나는 빛에 닿으면 안 된다': 'The me across the way must not touch the light', '아래로': 'Down', '딛고, 뒤집고, 다음 뿌리로': 'Step, flip, on to the next root', '빛살은 그림자에서만 다리가 된다': 'Light beams turn to bridges only in shadow',
     '붉은 밑불': 'Red Bedfire', '재 속에 묻어 두어도 꺼지지 않는 불': 'A fire that lives on even buried in ash', '푸른 밑불': 'Blue Bedfire', '가마 속에서 가장 뜨겁던 불': 'The hottest fire the kiln ever held', '환한 반달': 'Bright Half-Moon', '빛 쪽의 달 조각': 'The moon\'s piece on the side of light', '그늘진 반달': 'Shaded Half-Moon', '그림자 쪽의 달 조각': 'The moon\'s piece on the side of shadow',
     '밑불이 모자라다': 'A bedfire is missing', '달이 이지러져 있다': 'The moon is not whole', '붉은 밑불은 재의 협곡 위, 숨은 풀무에': 'The Red Bedfire is at the hidden bellows above Ash Ravine', '푸른 밑불은 옹기골 아래, 덜 빚은 가마에': 'The Blue Bedfire is in the Unfinished Kiln below Potter\'s Hollow', '환한 반달은 뒤집힌 연못 위, 별자리 사이에': 'The Bright Half-Moon is among the constellations above the Upturned Pond', '그늘진 반달은 겹달 골짜기 바닥, 달 뜨는 못에': 'The Shaded Half-Moon is at Moonrise Pool, the floor of Twin-Moon Valley',
