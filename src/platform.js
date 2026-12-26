@@ -24,9 +24,9 @@
 
   // ───────────── 설정값 ─────────────
   const OPT_KEY = 'sporewood-opts-v1';
-  const opt = Object.assign({ shake: calm ? 0.4 : 1, flash: calm ? 0.35 : 1, text: 1, healTap: false, rumble: 1, glyph: 'auto', dead: 0.3, sharp: 2, tips: 'first', master: 1, mono: false, speed: 1 }, LS.json(OPT_KEY, {}));
+  const opt = Object.assign({ shake: calm ? 0.4 : 1, flash: calm ? 0.35 : 1, text: 1, healTap: false, rumble: 1, glyph: 'auto', dead: 0.3, sharp: 2, tips: 'first', speed: 1 }, LS.json(OPT_KEY, {}));
   function setOpt(k, v) { opt[k] = v; LS.set(OPT_KEY, JSON.stringify(opt)); mirror(); applyOpt(k); }
-  function applyOpt(k) { if (G && (!k || k === 'sharp')) G.setSharp(opt.sharp); if (k === 'healTap') healOn = false; if (G) { if ((!k || k === 'master') && G.AU.master) G.AU.master(opt.master); if ((!k || k === 'mono') && G.AU.mono) G.AU.mono(!!opt.mono); } }
+  function applyOpt(k) { if (G && (!k || k === 'sharp')) G.setSharp(opt.sharp); if (k === 'healTap') healOn = false; }
   // 글자 크게: PF.big(true) ~ PF.big(false) 사이에 정한 글꼴만 커짐 (안내 글·대화). 상자 너비는 measureText로 재므로 함께 늘어남
   let bigOn = 1; const fd = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'font'), grown = new Map();
   Object.defineProperty(CanvasRenderingContext2D.prototype, 'font', { configurable: true, enumerable: true, get: fd.get, set(v) {
@@ -453,19 +453,19 @@
   function bindPanel(el) {
     panel = el; if (!DEV) el.querySelectorAll(`[data-tab="${ADV}"]`).forEach(b => { b.dataset.off = '1'; });
     el.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => showTab(b.dataset.go)));
-    el.querySelectorAll('[data-opt]').forEach(g => g.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const v = JSON.parse(b.dataset.v), k = g.dataset.opt; if (k === 'lang') window.L10N.set(v, true); else setOpt(k, v); if (k === 'rumble') rumble(0.8, 0.5, 160); syncPanel(); G.snd('select'); }));
+    el.querySelectorAll('[data-opt]').forEach(g => g.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const v = JSON.parse(b.dataset.v), k = g.dataset.opt; if (k === 'lang') window.L10N.set(v, true); else if (k === 'mono') { G.AU.init(); G.AU.mono(v); mirror(); } else setOpt(k, v); if (k === 'rumble') rumble(0.8, 0.5, 160); syncPanel(); G.snd('select'); }));
     const fb = el.querySelector('#pf-fs'); if (fb) fb.addEventListener('click', fullscreen);
     el.querySelectorAll('[data-padbind]').forEach(b => b.addEventListener('click', () => { padCap = null; syncPanel(); b.textContent = '단추를 누르세요'; b.classList.add('on'); const a = b.dataset.padbind; padCap = i => { if (padRebind(a, i)) G.snd('select'); syncPanel(); }; }));
     el.querySelector('#pad-reset').addEventListener('click', () => { padBinds = clone(PAD_DEF); LS.del(PAD_KEY); syncPanel(); G.snd('select'); });
     el.addEventListener('pointerdown', e => { if (e.target === el) G.toggleTune(false); });   // 창 바깥을 누르면 닫힘
     for (const r of el.querySelectorAll('[data-need]')) r.hidden = typeof G.AU[r.dataset.need] !== 'function';   // 소리 쪽에 그 기능이 있을 때만
-    { const m = el.querySelector('#vol-master'), v = el.querySelector('#vv-master'), show = () => { v.textContent = Math.round(opt.master * 100) + '%'; }; m.value = opt.master; m.addEventListener('input', () => { G.AU.init(); setOpt('master', +m.value); show(); G.snd('jump'); }); show(); }
+    { const m = el.querySelector('#vol-master'), v = el.querySelector('#vv-master'), show = () => { v.textContent = Math.round(+m.value * 100) + '%'; }; m.value = G.AU.master ? G.AU.master() : 1; m.addEventListener('input', () => { G.AU.init(); G.AU.master(+m.value); mirror(); show(); G.snd('jump'); }); show(); }   // 값과 저장은 소리 쪽이 가짐
     showTab(tab); syncPanel();
   }
   function showTab(t) { if (!panel) return; tab = t; panel.querySelectorAll('section[data-tab]').forEach(s => { s.hidden = s.dataset.tab !== t; }); panel.querySelectorAll('[data-go]').forEach(b => { b.classList.toggle('on', b.dataset.go === t); b.hidden = b.dataset.go === ADV && !DEV; }); const b = panel.querySelector('.tbody'); if (b) b.scrollTop = 0; }
   function syncPanel() {
     if (!panel) return; keyNames(); panel.style.setProperty('--z', opt.text > 1 ? opt.text > 1.3 ? 1.3 : 1.15 : 1);
-    panel.querySelectorAll('[data-opt]').forEach(g => { const k = g.dataset.opt, v = JSON.stringify(k === 'lang' ? window.L10N.lang : opt[k]); g.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); }); });
+    panel.querySelectorAll('[data-opt]').forEach(g => { const k = g.dataset.opt, v = JSON.stringify(k === 'lang' ? window.L10N.lang : k === 'mono' ? !!G.AU.mono && G.AU.mono() : opt[k]); g.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); }); });
     for (const a in PAD_NAME) panel.querySelector('#pad-' + a).textContent = padBinds[a].map(i => GLYPH[style()][i]).join(', ');
     panel.querySelectorAll('[data-padbind]').forEach(b => { b.textContent = '바꾸기'; b.classList.remove('on'); });
     panel.querySelector('#pad-state').textContent = pads().length ? '게임패드가 연결되어 있어요. 이동은 왼쪽 스틱이나 십자키예요.' : '게임패드를 연결하고 아무 단추나 누르면 바로 쓸 수 있어요.';
