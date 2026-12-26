@@ -24,9 +24,9 @@
 
   // ───────────── 설정값 ─────────────
   const OPT_KEY = 'sporewood-opts-v1';
-  const opt = Object.assign({ shake: calm ? 0.4 : 1, flash: calm ? 0.35 : 1, text: 1, healTap: false, rumble: 1, glyph: 'auto', dead: 0.3, sharp: 2, tips: 'first' }, LS.json(OPT_KEY, {}));
+  const opt = Object.assign({ shake: calm ? 0.4 : 1, flash: calm ? 0.35 : 1, text: 1, healTap: false, rumble: 1, glyph: 'auto', dead: 0.3, sharp: 2, tips: 'first', master: 1, mono: false, speed: 1 }, LS.json(OPT_KEY, {}));
   function setOpt(k, v) { opt[k] = v; LS.set(OPT_KEY, JSON.stringify(opt)); mirror(); applyOpt(k); }
-  function applyOpt(k) { if (G && (!k || k === 'sharp')) G.setSharp(opt.sharp); if (k === 'healTap') healOn = false; }
+  function applyOpt(k) { if (G && (!k || k === 'sharp')) G.setSharp(opt.sharp); if (k === 'healTap') healOn = false; if (G) { if ((!k || k === 'master') && G.AU.master) G.AU.master(opt.master); if ((!k || k === 'mono') && G.AU.mono) G.AU.mono(!!opt.mono); } }
   // 글자 크게: PF.big(true) ~ PF.big(false) 사이에 정한 글꼴만 커짐 (안내 글·대화). 상자 너비는 measureText로 재므로 함께 늘어남
   let bigOn = 1; const fd = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'font'), grown = new Map();
   Object.defineProperty(CanvasRenderingContext2D.prototype, 'font', { configurable: true, enumerable: true, get: fd.get, set(v) {
@@ -34,6 +34,8 @@
     const k = bigOn + v; let f = grown.get(k); if (!f) grown.set(k, f = v.replace(/([\d.]+)px/, (m, n) => +(n * bigOn).toFixed(1) + 'px')); fd.set.call(this, f);
   } });
   const big = on => { bigOn = on ? opt.text : 1; };
+  // 메뉴·설정·기록장의 글: 자리가 정해진 화면이라 조금 덜 키움. n이 큰 제목은 그대로
+  const textK = (n = 13) => bigOn !== 1 || n > 24 ? 1 : 1 + (opt.text - 1) * (n > 17 ? 0.45 : G && G.touch ? 0.5 : 0.8);
 
   // ───────────── 게임패드 ─────────────
   // 표준 매핑(0 아래 1 오른쪽 2 왼쪽 3 위 / 4·5 어깨 / 6·7 방아쇠 / 8 Select 9 Start / 12~15 십자키). 100~103은 왼쪽 스틱을 단추처럼 본 것
@@ -52,9 +54,11 @@
   const down = {}, acts = {}, rep = {};   // 눌린 단추 · 그 단추가 누른 동작 · 메뉴에서 꾹 눌러 넘기기
   const style = () => opt.glyph !== 'auto' ? opt.glyph : /xbox|xinput|045e/i.test(padId) ? 'xbox' : /054c|dualshock|dualsense|playstation|wireless controller/i.test(padId) ? 'ps' : /057e|nintendo|joy-?con|pro controller/i.test(padId) ? 'nin' : 'xbox';
   const okBtn = () => style() === 'nin' ? 1 : 0;   // 확인 단추: 닌텐도 배치는 오른쪽(A)
+  // 설정 창 안내의 키 이름: 패드를 잡으면 그 패드의 단추 이름으로
+  function keyNames() { if (panel) for (const e of panel.querySelectorAll('[data-sys]')) e.textContent = sys(e.dataset.sys); }
   function setDevice(d) {
     if (device === d) return; device = d;
-    if (document.body) document.body.dataset.input = d;
+    if (document.body) document.body.dataset.input = d; keyNames();
     if (G) G.setInput(d === 'pad' ? false : COARSE, d);
   }
   addEventListener('keydown', () => setDevice('key'), true);
@@ -67,7 +71,7 @@
     if (DIRS[i]) return DIRS[i];
     const where = panelOpen() ? 'panel' : screen || dialog ? 'menu' : G.mode === 'play' ? 'play' : G.mode === 'map' ? 'map' : 'menu', ok = okBtn(), no = 1 - ok;
     if (where === 'play') return i === 8 ? 'map' : i === 9 ? 'pause' : Object.keys(padBinds).find(a => padBinds[a].includes(i));
-    if (where === 'map') return { [ok]: 'jump', [no]: 'map', 2: 'dash', 4: 'dash', 5: 'jump', 6: 'dash', 7: 'jump', 8: 'map', 9: 'map' }[i];
+    if (where === 'map') return { [ok]: 'jump', [no]: 'map', 2: 'dash', 4: 'shade', 5: 'skill', 6: 'dash', 7: 'jump', 8: 'map', 9: 'map' }[i];
     if (where === 'panel') return { [ok]: 'confirm', [no]: 'pause', 4: 'tabL', 5: 'tabR', 6: 'tabL', 7: 'tabR', 9: 'pause' }[i];
     if (where === 'menu' && (G.mode === 'talk' || G.mode === 'scene') && !screen && !dialog) return i === 9 ? 'pause' : Object.keys(padBinds).find(a => padBinds[a].includes(i));   // 대화·그림자극: 화면 안내가 놀 때 단추 이름을 쓰므로 그대로
     if (G.mode === 'journal' && !screen && !dialog && (i === 4 || i === 5 || padBinds.journal.includes(i))) return i === 4 ? 'shade' : i === 5 ? 'skill' : 'journal';   // 기록장: LB·RB로 칸 넘기기
@@ -116,7 +120,7 @@
   // 메뉴 키 이름: 확인·뒤로·멈춤·지도·고르기
   function sys(k) {
     const g = GLYPH[style()], pad = device === 'pad';
-    return { ok: pad ? g[okBtn()] : 'Enter', back: pad ? g[1 - okBtn()] : 'Esc', pause: pad ? g[9] : 'Esc', map: pad ? g[8] : 'M', tune: pad ? '' : 'T', move: pad ? '✥' : '↑↓', move4: pad ? '✥' : '방향키', zoomIn: pad ? g[7] : null, zoomOut: pad ? g[6] : null, mapClose: pad ? g[1 - okBtn()] : 'M', journal: pad ? g[padBinds.journal[0]] : 'N' }[k];
+    return { ok: pad ? g[okBtn()] : 'Enter', back: pad ? g[1 - okBtn()] : 'Esc', pause: pad ? g[9] : 'Esc', map: pad ? g[8] : 'M', tune: pad ? '' : 'T', move: pad ? '✥' : '↑↓', move4: pad ? '✥' : '방향키', zoomIn: pad ? g[7] : null, zoomOut: pad ? g[6] : null, mapClose: pad ? g[1 - okBtn()] : 'M', journal: pad ? g[padBinds.journal[0]] : 'N', tabL: pad ? g[4] : 'Q', tabR: pad ? g[5] : 'E' }[k];
   }
   // 패드 단추 그림 (keycap 대신). 그렸으면 true
   function drawCap(c, x, y, label, w) {
@@ -264,7 +268,7 @@
     { id: 'perfect', icon: 'star', name: '스치지도 않게', desc: '모든 큰 기술을 완벽하게 피하기', prog: s => [Object.keys(s.perfect || {}).length, G.BIG_N] },
     { id: 'nail', icon: 'blade', name: '벼린 잎', desc: '휴식처에서 잎칼을 벼리기', prog: s => yes(s.nail) },
     { id: 'vessels', icon: 'heart', name: '가득 찬 그릇', desc: '생명 그릇을 모두 찾기', prog: s => found(s, e => e.type === 'H') },
-    { id: 'sigil5', icon: 'leaf', name: '부적 모으기', desc: '문양 다섯 개 찾기', prog: s => [Math.min(5, s.owned.length), 5] },
+    { id: 'sigil5', icon: 'leaf', name: '문양 모으기', desc: '문양 다섯 개를 찾기', prog: s => [Math.min(5, s.owned.length), 5] },
     { id: 'sigils', icon: 'tree', name: '문양 박사', desc: '금빛 갓까지 모든 문양 찾기', prog: s => [s.owned.length, Object.keys(G.WD.sigils).length] },
     { id: 'map', icon: 'map', name: '발 닿지 않은 곳 없이', desc: '지도의 모든 방에 가 보기', prog: s => { const L = Object.keys(G.WD.mapLayout); return [L.filter(id => s.visited[id]).length, L.length]; } },
     { id: 'all', icon: 'sun', name: '모든 빛을 되찾다', desc: '숨은 물건을 하나도 빠짐없이 찾기', prog: s => found(s) },
@@ -317,7 +321,7 @@
   };
   function drawNews(dt) {
     // 위쪽 자리는 한 번에 하나만: 방·보스 이름 > 보스 기술 안내 > 업적 > 배우기 안내. 자리가 비기를 기다리고, 떠 있다가 밀리면 비켰다가 다시 뜸
-    newsOn = false; if (!news.length || screen || !['play', 'pause', 'ending'].includes(G.mode)) return; if (G.mode === 'play' && G.topBusy) { newsT = newsT > 2 ? Math.max(newsT, 3.85) : 0; if (!newsT) return; } newsOn = true;
+    newsOn = false; if (!news.length || screen || !['play', 'pause'].includes(G.mode)) return; if (G.mode === 'play' && (G.topBusy || G.popup || G.P.dead)) { newsT = newsT > 2 ? Math.max(newsT, 3.85) : 0; if (!newsT) return; } newsOn = true;
     const n = news[0], D = 4.2; if (!newsT) G.snd('achieve');
     newsT += dt; const k = Math.min(1, newsT / 0.35, (D - newsT) / 0.35); if (newsT >= D) { news.shift(); newsT = 0; return; }
     const e = 1 - (1 - Math.max(0, k)) ** 3; window.UIK.news(n, e);   // 생김새는 src/ui.js
@@ -339,7 +343,7 @@
     if (P.hp > healWas && G.held.heal) met.l_heal = 9; healWas = P.hp;   // 스스로 회복해 봄
     if (lesson && lesson.of !== s) lesson = null; if (lessonAt > now) lessonAt = -9;
     for (const l of LESSONS) if (l.done && met['l_' + l.id] !== 9 && l.done()) met['l_' + l.id] = 9;
-    if (lesson) { const l = lesson.l; if (G.mode === 'play' && (met['l_' + l.id] === 9 || now - lesson.t0 > 9 || G.topBusy || l.id === 'heal' && !l.cue())) { lesson.on = false; lessonAt = now; } if (!lesson.on && lesson.a < 0.03) lesson = null; return; }
+    if (lesson) { const l = lesson.l; if (G.mode === 'play' && (met['l_' + l.id] === 9 || now - lesson.t0 > 9 || G.topBusy || newsOn || l.id === 'heal' && !l.cue())) { lesson.on = false; lessonAt = now; } if (!lesson.on && lesson.a < 0.03) lesson = null; return; }
     if (G.mode !== 'play' || G.busy || G.echo || opt.tips === 'off' || P.dead || G.topBusy || G.popup || newsOn || now < 2 || now - lessonAt < 5 || G.room.texts.some(t => t.a > 0.1)) return;
     const l = LESSONS.find(o => (met['l_' + o.id] || 0) < o.max && l0(o, now, met) && o.cue()); if (!l) return;
     met['l_' + l.id] = (met['l_' + l.id] || 0) + 1; met['t_' + l.id] = now; lesson = { str: l.str(), need: '', x: 0, y: 0, top: true, lesson: true, on: true, a: 0, l, t0: now, of: s };
@@ -356,14 +360,14 @@
   const FIRST = () => [
     { name: 'Language', opts: ['한국어', 'English'], at: () => window.L10N.lang === 'en' ? 1 : 0, set: i => { window.L10N.set(i ? 'en' : 'ko', true); G.snd('tick'); } },
     { name: '난이도', opts: DIFF_N, at: () => DIFF_N.indexOf(G.difficulty), set: setDiff, note: () => G.DIFFS[G.difficulty].desc },
-    { name: '글자 크기', opts: ['보통', '크게', '아주 크게'], at: () => Math.max(0, TEXTS.indexOf(opt.text)), set: i => { setOpt('text', TEXTS[i]); syncPanel(); G.snd('tick'); }, note: () => '안내 글과 대화가 이 크기로 보여요', big: true },
+    { name: '글자 크기', opts: ['보통', '크게', '아주 크게'], at: () => Math.max(0, TEXTS.indexOf(opt.text)), set: i => { setOpt('text', TEXTS[i]); syncPanel(); G.snd('tick'); }, note: () => '모든 글이 이 크기로 보여요' },
   ];
   function drawFirst() {
     const c = G.ctx, F = FIRST(); window.UIK.head('시작하기 전에', null, '나중에 설정에서 언제든 바꿀 수 있어요');
     F.forEach((f, r) => {
       const y = 150 + r * 92, on = firstI === r; window.UIK.word(f.name, 104, y, { on, act: () => { firstI = r; }, hover: null, pad: 6 });
       const at = f.at(); let x = 330; f.opts.forEach((o, i) => { x = window.UIK.value(o, x, y, i === at, () => { firstI = r; f.set(i); }) + 44; });
-      if (f.note) { if (f.big) big(true); c.textAlign = 'left'; c.font = `13px ${G.FONT}`; c.fillStyle = 'rgba(236,228,204,0.8)'; c.fillText(f.note(), 330, y + 36, 560); if (f.big) big(false); }
+      if (f.note) { c.textAlign = 'left'; c.font = window.UIK.body(13); c.fillStyle = 'rgba(236,228,204,0.8)'; c.fillText(f.note(), 330, y + 36, 560); }
     });
     window.UIK.word('다 골랐어요', 104, 436, { size: window.UIK.T.xl, on: firstI >= F.length, act: close, hover: () => { if (firstI !== F.length) { firstI = F.length; G.snd('tick'); } } });
     if (!G.touch) window.UIK.hintRow([[sys('move4'), '고르기'], [sys('ok'), '다음'], [sys('back'), '건너뛰기']], 104, 504);
@@ -403,8 +407,8 @@
   function drawSlots() {
     const c = G.ctx, pick = (r, col) => { if (!dialog && (sel.row !== r || sel.col !== col)) { sel = { row: r, col }; G.snd('tick'); } }; window.UIK.head('저장 칸', close);
     for (let n = 1; n <= 3; n++) { const L = cells(n), on = sel.row === n - 1; window.UIK.slotRow({ n, y: 88 + (n - 1) * 108, v: slotInfo(n), on, col: Math.min(sel.col, L.length - 1), last: n === slot, cells: L, act: i => { sel = { row: n - 1, col: i }; slotAct(n, L[i][0]); }, hover: i => pick(n - 1, i) }); }
-    { const y = 446; let x = 330; window.UIK.word('난이도', 104, y, { on: sel.row === 3, act: () => pick(3, 0), hover: () => pick(3, 0), pad: 4 }); DIFF_N.forEach((d, i) => { x = window.UIK.value(d, x, y, d === G.difficulty, () => { sel = { row: 3, col: 0 }; setDiff(i); }) + 36; }); c.textAlign = 'left'; c.font = `13px ${G.FONT}`; c.fillStyle = window.UIK.MID; c.fillText(G.DIFFS[G.difficulty].desc, 332, y + 27, 570); }
-    c.textAlign = 'left'; c.font = `13px ${G.FONT}`; c.fillStyle = storageOk ? window.UIK.DIM : '#ff9a8c'; c.fillText(storageOk ? '저장은 이 기기에만 남아요. 가끔 내보내기로 따로 챙겨 두세요.' : '이 창에서는 저장이 막혀 있어요. 창을 닫으면 진행이 사라져요.', 60, 512, 840);
+    { const y = 438; let x = 330; window.UIK.word('난이도', 104, y, { on: sel.row === 3, act: () => pick(3, 0), hover: () => pick(3, 0), pad: 4 }); DIFF_N.forEach((d, i) => { x = window.UIK.value(d, x, y, d === G.difficulty, () => { sel = { row: 3, col: 0 }; setDiff(i); }) + 36; }); c.textAlign = 'left'; c.font = window.UIK.body(13); c.fillStyle = window.UIK.MID; c.fillText(G.DIFFS[G.difficulty].desc, 332, y + 23, 570); }
+    c.textAlign = 'left'; c.font = window.UIK.body(13); c.fillStyle = storageOk ? window.UIK.DIM : '#ff9a8c'; c.fillText(storageOk ? '저장은 이 기기에만 남아요. 가끔 내보내기로 따로 챙겨 두세요.' : '이 창에서는 저장이 막혀 있어요. 창을 닫으면 진행이 사라져요.', 60, 512, 840);
   }
   const ACH_ROWS = 11;
   function drawAch() {
@@ -415,11 +419,13 @@
   const drawCredits = time => window.UIK.credits(CREDITS, close, time);
   function drawDialog() { G.clearZones(); window.UIK.dialog(dialog, dialogAct, i => { if (dialog && dialog.idx !== i) { dialog.idx = i; G.snd('tick'); } }); }
   let lastT = 0;
+  const covers = () => !!(screen && screen !== 'first' || dialog || !DEV && panel && !panel.hidden);   // 뒤의 화면을 다 덮고 있는가 (game.js는 그동안 방과 멈춤 목록을 그리지 않음)
   function draw(time) {
     const dt = Math.max(0, Math.min(0.05, time - lastT)); lastT = time;
     if (document.body.dataset.screen !== (screen || '')) document.body.dataset.screen = screen || '';
+    if (!screen && !dialog && covers()) { G.clearZones(); window.UIK.rest(time); }   // 설정이 열려 있음 (글은 index.html의 #tune)
     if (screen || dialog) {
-      if (screen) { G.clearZones(); const c = G.ctx; c.fillStyle = 'rgba(4,9,12,0.86)'; c.fillRect(0, 0, G.VW, G.VH); ({ slots: drawSlots, ach: drawAch, credits: drawCredits, first: drawFirst })[screen](time); }
+      if (screen && !dialog) { G.clearZones(); if (screen === 'first') { const c = G.ctx; c.fillStyle = 'rgba(4,9,12,0.52)'; c.fillRect(0, 0, G.VW, G.VH); window.UIK.plain(0, 40, 690, 470, 0.72, 160); } else window.UIK.road(); ({ slots: drawSlots, ach: drawAch, credits: drawCredits, first: drawFirst })[screen](time); }
       if (dialog) drawDialog();
     }
     drawNews(dt);
@@ -435,11 +441,12 @@
   // 한 줄 = 이름 + 고르는 단추들. data-live: 옆으로 옮기면 바로 바뀜
   const seg = (k, name, note, list) => `<div class="kr" data-row><span>${name}${note ? `<small>${note}</small>` : ''}</span><div class="seg" data-live data-opt="${k}">${list.map(([v, l]) => `<button type="button" data-v='${JSON.stringify(v)}'>${l}</button>`).join('')}</div></div>`;
   const html = {
-    screen: () => seg('text', '글자 크기', '안내 글과 대화', [[1, '보통'], [1.2, '크게'], [1.4, '아주 크게']]) + seg('tips', '도움말', '처음만: 처음 볼 때와 그 기술에 맞은 다음', [['all', '항상'], ['first', '처음만'], ['off', '끄기']]) + seg('lang', 'Language', '', [['ko', '한국어'], ['en', 'English']]) + (fsCan() ? `<div class="kr" data-row><span>전체 화면<small>Alt + Enter로도 바뀌어요</small></span><button type="button" id="pf-fs">켜기</button></div>` : '') + seg('sharp', '그림 선명도', '느린 기기에서는 가볍게', [[2, '선명하게'], [1, '가볍게']]),
+    screen: () => seg('text', '글자 크기', '', [[1, '보통'], [1.2, '크게'], [1.4, '아주 크게']]) + seg('tips', '도움말', '처음만: 처음 볼 때와 그 기술에 맞은 다음', [['all', '항상'], ['first', '처음만'], ['off', '끄기']]) + seg('lang', 'Language', '', [['ko', '한국어'], ['en', 'English']]) + (fsCan() ? `<div class="kr" data-row><span>전체 화면<small>Alt + Enter로도 바뀌어요</small></span><button type="button" id="pf-fs">켜기</button></div>` : '') + seg('sharp', '그림 선명도', '느린 기기에서는 가볍게', [[2, '선명하게'], [1, '가볍게']]),
     pad: () => `<div id="pad-sec"><div class="tsec">게임패드</div><p class="tnote" id="pad-state"></p>${Object.entries(PAD_NAME).map(([a, n]) => `<div class="kr" data-row><span>${n}</span><output id="pad-${a}"></output><button type="button" data-padbind="${a}">바꾸기</button></div>`).join('')}
       ${seg('rumble', '진동', '', [[1, '세게'], [0.45, '약하게'], [0, '끄기']])}${seg('glyph', '단추 그림', '', [['auto', '자동'], ['xbox', 'A B X Y'], ['ps', '✕ ○ □ △'], ['nin', 'B A Y X']])}${seg('dead', '스틱 여유', '저절로 걸으면 넓게', [[0.2, '좁게'], [0.3, '보통'], [0.45, '넓게']])}
       <div class="kr" data-row><span></span><button type="button" id="pad-reset">패드 단추 처음대로</button></div></div>`,
-    access: () => seg('shake', '화면 흔들림', '', [[1, '그대로'], [0.4, '약하게'], [0, '없음']]) + seg('flash', '번쩍임', '빛에 예민하다면 줄이기', [[1, '그대로'], [0.35, '줄이기']]) + seg('healTap', '회복 단추', '', [[false, '누르고 있기'], [true, '한 번 누르기']]),
+    mono: () => seg('mono', '한쪽 소리', '두 귀에 같은 소리가 들려요', [[false, '끄기'], [true, '켜기']]).replace('data-row', 'data-row data-need="mono"'),
+    access: () => seg('shake', '화면 흔들림', '', [[1, '그대로'], [0.4, '약하게'], [0, '없음']]) + seg('flash', '번쩍임', '빛에 예민하다면 줄이기', [[1, '그대로'], [0.35, '줄이기']]) + seg('healTap', '회복 단추', '', [[false, '누르고 있기'], [true, '한 번 누르기']]) + seg('speed', '게임 속도', '느리게 하면 피할 틈이 늘어나요', [[1, '그대로'], [0.9, '조금 느리게'], [0.8, '느리게']]),
   };
   let panel = null, tab = '게임'; const ADV = '고급';
   const panelOpen = () => !!io || !!(panel && !panel.hidden);
@@ -451,11 +458,13 @@
     el.querySelectorAll('[data-padbind]').forEach(b => b.addEventListener('click', () => { padCap = null; syncPanel(); b.textContent = '단추를 누르세요'; b.classList.add('on'); const a = b.dataset.padbind; padCap = i => { if (padRebind(a, i)) G.snd('select'); syncPanel(); }; }));
     el.querySelector('#pad-reset').addEventListener('click', () => { padBinds = clone(PAD_DEF); LS.del(PAD_KEY); syncPanel(); G.snd('select'); });
     el.addEventListener('pointerdown', e => { if (e.target === el) G.toggleTune(false); });   // 창 바깥을 누르면 닫힘
+    for (const r of el.querySelectorAll('[data-need]')) r.hidden = typeof G.AU[r.dataset.need] !== 'function';   // 소리 쪽에 그 기능이 있을 때만
+    { const m = el.querySelector('#vol-master'), v = el.querySelector('#vv-master'), show = () => { v.textContent = Math.round(opt.master * 100) + '%'; }; m.value = opt.master; m.addEventListener('input', () => { G.AU.init(); setOpt('master', +m.value); show(); G.snd('jump'); }); show(); }
     showTab(tab); syncPanel();
   }
   function showTab(t) { if (!panel) return; tab = t; panel.querySelectorAll('section[data-tab]').forEach(s => { s.hidden = s.dataset.tab !== t; }); panel.querySelectorAll('[data-go]').forEach(b => { b.classList.toggle('on', b.dataset.go === t); b.hidden = b.dataset.go === ADV && !DEV; }); const b = panel.querySelector('.tbody'); if (b) b.scrollTop = 0; }
   function syncPanel() {
-    if (!panel) return;
+    if (!panel) return; keyNames(); panel.style.setProperty('--z', opt.text > 1 ? opt.text > 1.3 ? 1.3 : 1.15 : 1);
     panel.querySelectorAll('[data-opt]').forEach(g => { const k = g.dataset.opt, v = JSON.stringify(k === 'lang' ? window.L10N.lang : opt[k]); g.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); }); });
     for (const a in PAD_NAME) panel.querySelector('#pad-' + a).textContent = padBinds[a].map(i => GLYPH[style()][i]).join(', ');
     panel.querySelectorAll('[data-padbind]').forEach(b => { b.textContent = '바꾸기'; b.classList.remove('on'); });
@@ -510,7 +519,7 @@
     if (!LS.get(HELLO) && !LS.get(OPT_KEY) && !slotsUsed().length) { screen = 'first'; firstI = 0; }
   }
   const api = window.PLATFORM = {
-    attach, mend, onDiff() {}, get lesson() { return lesson; }, get newsOn() { return newsOn; }, mirror, tick, draw, big, opt, setOpt, DEV, html, bindPanel, panelShown, showTab, syncPanel, panelOpen, open, close, titleItems, toast,
+    attach, mend, covers, textK, onDiff() {}, get lesson() { return lesson; }, get newsOn() { return newsOn; }, mirror, tick, draw, big, opt, setOpt, DEV, html, bindPanel, panelShown, showTab, syncPanel, panelOpen, open, close, titleItems, toast,
     padLab, sys, drawCap, padRebind, get padBinds() { return padBinds; }, get device() { return device; }, setDevice, healKey,
     slotKey, setSlot, writeSave, slotInfo, exportText, importTo, get slot() { return slot; }, get screen() { return screen; }, get dialog() { return dialog; }, get sel() { return sel; },
     ACH, ach, news, checkAch, fullscreen, autoPause, percent, clock,

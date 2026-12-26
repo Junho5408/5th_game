@@ -55,7 +55,7 @@
   // 난이도: 보스 체력 · 공격 예고 시간 · 피격 후 무적 시간 · 포자 게이지 차는 양 배율
   const DIFFS = {
     '편하게': { hp: 0.7, tele: 1.35, inv: 1.4, gauge: 1.5, desc: '보스가 덜 버티고, 공격을 더 일찍 알려 준다' },
-    '보통': { hp: 1, tele: 1, inv: 1, gauge: 1, desc: '보통 빠르기' },
+    '보통': { hp: 1, tele: 1, inv: 1, gauge: 1, desc: '처음이라면 이쯤에서' },
     '도전': { hp: 1.25, tele: 0.85, inv: 0.85, gauge: 0.85, desc: '보스가 더 버티고, 알려 주는 시간이 짧다' },
   };
   const DIFF_KEY = 'sporewood-diff-v1';
@@ -111,24 +111,27 @@
   const ACTIONS = { left: '왼쪽', right: '오른쪽', up: '위, 쉬기', down: '아래', jump: '점프', attack: '공격', dash: '대시', heal: '회복 (꾹)', skill: '기술 (불씨, 덩굴)', shade: '달그림자' };
   const KEYSETS = {
     '기본': { left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'], jump: ['Space'], attack: ['KeyX', 'KeyJ', 'Mouse0'], dash: ['ShiftLeft', 'ShiftRight', 'Mouse2'], heal: ['KeyF'], skill: ['KeyE', 'KeyK'], shade: ['KeyQ', 'KeyL'] },
-    '예전 (Z X C)': { left: ['ArrowLeft'], right: ['ArrowRight'], up: ['ArrowUp'], down: ['ArrowDown'], jump: ['KeyZ', 'Space'], attack: ['KeyX'], dash: ['KeyC', 'ShiftLeft'], heal: ['KeyA'], skill: ['KeyS'], shade: ['KeyD'] },
+    '방향키와 Z X C': { left: ['ArrowLeft'], right: ['ArrowRight'], up: ['ArrowUp'], down: ['ArrowDown'], jump: ['KeyZ', 'Space'], attack: ['KeyX'], dash: ['KeyC', 'ShiftLeft'], heal: ['KeyA'], skill: ['KeyS'], shade: ['KeyD'] },
   };
   const SYSKEYS = { Escape: 'pause', Enter: 'confirm', Tab: 'map', KeyM: 'map', KeyP: 'pause', KeyT: 'tune', KeyN: 'journal' };   // 겹치면 동작 키가 먼저
   const BIND_KEY = 'sporewood-keys-v1', cloneKeys = o => JSON.parse(JSON.stringify(o));
   let binds = cloneKeys(KEYSETS['기본']);
   try { const b = JSON.parse(localStorage.getItem(BIND_KEY) || 'null'); if (b) {
-    const used = Object.values(b).flat(), old = JSON.stringify(b.jump) === '["KeyZ","Space"]' ? '예전 (Z X C)' : '기본';   // 기술 키가 생기기 전에 저장한 배치: 바꾼 키는 그대로 두고 빈 동작만 채움
+    const used = Object.values(b).flat(), old = JSON.stringify(b.jump) === '["KeyZ","Space"]' ? '방향키와 Z X C' : '기본';   // 기술 키가 생기기 전에 저장한 배치: 바꾼 키는 그대로 두고 빈 동작만 채움
     for (const a of ['skill', 'shade']) if (!b[a]) { const f = KEYSETS[old][a].concat('KeyV', 'KeyB', 'KeyG', 'KeyH').filter(c => !used.includes(c)); b[a] = KEYSETS[old][a].filter(c => f.includes(c)); if (!b[a].length) b[a] = [f[0]]; used.push(...b[a]); }
     if (Object.keys(ACTIONS).every(a => Array.isArray(b[a]) && b[a].length && b[a].every(c => typeof c === 'string'))) binds = b;
   } } catch (e) { /* 기본값 */ }
   const saveKeys = () => { try { localStorage.setItem(BIND_KEY, JSON.stringify(binds)); } catch (e) { /* 무시 */ } };
   const actOf = code => Object.keys(ACTIONS).find(a => binds[a].includes(code)) || SYSKEYS[code];
-  // 새 키로 바꿈: 다른 동작이 쓰던 키면 거기서 빼고, 그 동작의 키가 없어지면 서로 맞바꿈
+  // 새 키로 바꿈: 키보드 키를 고르면 키보드 키만, 마우스 단추를 고르면 마우스 단추만 갈아 끼움 (왼쪽 클릭은 그대로 남음).
+  // 다른 동작이 쓰던 키면 거기서 빼고, 그 동작에 키보드 키가 하나도 안 남으면 이쪽이 쓰던 키를 넘겨줌. 그때는 swapped에 적어 설정 창이 알림
+  const isMouse = c => /^Mouse/.test(c); let swapped = null;
   function rebind(a, code) {
     if (code === 'Escape' || code === 'Enter' || code === 'Tab') return false;
     const o = Object.keys(ACTIONS).find(k => k !== a && binds[k].includes(code)), was = binds[a];
-    if (o) { binds[o] = binds[o].filter(c => c !== code); if (!binds[o].length) binds[o] = [was.find(c => c !== code)]; }
-    binds[a] = [code]; delete lastCode[a]; for (const k in held) held[k] = false; saveKeys(); return true;
+    const keep = was.filter(c => isMouse(c) !== isMouse(code) && c !== code), out = was.filter(c => c !== code && !keep.includes(c)); swapped = null;
+    if (o) { binds[o] = binds[o].filter(c => c !== code); if (!isMouse(code) && binds[o].every(isMouse) || !binds[o].length) { const g = out.find(c => isMouse(c) === isMouse(code)) || was.find(c => c !== code && !keep.includes(c)) || (keep.length > 1 ? keep.pop() : KEYSETS['기본'][o].concat('KeyV', 'KeyB', 'KeyG', 'KeyH').find(c => !Object.values(binds).flat().includes(c) && c !== code)); binds[o].unshift(g); } swapped = o; }
+    binds[a] = isMouse(code) ? [...keep, code] : [code, ...keep]; delete lastCode[a]; for (const k in held) held[k] = false; saveKeys(); return true;
   }
   const KEYNAMES = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', ShiftLeft: 'Shift', ShiftRight: 'Shift', ControlLeft: 'Ctrl', ControlRight: 'Ctrl', AltLeft: 'Alt', AltRight: 'Alt', Mouse0: '왼쪽 클릭', Mouse1: '가운데 클릭', Mouse2: '오른쪽 클릭',
     Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\', BracketLeft: '[', BracketRight: ']', Minus: '-', Equal: '=', Backquote: '`', CapsLock: 'Caps' };
@@ -385,7 +388,7 @@
   function showBanner(text, sub, dur = 2.6, y = 0) { banner = { text, sub, t: dur, max: dur, y }; }
   // 스테이지 카드: 새 스테이지에 처음 들어설 때와, 보스를 이겨 통과했을 때
   function showStage(n) { showBanner(STAGES[n].name, WD.rooms[STAGES[n].first].name, 3.4); banner.card = STAGES[n].col; banner.y = Math.abs(P.y - cam.y - 220) < 120 ? 104 : 240; if (n === 2) banner.y = 100; /* 첫 방의 결정 더미와 겹치지 않게 위로 */ }
-  function stageClear(n) { if (echo) return; showBanner(STAGES[n + 1].after, '', 4, P.y - cam.y < 190 ? 330 : 104); snd('ability'); saveGame(); }
+  function stageClear(n) { if (echo) return; showBanner(STAGES[n + 1].after, '', 4, P.y - cam.y < 190 ? 330 : 104); banner.hold = true; snd('ability'); saveGame(); }   // hold: 얻은 것 안내는 이 글이 걷힌 뒤에
   function openDoor() {
     if (!room.door || tileAt(...room.door.tiles[0]) !== 'd') return;
     for (const [x, y] of room.door.tiles) { grid[y][x] = '.'; burst(x * T + 6, y * T + 12, 16, STAGES[stageOf(room.links.right.to)].col, 240, 0.9, 4); }
@@ -2553,7 +2556,7 @@
       return;
     }
     if (banner) { banner.t -= dt; if (banner.t <= 0) banner = null; }
-    if (popup) { popup.t -= dt; if (popup.t <= 0) popup = null; }
+    if (popup && !(banner && banner.hold)) { popup.t -= dt; if (popup.t <= 0) popup = null; }
     shake = Math.max(0, shake - dt * 30);
     hurtFlash = Math.max(0, hurtFlash - dt);
     ST.step(dt);   // 이야기: 대화·기억·자막·뒷이야기 (story.js)
@@ -2628,7 +2631,7 @@
       if (consume('map') || consume('pause') || consume('attack')) { mode = 'play'; mapView.open = false; snd('map'); }
       if (consume('jump') || consume('confirm')) mapZoom(1.5);
       if (consume('dash')) mapZoom(1 / 1.5);
-      if (consume('skill')) mapTab();
+      if (consume('skill')) mapTab(); if (consume('shade')) mapTab(undefined, -1);
       return;
     }
     if (mode === 'pause') {
@@ -2733,7 +2736,7 @@
       for (const a of [0.5, 2.4, 4.3]) at(Math.cos(a) * r, Math.sin(a) * r, a + 0.7, () => mass(blade(8, 2.8), '#a5d86a', 0, -3, 8, 6, { lw: 1.2, s: 1 }));
       mass(() => { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? 3.1 : 7; ctx.lineTo(Math.cos(a) * q, Math.sin(a) * q); } ctx.closePath(); }, on ? '#fff6c8' : '#ffdf8a', -7, -7, 14, 14, { lw: 1.5, s: 1.4 });
       ctx.restore();
-      if (h === aim && ((S.rings || 0) < 8 || h.tide)) { ctx.save(); ctx.translate(x - 12, y - 34); keycap(0, 0, TOUCH ? '기술' : lab('skill')); ctx.restore(); }
+      if (h === aim && ((S.rings || 0) < 8 || h.tide)) { ctx.save(); ctx.translate(x - 12, y - 34); keycap(0, 0, TOUCH ? '기술' : lab('skill')); ctx.restore(); hintBoxes.push([x - cam.x - 30, x - cam.x + 30, y - 34 - cam.y]); }
     }
   }
   function drawVine(time) {   // 손에서 고리까지 뻗은 덩굴
@@ -3772,7 +3775,7 @@
       for (const [c, lw] of [['rgba(8,6,6,0.85)', hot ? 7 : 5], [hot ? '#e8cf9a' : '#8d7358', hot ? 3 : 2]]) strokes(c, lw, () => { for (let i = 0; i <= N; i++) i ? ctx.lineTo(...pt(i / N)) : ctx.moveTo(...pt(0)); });
       for (let i = 2; i < N - 1; i += 3) { const [px, py] = pt(i / N), a = rnd(i + n * 7) * 6.28; strokes(hot ? '#e8cf9a' : '#8d7358', 1, () => { ctx.moveTo(px, py); ctx.quadraticCurveTo(px + Math.cos(a) * 5, py + Math.sin(a) * 5, px + Math.cos(a + 0.6) * 10, py + Math.sin(a + 0.6) * 10); }); } });
     for (const s of V.stops) { const x = X(s.mx), y = Y(s.my), on = s === a; ctx.save(); ctx.translate(x, y); if (on) halo(26, '#ffe6a6', 0.8); ctx.scale(on ? 2.1 : 1.5, on ? 2.1 : 1.5); mapIcon('bench', 0, 0); ctx.restore(); if (s.id === room.id) mapIcon('me', x + 15, y + 2); zone(x - 16, y - 16, 32, 32, () => { if (V.sel === s.id) threadRide(s.id); else { V.sel = s.id; snd('tick'); } }); }
-    { const r = WD.rooms[a.id], label = r.name + (a.id === room.id ? ', 지금 여기' : ''); ctx.font = `bold 16px ${FONT}`; const w = ctx.measureText(label).width + 28, x = Math.max(MAPV.x + w / 2 + 4, Math.min(MAPV.x + MAPV.w - w / 2 - 4, X(a.mx))), y = Math.max(MAPV.y + 30, Y(a.my) - 34); UIK.pool(x - w / 2, y - 18, w, 30, 0.92); ctx.textAlign = 'center'; ctx.fillStyle = '#fff4d0'; ctx.fillText(label, x, y + 3); }
+    { const r = WD.rooms[a.id], label = TR(r.name) + (a.id === room.id ? TR(', 지금 여기') : ''); ctx.font = `bold 16px ${FONT}`; const w = ctx.measureText(label).width + 28, x = Math.max(MAPV.x + w / 2 + 4, Math.min(MAPV.x + MAPV.w - w / 2 - 4, X(a.mx))), y = Math.max(MAPV.y + 30, Y(a.my) - 34); UIK.pool(x - w / 2, y - 18, w, 30, 0.92); ctx.textAlign = 'center'; ctx.fillStyle = '#fff4d0'; ctx.fillText(label, x, y + 3); }
     ctx.restore();
     if (TOUCH) UIK.word('가기', VW - 96, VH - 26, { on: true, act: () => threadRide(V.sel), pad: 14 }); else UIK.hintRow([[PF.sys('move4'), '고르기'], [PF.sys('ok'), '가기']], VW - 40, VH - 26, 'right');
   }
@@ -4856,16 +4859,18 @@
     ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.stroke(); ctx.fillStyle = '#d9f59a'; ctx.fill(); ctx.restore();
   }
   function drawSigns() {
+    const boxes = hintBoxes; hintBoxes = [];
     PF.big(true); for (const t of signs()) {
       const str0 = t.alt && !TOUCH && mouseUser() ? t.alt : t.str, str = TR(str0), parts = str.replace(/\[(jump|attack|dash|skill|shade|heal|map|journal|left|right|up|down)\](\s*)/g, (m, k, sp, i) => TOUCH && KEY2BTN[k] ? str.slice(i + m.length).toLowerCase().startsWith(TR(KEY2BTN[k]).toLowerCase()) ? '' : `[${KEY2BTN[k]}]${sp}` : `[${TOUCH && KEYSETS['기본'][k] ? keyName(KEYSETS['기본'][k][0]) : k === 'map' || k === 'journal' ? PF.sys(k) : lab(k)}]${sp}`).split(/(\[[^\]]+\])/).filter(s => s.trim());
       ctx.font = `16px ${FONT}`; let w = 0;
       const ms = parts.map(s => { const key = s[0] === '['; let m; if (key) { ctx.font = `bold 12px ${FONT}`; m = Math.max(24, ctx.measureText(s.slice(1, -1)).width + 14); } else { ctx.font = `16px ${FONT}`; m = ctx.measureText(s.trim()).width; } w += m + 7; return { s: key ? s.slice(1, -1) : s.trim(), key, m }; }); w -= 7;
       const wx = t.x * T + w / 2, wy = t.y * T + 10, d = Math.hypot(Math.max(0, Math.abs(cx(P) - wx) - w / 2), (cy(P) - wy) * 0.8);
       const over = (o, pad) => Math.abs(cx(o) - wx) < w / 2 + 20 + pad && Math.abs(cy(o) - 4 - wy) < 22 + o.h / 2;
+      const sy0 = t.top ? 84 : Math.max(96, Math.min(VH - 60, wy - cam.y));   // 방 이름이 떠 있는 동안 그 자리에 오는 글은 기다림
       const show = t.top ? 1 : over(P, 14) ? 0.1 : enemies.some(e => over(e, 6)) ? 0.4 : 1;   // 싸움이나 이동을 가리지 않게 옅어짐
-      t.a = lerp(t.a || 0, (t.top ? t.on : d < 230) && !P.dead && mode === 'play' && !popup && !(banner && (banner.card || t.lesson) && banner.t > 0.5) ? show : 0, rdt * (show < 1 ? 14 : 6)); if (t.a < 0.02) continue;
+      t.a = lerp(t.a || 0, (t.top ? t.on : d < 230) && !P.dead && mode === 'play' && !popup && !(banner && (banner.card || t.lesson) && banner.t > 0.5) && !(banner && banner.t > 0.4 && Math.abs(sy0 - (banner.y || 104)) < (banner.sub ? 76 : 58) && Math.abs(Math.max(24, Math.min(VW - w - 24, t.x * T - cam.x)) + w / 2 - VW / 2) < w / 2 + 210) && !(PF.newsOn && !t.top && sy0 < 150 && Math.max(24, Math.min(VW - w - 24, t.x * T - cam.x)) + w > 440) ? show : 0, rdt * (show < 1 ? 14 : 6)); if (t.a < 0.02) continue;
       const fit = Math.min(1, (VW - 48) / w);   // 글자를 키웠거나 긴 글이면 화면 너비에 맞춤
-      let x = t.top ? (VW - w) / 2 : Math.max(24, Math.min(VW - w - 24, t.x * T - cam.x)); const y = (t.top ? 84 : Math.max(96, Math.min(VH - 60, wy - cam.y))) + (1 - t.a) * 6;
+      let x = t.top ? (VW - w) / 2 : Math.max(24, Math.min(VW - w - 24, t.x * T - cam.x)); let y = sy0; for (const b of boxes) if (!t.top && Math.abs(y - b[2]) < 32 && x < b[1] && x + w * fit > b[0]) y = b[2] - 34; t.y0 = t.a < 0.1 || t.y0 == null ? y - sy0 : lerp(t.y0, y - sy0, Math.min(1, rdt * 12)); y = sy0 + t.y0 + (1 - t.a) * 6;   // 키 안내와 겹치면 위로 비킴
       ctx.save(); ctx.globalAlpha = t.a;
       ctx.save(); ctx.translate(x + w / 2, y - 1); ctx.scale(w / 2 + 46, 25); const g = ctx.createRadialGradient(0, 0, 0.1, 0, 0, 1); g.addColorStop(0, 'rgba(3,9,11,0.72)'); g.addColorStop(0.6, 'rgba(3,9,11,0.5)'); g.addColorStop(1, 'rgba(3,9,11,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.fill(); ctx.restore();
       if (fit < 1) { ctx.translate(24, y); ctx.scale(fit, fit); ctx.translate(-x, -y); }
@@ -5034,14 +5039,19 @@
     ctx.fillStyle = mat ? '#2b1a18' : UI.bone; ctx.textAlign = 'center'; ctx.fillText(label, x + w / 2, y + 3.5);
     return w;
   }
+  // 놀이 중에 떠 있는 키 안내의 자리. 안내 글이 다음 프레임에 비켜 감
+  let hintBoxes = [];
   function hints(list, cxp, y, color = 'rgba(236,228,204,0.72)', mat) {
-    const parts = list.map(([k, l, act]) => { ctx.font = `bold 12px ${FONT}`; const kw = Math.max(24, ctx.measureText(k).width + 14); ctx.font = `13px ${FONT}`; return { k, l, act, kw, lw: ctx.measureText(l).width }; });
+    const z = mode === 'play' ? 1 : PF.textK(13), parts = list.map(([k, l, act]) => { ctx.font = `bold 12px ${FONT}`; const kw = Math.max(24, ctx.measureText(k).width + 14); ctx.font = `13px ${FONT}`; return { k, l, act, kw, lw: ctx.measureText(l).width }; });
     const total = parts.reduce((s, p) => s + p.kw + 6 + p.lw, 0) + (parts.length - 1) * 18;
-    let x = cxp - total / 2; if (mode === 'play' && !mat) UIK.pool(x - 14, y - 15, total + 28, 30, 0.72);   // 밝은 배경 위에서도 읽히게 그늘
+    if (z > 1) cxp = Math.max(total * z / 2 + 14, Math.min(VW - total * z / 2 - 14, cxp));
+    let x = cxp - total / 2; if (mode === 'play' && !mat) { UIK.pool(x - 14, y - 15, total + 28, 30, 0.72); hintBoxes.push([x - 10, x + total + 10, y]); }   // 밝은 배경 위에서도 읽히게 그늘
+    if (z > 1) { ctx.save(); ctx.translate(cxp, y); ctx.scale(z, z); ctx.translate(-cxp, -y); }
     for (const p of parts) {
-      if (p.act) zone(x - 8, y - 18, p.kw + p.lw + 22, 36, p.act); keycap(x, y, p.k, mat); x += p.kw + 6;
+      if (p.act) zone(cxp + (x - 8 - cxp) * z, y - 18 * z, (p.kw + p.lw + 22) * z, 36 * z, p.act); keycap(x, y, p.k, mat); x += p.kw + 6;
       ctx.font = `13px ${FONT}`; ctx.textAlign = 'left'; ctx.fillStyle = color; ctx.fillText(p.l, x, y + 4); x += p.lw + 18;
     }
+    if (z > 1) ctx.restore();
   }
   function activeBoss() {
     const L = [[boss, '균사 군주'], [warden, '광맥 수호자'], [owl, '종지기 올빼미'], [keeper, '늪의 등롱지기'], [crab, '화로지기'], [hart, '월식의 흰 사슴'], ...MB.list().map(b => [b, MB.name()])];
@@ -5142,7 +5152,7 @@
       UIK.root(VW / 2, y, w, f, bc, mad ? 1 + 3 * pop : 0, uiT);   // 땅에 누운 뿌리: 양끝부터 말라 옴 (src/ui.js)
       ctx.restore();
     }
-    if (banner && !['bench', 'thread', 'journal', 'shop', 'cycle', 'pause'].includes(mode)) {
+    if (banner && !P.dead && !['bench', 'thread', 'journal', 'shop', 'cycle', 'pause', 'map'].includes(mode)) {
       const a = Math.max(0, Math.min(1, (banner.max - banner.t) * 2.5, banner.t * 1.5));
       ctx.globalAlpha = a; ctx.textAlign = 'center';
       if (!banner.y) banner.y = P.y - cam.y < 190 ? 330 : 104;   // 위쪽으로 들어오면 주인공을 가리지 않게 아래에
@@ -5159,10 +5169,11 @@
         ctx.textAlign = 'left'; chars.forEach((c, i) => { const u = Math.max(0, Math.min(1, (e - i * Math.min(0.05, 0.5 / chars.length)) / 0.18)); ctx.globalAlpha = a * u; ctx.shadowColor = u < 1 ? banner.card : 'rgba(0,0,0,0.85)'; ctx.fillText(c, x, by - 22 * (1 - u) ** 2); x += W[i]; }); ctx.globalAlpha = a; ctx.textAlign = 'center';
       } else ctx.fillText(banner.text, VW / 2, by);
       ctx.shadowBlur = 0;
-      if (banner.sub) { PF.big(true); ctx.font = `16px ${FONT}`; ctx.fillStyle = 'rgba(236,228,204,0.8)'; ctx.fillText(banner.sub, VW / 2, by + 32, VW - 60); PF.big(false); }
+      if (banner.sub) { PF.big(true); ctx.font = `${banner.card ? 17 : 16}px ${FONT}`; const sw = Math.min(VW - 60, ctx.measureText(banner.sub).width); UIK.pool(VW / 2 - sw / 2 - 26, by + 9, sw + 52, 36, 0.92); ctx.fillStyle = '#fff4dc'; ctx.fillText(banner.sub, VW / 2, by + 32, VW - 60); PF.big(false); }
       ctx.globalAlpha = 1;
     }
-    if (popup) {
+    if (popup && !(banner && banner.hold)) {
+      if (banner && !banner.card) banner.t = Math.min(banner.t, 0.3);   // 방 이름은 얻은 것에 자리를 내줌
       popup.age = (popup.age || 0) + rdt; UIK.popup(popup);
     }
   }
@@ -5210,18 +5221,18 @@
   function openMap() {
     // 지금 있는 스테이지가 화면에 꽉 차게 (다른 스테이지는 끌거나 축소해서 봄)
     mapView.st = stageOf(room.id); const B = mapBounds();
-    S.met.mapN = (S.met.mapN || 0) + 1; mapView.open = true; mapView.zoom = mapView.tz = Math.max(1, Math.min(4, mapScale(B) / mapScale()));
+    S.met.mapN = (S.met.mapN || 0) + 1; mapView.open = mapView.count = true; mapView.zoom = mapView.tz = Math.max(1, Math.min(4, mapScale(B) / mapScale()));
     mapView.x = mapView.tx = (B.minX + B.maxX) / 2; mapView.y = mapView.ty = (B.minY + B.maxY) / 2; mapView.x0 = mapView.tx; mapView.y0 = mapView.ty;
   }
   // 스테이지마다 따로 펼치고, '전체'에서는 한 장에 이어 봄 (방을 하나라도 가 본 스테이지만)
   const mapTabs = () => { const L = STAGE_IDS.filter(n => Object.keys(WD.mapLayout).some(id => S.visited[id] && stageOf(id) === n)); return L.length > 1 ? [...L, 0] : L; };
   const STAGE_IDS = Object.keys(STAGES).map(Number).filter(Boolean);
-  function mapTab(n) { const L = mapTabs(); if (L.length < 2) return; mapView.st = n ?? L[(L.indexOf(mapView.st) + 1) % L.length]; const B = mapBounds(); mapView.zoom = mapView.tz = 1; mapView.x = mapView.tx = (B.minX + B.maxX) / 2; mapView.y = mapView.ty = (B.minY + B.maxY) / 2; snd('tick'); }
+  function mapTab(n, d = 1) { const L = mapTabs(); if (L.length < 2) return; mapView.st = n ?? L[(L.indexOf(mapView.st) + d + L.length) % L.length]; const B = mapBounds(); mapView.zoom = mapView.tz = 1; mapView.x = mapView.tx = (B.minX + B.maxX) / 2; mapView.y = mapView.ty = (B.minY + B.maxY) / 2; snd('tick'); }
   function drawMapTabs() {
     const L = mapTabs(); if (L.length < 2) return; let x = MAPV.x + 14; const y = MAPV.y + 16;
-    if (!TOUCH) { const k = lab('skill'); keycap(x, y - 5, k); x += keyW(k) + 14; }
-    const names = L.map(n => n ? STAGES[n].name : '한 장으로'); ctx.font = `17px ${DISPLAY}`; const ws = names.map(n => ctx.measureText(n).width);
-    UIK.pool(x - 20, y - 22, ws.reduce((a, w) => a + w + 30, 10), 34, 0.8); L.forEach((n, i) => { UIK.value(names[i], x, y, n === mapView.st, () => mapTab(n), null, TOUCH ? 12 : 8); x += ws[i] + 30; });
+    if (!TOUCH) for (const [k, g] of [[PF.device === 'pad' ? PF.sys('tabL') : lab('shade'), 5], [PF.device === 'pad' ? PF.sys('tabR') : lab('skill'), 18]]) { keycap(x, y - 5, k); x += keyW(k) + g; }
+    const gap = 36, names = L.map(n => n ? STAGES[n].name : '한 장으로'); ctx.font = UIK.disp(UIK.T.l); const ws = names.map(n => ctx.measureText(n).width);
+    UIK.pool(x - 20, y - 22, ws.reduce((a, w) => a + w + gap, 10), 34, 0.8); L.forEach((n, i) => { UIK.value(names[i], x, y, n === mapView.st, () => mapTab(n), null, TOUCH ? 12 : 8); x += ws[i] + gap; });
   }
   function mapZoom(k) { if (k < 1 && mapView.st && mapView.tz <= 1.02 && mapTabs().length > 1) { mapTab(0); return; }   // 한 고장이 다 보이는데 더 줄이면 온 숲을 한 장으로
     mapView.tz = Math.max(0.6, Math.min(4, mapView.tz * k)); if (k < 1 && mapView.tz <= 1.05) { const B = mapBounds(); mapView.tx = (B.minX + B.maxX) / 2; mapView.ty = (B.minY + B.maxY) / 2; } }   // 다 들어오는 크기까지 줄이면 가운데로
@@ -5258,18 +5269,7 @@
     UIK.soil(reg, room.name); { const x = UIK.close(() => { press('map'); release('map'); }); ctx.font = `15px ${FONT}`; ctx.textAlign = 'right'; ctx.fillStyle = UIK.MID; ctx.fillText(`방 ${ids.length}곳 중 ${seen}곳, 숨은 것 ${cs.total}개 중 ${cs.got}개`, x - 22, 54); }
     // 지도 영역
     ctx.save(); ctx.beginPath(); ctx.rect(0, 92, VW, VH - 92 - 44); ctx.clip();
-    // 지역 이름 (방문한 방들의 가운데 위)
-    const regs = {};
-    const here = id => S.visited[id] && (!mapView.st || stageOf(id) === mapView.st);
-    for (const id of ids) if (here(id)) { const t = window.ART.ROOM_THEME[id], r = R(id); (regs[t] ||= []).push(r); }
-    ctx.textAlign = 'center'; ctx.font = `${Math.round(Math.min(30, 12 + S0 * 0.18))}px ${DISPLAY}`; ctx.fillStyle = 'rgba(236,228,204,0.38)';
-    const allR = ids.filter(here).map(R);
-    for (const t in regs) {
-      const L = regs[t], cxr = L.reduce((s, r) => s + r.x + r.w / 2, 0) / L.length, top = Math.min(...L.map(r => r.y)), label = REGION[t] || '';
-      const w = ctx.measureText(label).width, box = { x: cxr - w / 2, y: top - 8 - 22, w, h: 24 };
-      if (allR.some(r => r.x < box.x + box.w && r.x + r.w > box.x && r.y < box.y + box.h && r.y + r.h > box.y)) continue;
-      { const lw = ctx.measureText(label).width / 2; if (cxr - lw > 4 && cxr + lw < VW - 4) ctx.fillText(label, cxr, top - 8); }   // 화면 밖으로 잘리는 이름은 적지 않음
-    }
+    const here = id => S.visited[id] && (!mapView.st || stageOf(id) === mapView.st), onMap = new Set(['me', 'exit']);   // onMap: 이 지도에 실제로 나온 표시 (범례에 쓸 것)
     // 연결 통로 / 아직 안 가본 출구
     const drawn = new Set();
     for (const id of ids) {
@@ -5313,44 +5313,52 @@
       // 표시: 휴식처 등불 / 남은 물건 / 살아 있는 보스
       for (const e of WD.rooms[id].ents) {
         const q = P2(id, e.x + 0.5, e.y + 0.5);
-        if (e.type === 'R') { mapIcon('bench', q.x, q.y); }
+        if (e.type === 'R') { mapIcon('bench', q.x, q.y); onMap.add('bench'); }
         else if (COLLECTIBLES.includes(e.type) && !S.got[`${id}:${e.x},${e.y}`] && !(e.type === 'U' && !S.wardenDead) && !(e.type === '5' && !S.owlDead) && !(e.type === '8' && !S.fenDead)) {
-          mapIcon('item', q.x, q.y);
+          mapIcon('item', q.x, q.y); onMap.add('item');
         } else if ((e.type === 'B' && !S.bossDead) || (e.type === 'M' && !S.wardenDead) || (e.type === 'N' && !S.owlDead) || (e.type === 'P' && !S.fenDead) || (e.type === 'c' && !S.crabDead) || (e.type === 'h' && !S.hartDead) || (MB.flagOf(e.type) && !S[MB.flagOf(e.type)])) {
-          mapIcon('boss', q.x, q.y);
+          mapIcon('boss', q.x, q.y); onMap.add('boss');
         }
       }
-      for (const l of laterMarks(id)) { const q = P2(id, l.x + 0.5, l.y + 0.5); drawLater(l.k, q.x, q.y, l.k !== 'hum' && S[l.k]); }
-      for (const o of WB.roads.mapMarks(id)) { const q = P2(id, o.x + 0.5, o.y + 0.5); ctx.save(); ctx.translate(q.x, q.y); o.paint(); ctx.restore(); }
+      for (const l of laterMarks(id)) { const q = P2(id, l.x + 0.5, l.y + 0.5); drawLater(l.k, q.x, q.y, l.k !== 'hum' && S[l.k]); onMap.add(l.k === 'hum' ? 'hum' : 'able'); }
+      for (const o of WB.roads.mapMarks(id)) { const q = P2(id, o.x + 0.5, o.y + 0.5); ctx.save(); ctx.translate(q.x, q.y); o.paint(); ctx.restore(); if (o.kind) onMap.add(o.kind); }
       // 방 이름: 공간이 있으면 표시보다 위에 그림
       const fs = Math.round(Math.max(11, Math.min(15, S0 * 0.22)));
       ctx.font = `${cur ? 'bold ' : ''}${fs}px ${FONT}`; ctx.textAlign = 'left';
       const nw = ctx.measureText(WD.rooms[id].name).width; if (cur || id === look) names.push([WD.rooms[id].name, r, nw, fs, cur]);   // 이름은 지금 있는 방과 보고 있는 방만. 크게 확대하면 자리가 있는 방 모두
       const spot = S0 > 34 && !cur && id !== look && nw < r.w - 10 && r.h > fs * 2.2 ? nameSpot(id, r, nw, fs, P2) : null;
       if (spot && spot[0] > 4 && spot[0] + ctx.measureText(WD.rooms[id].name).width < VW - 4) { UIK.pool(spot[0] - 8, spot[1] - fs - 3, nw + 16, fs + 10, 0.95); ctx.fillStyle = 'rgba(236,228,204,0.92)'; ctx.fillText(WD.rooms[id].name, spot[0], spot[1]); }   // 지형 그림 위에서도 읽히게 그늘을 깔고
-      if (S.lost && S.lost.room === id) { const q = P2(id, S.lost.x / T, S.lost.y / T); knot(q.x, q.y, 4, UI.mist, true); }
+      if (S.lost && S.lost.room === id) { const q = P2(id, S.lost.x / T, S.lost.y / T); knot(q.x, q.y, 4, UI.mist, true); onMap.add('lost'); }
       if (cur) {
         const q = P2(id, cx(P) / T, cy(P) / T);
         me = [q.x, q.y];
       }
     }
     for (const [str, r, w, fs, cur] of names) { const x = Math.max(MAPV.x + 6, Math.min(MAPV.x + MAPV.w - w - 6, r.x + r.w / 2 - w / 2)), y = r.y - 7 < MAPV.y + fs ? r.y + r.h + fs + 5 : r.y - 7; UIK.pool(x - 12, y - fs - 6, w + 24, fs + 14, 0.9); ctx.font = `${cur ? 'bold ' : ''}${fs}px ${FONT}`; ctx.textAlign = 'left'; ctx.fillStyle = cur ? '#fff4d0' : UI.bone; ctx.fillText(str, x, y); }
+    // 지역 이름: 방이 셋 이상인 지역만, 그 지역의 방 바로 위 빈 흙에. 갈래 이름과 같거나 자리가 없으면 적지 않음
+    {
+      const regs = {}, all = ids.filter(here).map(R), said = names.map(([, r, w, fs]) => ({ x: r.x + r.w / 2 - w / 2 - 14, y: r.y - fs - 16, w: w + 28, h: fs + 20 })); for (const id of ids) if (here(id)) (regs[window.ART.ROOM_THEME[id]] ||= []).push(R(id));
+      ctx.textAlign = 'center'; ctx.font = `${Math.round(Math.min(24, 11 + S0 * 0.16))}px ${DISPLAY}`; ctx.fillStyle = 'rgba(236,228,204,0.66)';
+      for (const t in regs) { const L = regs[t], label = REGION[t] || ''; if (L.length < 3 || mapView.st && label === STAGES[mapView.st].name) continue; const w = ctx.measureText(label).width;
+        for (const r of L.sort((a, b) => a.y - b.y).slice(0, 4)) { const x = r.x + r.w / 2, q = { x: x - w / 2 - 6, y: r.y - 32, w: w + 12, h: 27 }; if (q.x < 6 || q.x + q.w > VW - 6 || q.y < 92 || all.concat(said).some(o => o.x < q.x + q.w && o.x + o.w > q.x && o.y < q.y + q.h && o.y + o.h > q.y)) continue; said.push(q); ctx.fillText(label, x, r.y - 11); break; } }
+    }
     if (me) mapIcon('me', me[0], me[1]);
     ctx.restore(); drawMapTabs();
-    // 범례: 처음 두 번만
-    const ly = VH - 24, leg = [['me', '나'], ['bench', '휴식처'], ['item', '남은 물건'], ['boss', '보스'], ['exit', '안 가본 길'], ['later', '아직 못 여는 곳'], ['lost', '잃어버린 결정']];
-    let lx = 44; ctx.font = `13px ${FONT}`; ctx.textAlign = 'left';
-    if (S.met.mapN < 3) for (const [kind, l] of leg) {
-      if (kind === 'later') drawLater('hum', lx, ly - 4); else if (kind === 'exit') { ctx.strokeStyle = hexA(UI.gold, 0.8); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(lx, ly - 4, 4, 0, 7); ctx.stroke(); } else if (kind === 'lost') knot(lx, ly - 4, 4, UI.mist, true); else mapIcon(kind, lx, ly - 4);
-      ctx.font = `13px ${FONT}`; ctx.textAlign = 'left'; ctx.fillStyle = UIK.MID; ctx.fillText(l, lx + 13, ly); lx += ctx.measureText(l).width + 32;
-    }
+    // 범례: 이 지도에 나온 표시만. 처음 두 번, 그리고 처음 나온 표시는 그 뒤로도 두 번
+    const ly = VH - 24, LEG = [['me', '나'], ['bench', '휴식처'], ['item', '남은 물건'], ['boss', '보스'], ['exit', '안 가본 길'], ['able', '기술이 있어야 하는 곳'], ['hum', '아직 못 여는 곳'], ['key', '갈림길 문의 열쇠'], ['well', '달 웅덩이'], ['lost', '잃어버린 결정']], met = S.met.mapK ||= {};
+    if (mapView.count) { mapView.count = false; for (const k of onMap) met[k] = (met[k] || 0) + 1; }
+    const leg = LEG.filter(([k]) => onMap.has(k) && (S.met.mapN < 3 || k !== 'me' && k !== 'exit' && (met[k] || 0) < 3)), lfs = TOUCH ? 15 : 13 * PF.textK(13); ctx.font = `${lfs}px ${FONT}`; ctx.textAlign = 'left';
+    { const pos = [], room4 = VW - 290; let lx0 = 44, row = 0; leg.forEach(([kind, l], i) => { const w = ctx.measureText(l).width + (kind === 'able' ? 38 : 32); if (TOUCH ? i && i % 4 === 0 : lx0 > 44 && lx0 + w > 44 + room4) { row++; lx0 = 44; } pos.push([lx0, row]); lx0 += TOUCH ? Math.max(w, 128) : w; });
+      leg.forEach(([kind, l], i) => { const lx = pos[i][0], y = ly + (row ? (pos[i][1] - row / 2) * 21 + 1 : 0);
+        if (kind === 'hum') drawLater('hum', lx, y - 4); else if (kind === 'able') { drawLater('glide', lx - 4, y - 5); drawLater('ember', lx + 5, y - 3); } else if (kind === 'exit') { ctx.strokeStyle = hexA(UI.gold, 0.8); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(lx, y - 4, 4, 0, 7); ctx.stroke(); } else if (kind === 'lost') knot(lx, y - 4, 4, UI.mist, true); else if (kind === 'key' || kind === 'well') { ctx.save(); ctx.translate(lx, y - 4); WB.roads.mapSign(kind); ctx.restore(); } else mapIcon(kind, lx, y - 4);
+        ctx.font = `${lfs}px ${FONT}`; ctx.textAlign = 'left'; ctx.fillStyle = UIK.MID; ctx.fillText(l, lx + (kind === 'able' ? 17 : 13), y); }); }
     // 확대와 축소
     let bx = VW - 40;
     for (const [key, label, act] of [[PF.sys('zoomOut') || lab('dash'), '축소', 'dash'], [PF.sys('zoomIn') || lab('jump'), '확대', 'jump']]) {
       ctx.font = `15px ${FONT}`; const lw = ctx.measureText(label).width, kw = TOUCH ? 0 : keyW(key) + 7; ctx.font = `15px ${FONT}`; ctx.textAlign = 'left'; ctx.fillStyle = UI.bone; ctx.fillText(label, bx - lw, ly); if (!TOUCH) keycap(bx - lw - kw, ly - 5, key);
       zone(bx - lw - kw - 10, ly - 30, lw + kw + 20, 46, () => { press(act); release(act); }); bx -= lw + kw + (TOUCH ? 34 : 22);
     }
-    ctx.textAlign = 'right'; ctx.font = `13px ${FONT}`; ctx.fillStyle = 'rgba(236,228,204,0.6)'; const how = PF.device === 'pad' ? '스틱으로 이동' : '끌어서 이동'; if (lx < bx - 12 - ctx.measureText(how).width) ctx.fillText(how, bx - 2, ly);   // 범례와 겹치면 적지 않음
+    if (!leg.length) { ctx.textAlign = 'left'; ctx.font = UIK.body(13); ctx.fillStyle = 'rgba(236,228,204,0.6)'; ctx.fillText(PF.device === 'pad' ? '스틱으로 이동' : '끌어서 이동', 44, ly); }   // 범례가 있으면 적지 않음
   }
   // 휴식처: 가지 두 줄에 걸린 문양 + 목도리 자리 + 할 일. 그림은 src/ui.js의 UIK.bench
   function benchAct(i) {
@@ -5552,7 +5560,8 @@
       ctx.restore();
       if (res < 0) {
         const li = Math.min(3, Math.floor(e / END_LINE)), le = e - li * END_LINE;
-        const a = clamp(le / 0.9) * clamp((END_LINE - le) / 0.7);
+        const a = clamp((li ? le : le - 0.7) / 0.9) * clamp((END_LINE - le) / 0.7);   // 첫 문장은 흰빛이 가신 뒤에
+        { const sh = ctx.createLinearGradient(0, 400, 0, VH); sh.addColorStop(0, 'rgba(3,8,10,0)'); sh.addColorStop(0.55, 'rgba(3,8,10,0.78)'); sh.addColorStop(1, 'rgba(3,8,10,0.9)'); ctx.save(); ctx.globalAlpha = clamp((e - 0.3) / 0.6); ctx.fillStyle = sh; ctx.fillRect(0, 400, VW, VH - 400); ctx.restore(); }
         ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center';
         ctx.font = `28px ${DISPLAY}`; ctx.fillStyle = li === 3 && E.full ? UI.gold : UI.bone;
         ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 14 * RS;
@@ -5576,7 +5585,8 @@
     // 터치 대시 버튼은 대시를 얻은 뒤에만
     if (dashBtn) dashBtn.style.visibility = mode === 'title' || !S || !S.dash ? 'hidden' : '';
     fadePads(); if (skillBtn) skillBtn.style.visibility = S && (S.ember || S.vine) ? '' : 'hidden'; if (shadeBtn) shadeBtn.style.visibility = S && S.shade ? '' : 'hidden';
-    if (mode === 'title' || !room) { INK = '#10201e'; RIM = 'rgba(200,255,232,0.75)'; drawTitle(time); }
+    if (PF.covers()) { INK = '#10201e'; RIM = 'rgba(200,255,232,0.75)'; }   // 저장 칸·업적·설정·제작 정보가 화면을 다 덮음
+    else if (mode === 'title' || !room) { INK = '#10201e'; RIM = 'rgba(200,255,232,0.75)'; drawTitle(time); }
     else {
       const covered = mode === 'ending' && endT >= END_BLOOM + 1.3 || ST.covers() || mode === 'shop';   // 에필로그가 화면을 다 덮은 뒤에는 방을 그리지 않음
       if (!covered) {
@@ -5626,7 +5636,7 @@
         <input type="range" id="tune-${k}" min="${min}" max="${max}" step="${st}">
       </label>`).join('');
     tuneEl.innerHTML = `<div class="box">
-      <div class="th"><b>설정</b><button type="button" id="tune-close" ><kbd>Esc</kbd>닫기</button></div>
+      <div class="th"><b>설정</b><button type="button" id="tune-close"><kbd data-sys="back">Esc</kbd>닫기</button></div>
       <div class="tabs" role="tablist">${['게임', '소리', '조작', '접근성', '고급'].map(k => `<button type="button" data-go="${k}">${k}</button>`).join('')}</div>
       <div class="tbody">
       <section data-tab="게임">
@@ -5635,9 +5645,11 @@
       <p class="tnote" id="diff-desc"></p>
       ${PF.html.screen()}</section>
       <section data-tab="소리">
-      <label class="tr" data-row><span class="tl">음악</span><output id="vv-music"></output><input type="range" id="vol-music" min="0" max="1" step="0.05"></label>
-      <label class="tr" data-row><span class="tl">효과음</span><output id="vv-sfx"></output><input type="range" id="vol-sfx" min="0" max="1" step="0.05"></label>
-      <label class="tr" data-row><span class="tl">환경음</span><output id="vv-amb"></output><input type="range" id="vol-amb" min="0" max="1" step="0.05"></label>
+      <label class="br" data-row data-need="master"><span class="tl">전체 음량</span><output id="vv-master"></output><input type="range" id="vol-master" min="0" max="1" step="0.05"></label>
+      <label class="br" data-row><span class="tl">음악</span><output id="vv-music"></output><input type="range" id="vol-music" min="0" max="1" step="0.05"></label>
+      <label class="br" data-row><span class="tl">효과음</span><output id="vv-sfx"></output><input type="range" id="vol-sfx" min="0" max="1" step="0.05"></label>
+      <label class="br" data-row><span class="tl">환경음</span><output id="vv-amb"></output><input type="range" id="vol-amb" min="0" max="1" step="0.05"></label>
+      ${PF.html.mono()}
       </section>
       <section data-tab="조작">
       <div class="kr" id="tune-odd" data-row hidden><span>조작감 값이 바뀌어 있어요<small>예전에 조절한 점프와 대시 값이에요</small></span><button type="button" id="tune-back">처음대로</button></div>
@@ -5660,7 +5672,7 @@
       ${rows}
       <div class="tp" data-row><button type="button" id="tune-copy">값 복사</button><span id="tune-msg"></span></div>
       </section></div>
-      <p class="tfoot"><span><kbd>방향키</kbd>고르기</span><span><kbd>Enter</kbd>바꾸기</span><span><kbd>Q</kbd><kbd>E</kbd>다른 갈래</span></p></div>`;
+      <p class="tfoot"><span><kbd data-sys="move4">방향키</kbd>고르기</span><span><kbd data-sys="ok">Enter</kbd>바꾸기</span><span><kbd data-sys="tabL">Q</kbd><kbd data-sys="tabR">E</kbd>다른 갈래</span></p></div>`;
     tuneEl.querySelector('#tune-back').addEventListener('click', () => { tuneDefaults(); saveTune(); refreshTune(); snd('select'); });
     for (const [k, , , , , , unit] of TUNE_DEFS) {
       const inp = tuneEl.querySelector('#tune-' + k);
@@ -5695,7 +5707,7 @@
     tuneEl.querySelectorAll('[data-keyset]').forEach(b => b.addEventListener('click', () => { capture = null; binds = cloneKeys(KEYSETS[b.dataset.keyset]); for (const k in lastCode) delete lastCode[k]; saveKeys(); showKeys(); keyMsg(); snd('select'); }));
     tuneEl.querySelectorAll('[data-bind]').forEach(b => b.addEventListener('click', () => {
       const a = b.dataset.bind; showKeys(); b.textContent = '취소: Esc'; b.classList.add('on'); keyMsg(`${ACTIONS[a]}에 쓸 키를 누르세요…`);
-      capture = code => { const ok = rebind(a, code); showKeys(); keyMsg(ok ? `${ACTIONS[a]}: ${keyName(code)}` : code === 'Escape' ? '' : `${keyName(code)} 키는 메뉴에 쓰여서 고를 수 없어요.`); if (ok) snd('select'); };
+      capture = code => { const ok = rebind(a, code); showKeys(); keyMsg(ok ? swapped ? `${TR(ACTIONS[a])}: ${TR(keyName(code))}. ${TR('이 키를 쓰던 동작은 이제')} ${TR(ACTIONS[swapped])}: ${[...new Set(binds[swapped].map(c => TR(keyName(c))))].join(', ')}` : `${ACTIONS[a]}: ${keyName(code)}` : code === 'Escape' ? '' : `${keyName(code)} 키는 메뉴에 쓰여서 고를 수 없어요.`); if (ok) snd('select'); };
     }));
     tuneEl.addEventListener('pointerdown', e => { if (!capture || !e.target.closest('.kr button.on')) { if (capture && e.pointerType === 'mouse') { e.preventDefault(); e.stopPropagation(); const f = capture; capture = null; f('Mouse' + e.button); swallow = true; } } }, true);
     const showAim = () => tuneEl.querySelectorAll('[data-aim]').forEach(b => b.classList.toggle('on', !!b.dataset.aim === aimOn));
@@ -5769,21 +5781,22 @@
     else { capture = null; if (previewing) restoreMusic(); }
     if (open !== was) PF.panelShown(open);
   }
-  // 터치 단추: 기술은 그림으로, 손이 나그네나 휴식처를 가리면 옅어짐
+  // 터치 단추: 기술은 그림으로. 나그네가 단추 뒤로 가면 조금 옅어짐
   const touchPads = [...document.querySelectorAll('#touch .pad, #touch .acts')];
   function drawTouchKeys() {
-    const was = ctx; for (const b of document.querySelectorAll('#touch canvas')) { const k = b.dataset.g, id = k === 'skill' ? S && S.vine && !S.ember ? 'vine' : 'ember' : k; if (b.dataset.id === id) continue; b.dataset.id = id; ctx = b.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, 96, 96); ctx.translate(48, 48);
+    const was = ctx; for (const b of document.querySelectorAll('#touch canvas, #touch-sys canvas')) { const k = b.dataset.g, id = k === 'skill' ? S && S.vine && !S.ember ? 'vine' : 'ember' : k; if (b.dataset.id === id) continue; b.dataset.id = id; ctx = b.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, 96, 96); ctx.translate(48, 48);
       const line = f => { for (const [c, w] of [['rgba(8,16,18,0.9)', 9], ['#ece4cc', 4]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = ctx.lineJoin = 'round'; ctx.beginPath(); f(); ctx.stroke(); } };
       if (k === 'skill' || k === 'shade') { ctx.translate(0, -2); ctx.scale(2.3, 2.3); skillGlyph(id, 0.4); }
       else if (k === 'attack') { ctx.rotate(-0.8); ctx.translate(-30, 0); mass(blade(62, 22, 0.42), '#a5e06a', 0, -12, 62, 24, { lw: 4, s: 3 }); }
       else if (k === 'jump') line(() => { ctx.moveTo(-20, 8); ctx.quadraticCurveTo(0, -34, 20, 8); ctx.moveTo(-20, 8); ctx.quadraticCurveTo(0, 14, 20, 8); ctx.moveTo(0, 12); ctx.lineTo(0, 28); });
+      else if (k === 'map') line(() => { ctx.moveTo(-30, -18); ctx.lineTo(-10, -24); ctx.lineTo(10, -16); ctx.lineTo(30, -22); ctx.lineTo(30, 18); ctx.lineTo(10, 24); ctx.lineTo(-10, 16); ctx.lineTo(-30, 22); ctx.closePath(); ctx.moveTo(-10, -24); ctx.lineTo(-10, 16); ctx.moveTo(10, -16); ctx.lineTo(10, 24); });
       else if (k === 'dash') line(() => { for (const [y, x] of [[-14, 22], [0, 30], [14, 16]]) { ctx.moveTo(-28, y); ctx.quadraticCurveTo(-6, y - 6, x, y); } });
       else line(() => { ctx.moveTo(0, -26); ctx.bezierCurveTo(26, -8, 22, 26, 0, 26); ctx.bezierCurveTo(-22, 26, -26, -8, 0, -26); ctx.moveTo(0, -8); ctx.lineTo(0, 12); ctx.moveTo(-10, 2); ctx.lineTo(10, 2); }); }
     ctx = was;
   }
-  let padSeen = 0;
+  let padSeen = 0, padUsed = false; for (const el of touchPads) el.addEventListener('pointerdown', () => { padUsed = true; });
   function fadePads() {
-    if (!TOUCH || mode !== 'play' || uiT - padSeen < 0.25 && uiT >= padSeen) return; padSeen = uiT; drawTouchKeys(); const r = cv.getBoundingClientRect(), k = r.width / VW, L = [[cx(P), cy(P)]]; for (const e of room.ents) if (e.type === 'R') L.push([e.x * T + 12, e.y * T]);
+    if (!TOUCH || mode !== 'play' || uiT - padSeen < 0.25 && uiT >= padSeen) return; padSeen = uiT; drawTouchKeys(); const r = cv.getBoundingClientRect(), k = r.width / VW, L = padUsed ? [[cx(P), cy(P)]] : [];   // 단추를 한 번이라도 만지기 전에는 흐려지지 않음
     for (const el of touchPads) { const q = el.getBoundingClientRect(), m = 14, on = L.some(([x, y]) => { const X = r.left + (x - cam.x) * k, Y = r.top + (y - cam.y) * k; return X > q.left - m && X < q.right + m && Y > q.top - m && Y < q.bottom + m; }); el.classList.toggle('thru', on); }
   }
   const dashBtn = document.querySelector('#touch [data-a="dash"]'), skillBtn = document.querySelector('#touch [data-a="skill"]'), shadeBtn = document.querySelector('#touch [data-a="shade"]');
@@ -5791,7 +5804,7 @@
   // ───────────── 이야기 (story.js) ─────────────
   // 인물·부탁·기억·도입·뒷이야기·기록장. 여기서는 상태와 그리기 도구만 건네줌. ctx는 그리는 중에 바뀌므로 늘 G.ctx로 읽음
   const ST = window.STORY.create({
-    P, held, pressed, consume, snd, burst, cam, zone, hints, panel, knot, roundRect, wrap: wrapText, lab, shadow, FONT, DISPLAY, sys: PF.sys, textScale: () => PF.opt.text, get TOUCH() { return TOUCH; }, END_EPI, drawRest, stageGround, stageHero, stageShroom, coming, dying, dieQ, nearBench,
+    P, held, pressed, consume, snd, burst, cam, zone, hints, panel, knot, roundRect, wrap: wrapText, lab, shadow, FONT, DISPLAY, sys: PF.sys, textScale: () => PF.opt.text, textK: PF.textK, get TOUCH() { return TOUCH; }, END_EPI, drawRest, stageGround, stageHero, stageShroom, coming, dying, dieQ, nearBench,
     draw: { mass, limb, poly, ell, dots, strokes, halo, litSprite, hexA, rnd, toadstool, INK },
     get S() { return S; }, get room() { return room; }, get ctx() { return ctx; }, get mode() { return mode; }, set mode(v) { mode = v; }, get endT() { return endT; }, set endT(v) { endT = v; }, get endInfo() { return endInfo; }, get transition() { return transition; }, get echo() { return echo; }, get fight() { return fight; }, get phase() { return phase; }, get embers() { return embers; }, get hums() { return hums; }, get grid() { return grid; }, get WB() { return WB; }, get popupOn() { return !!popup; },
     shop() { GR.open('shop'); }, get relics() { return GR.relics; }, bossLine: k => GR.bossLine(k), bosses: bossList, save: saveGame, popup: showPopup, banner: showBanner, get bannerUp() { return !!banner; }, dropBanner() { if (banner) banner.t = Math.min(banner.t, 0.12); }, flip(v) { lightFlip = v; }, on(g, f) { const was = ctx; ctx = g; try { f(); } finally { ctx = was; } },
@@ -5803,7 +5816,7 @@
   // 방금 누른 입력을 지우지 않고 다음 단계로 넘겨야 점프·공격이 씹히지 않는다.
   function advance(dt) {
     handleMenus();
-    acc += dt;
+    acc += dt * PF.opt.speed;   // 접근성의 게임 속도: 한 걸음의 길이는 그대로 두고 걸음 수만 줄임
     let ran = false;
     while (acc >= STEP) { step(STEP); acc -= STEP; ran = true; }
     if (ran) for (const k in pressed) pressed[k] = false;
@@ -5857,7 +5870,7 @@
 
   // ───────────── 성장: 소포 보관소 · 칼 기술 · 모은 것 · 새 여정 (src/growth.js) ─────────────
   const GR = window.GROWTH.create({
-    P, held, pressed, consume, snd, burst, cx, cy, overlap, has, addGauge, GAUGE_HIT, COLLECTIBLES, PAUSE_OPTS, FONT, DISPLAY, panel, hints, zone, roundRect, wrap: wrapText, lab, sys: PF.sys, amulet, stageOf, makeEnemy, newSave, save: saveGame, tile: tileAt, solid: solidAt, bosses: bossList,
+    P, held, pressed, consume, snd, burst, cx, cy, overlap, has, addGauge, GAUGE_HIT, COLLECTIBLES, PAUSE_OPTS, FONT, DISPLAY, panel, hints, zone, roundRect, wrap: wrapText, lab, sys: PF.sys, textK: PF.textK, amulet, stageOf, makeEnemy, newSave, save: saveGame, tile: tileAt, solid: solidAt, bosses: bossList,
     draw: { mass, poly, ell, dots, strokes, halo, limb, hexA, INK },
     get S() { return S; }, get ctx() { return ctx; }, get room() { return room; }, get mode() { return mode; }, set mode(v) { mode = v; }, get projs() { return projs; }, get enemies() { return enemies; }, get items() { return items; }, get TOUCH() { return TOUCH; }, get transition() { return transition; }, get time() { return uiT; }, get easy() { return DIFF.hp < 1; },
     boss: k => ({ boss, warden, owl, keeper, crab, hart })[k], freeze(n) { freeze = Math.max(freeze, n); }, popup(a, b, t) { showPopup(a, b); if (t) popup.t = t; }, go: startTransition, figure: (...a) => ST.figure(...a), knot, intro: c => ST.intro(c),
