@@ -668,5 +668,7 @@ for (const [q, w2, d] of sc) c.bezierCurveTo(q + w2 * 0.94, yy + 2.6 + d * extra
     ctx.drawImage(vignette, 0, 0);
   }
 
-  window.ART = { strip, canvas, rng, keyOf, PLANT, traceLoops, paintTexture, terrain: () => terrainImg, THEMES, ROOM_THEME, themeOf, buildRoom, drawBackground, lighting, post, hexA, mix, keyart: () => keyartImg, painted, boulder, terrainReady: () => !!terrainImg };
+  // 화면 평균 밝기를 재어 40에 못 미친 방과 어두운 보스 방: 주인공 둘레에 빛 한 겹을 더함
+  const DIM = new Set(['shaft', 'fen1', 'fen3', 'fen5', 'sky6', 'cave', 'cave2', 'shrine', 'sanctum', 'ember3', 'echo8', 'well1', 'throne', 'ember4', 'mine4', 'frost4']);
+  window.ART = { DIM, strip, canvas, rng, keyOf, PLANT, traceLoops, paintTexture, terrain: () => terrainImg, THEMES, ROOM_THEME, themeOf, buildRoom, drawBackground, lighting, post, hexA, mix, keyart: () => keyartImg, painted, boulder, terrainReady: () => !!terrainImg };
 })();

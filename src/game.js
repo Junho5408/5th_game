@@ -1041,7 +1041,8 @@
     freeze = Math.max(freeze, 0.09); shake = Math.max(shake, 5);
     impact(cx(e), cy(e), P.atkDir === 'up' ? -Math.PI / 2 : P.atkDir === 'down' ? Math.PI / 2 : (P.face > 0 ? 0 : Math.PI), true);
     snd('crunch', cx(e));
-    burst(cx(e), cy(e), 26, '#e8d9b5', 320, 0.6, 3);
+    const [kind, ...cols] = window.ART.stage.bits(e.type, art.themeKey); for (let i = 0; i < 15; i++) { const a = Math.random() * Math.PI * 2, v = (kind === 'wing' ? 210 : 320) * (0.3 + Math.random() * 0.7), life = kind === 'wing' ? 1.1 : 0.75; parts.push({ k: kind, x: cx(e), y: cy(e), vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, life, max: life, color: cols[i % 3 ? 0 : 1], size: 2 + Math.random() * 2.4, g: kind === 'wing' ? 190 : 640, a: a * 3, w: (Math.random() - 0.5) * (kind === 'wing' ? 7 : 17) }); }   // 무엇으로 된 적인지 조각으로 보임
+    burst(cx(e), cy(e), 8, '#e8d9b5', 300, 0.4, 2.6);
     burst(cx(e), cy(e), 8, hexA(window.ART.themeOf(room.id).edge, 1), 180, 0.9, 4);
     snd('pop', cx(e));
     dropShards(cx(e), cy(e), e.drop);
@@ -1990,14 +1991,13 @@
       const k = cl(q / RAGE_POP), g = ctx.createRadialGradient(bx, by, 30, bx, by, 520 - 260 * k); g.addColorStop(0, 'rgba(4,4,10,0)'); g.addColorStop(1, `rgba(4,4,10,${0.55 * cl(k * 2)})`);
       ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
       ctx.save(); ctx.translate(bx, by); halo(40 + 60 * k, R.col, 0.55 * k); ctx.restore();
-      ctx.lineCap = 'round'; for (let i = 0; i < 34; i++) { const u = cl(k * 1.5 - rnd(i) * 0.5), a = rnd(i + 70) * Math.PI * 2 + u * 0.9, r = (150 + rnd(i + 30) * 170) * (1 - u * u), l = 6 + 26 * u; if (u <= 0 || u >= 1) continue; strokes(hexA(i % 4 ? R.col : '#fff3d0', 0.85 * Math.min(1, u * 3)), 1.4 + rnd(i + 5) * 1.4, () => { ctx.moveTo(bx + Math.cos(a) * r, by + Math.sin(a) * r); ctx.lineTo(bx + Math.cos(a - 0.05) * (r + l), by + Math.sin(a - 0.05) * (r + l)); }); }
+stageArt('rage', b.rageKind, b, { x: bx, y: by, q, k: k, e: q - RAGE_POP, out: 0, col: R.col, time });   // 보스마다 다른 모으기 (stage.js)
       return;
     }
-    if (q < RAGE_T) {   // 폭발: 충격 고리와 빛살
+    if (q < RAGE_T) {   // 폭발
       const e = q - RAGE_POP, out = cl(e / 0.12) * cl((RAGE_T - RAGE_POP - e) / 0.5);
       const g = ctx.createRadialGradient(bx, by, 90, bx, by, 620); g.addColorStop(0, hexA(R.col, 0.1 * out)); g.addColorStop(1, `rgba(6,3,8,${0.55 * out})`); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
-      for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2 + rnd(i) * 0.2, r0 = 110 + rnd(i + 8) * 70 + e * 120, l = 60 + rnd(i + 3) * 170, f = out * (0.25 + 0.25 * Math.abs(Math.sin(time * 26 + i * 2.1))); strokes(hexA(R.col, f), 1.4 + rnd(i + 15) * 2.4, () => { ctx.moveTo(bx + Math.cos(a) * r0, by + Math.sin(a) * r0); ctx.lineTo(bx + Math.cos(a) * (r0 + l), by + Math.sin(a) * (r0 + l)); }); }
-      for (const d of [0, 0.13, 0.32]) { const u = cl((e - d) / 0.75); if (u <= 0 || u >= 1) continue; const r = 20 + 560 * (1 - (1 - u) ** 2.4); strokes(hexA(R.col, 0.5 * (1 - u)), 16 * (1 - u) + 2, () => { ctx.moveTo(bx + r, by); ctx.arc(bx, by, r, 0, 7); }); strokes(hexA('#fff6dc', 0.9 * (1 - u)), 3.4 * (1 - u) + 0.6, () => { ctx.moveTo(bx + r, by); ctx.arc(bx, by, r, 0, 7); }); }
+      stageArt('rage', b.rageKind, b, { x: bx, y: by, q, k: 1, e: q - RAGE_POP, out: out, col: R.col, time });   // 보스마다 다른 터짐
       const fl = cl(1 - e / 0.22) * 0.28 * Math.min(1, TUNE.shake);   // 화면 흔들림을 줄이면 번쩍임도 줄어듦
       if (fl > 0) { ctx.fillStyle = hexA('#fff3d8', fl * PF.flash); ctx.fillRect(0, 0, VW, VH); }
     }
@@ -2972,7 +2972,7 @@
   function heroPose(p, st, time) {
     const ph = p.anim * 18, br = Math.sin(time * 2.4), s = Math.sin(ph), c = Math.cos(ph);
     let P2 = { fa: [3.6, 0], fb: [-3.4, 0], h: [10.2, -6.6 + br * 0.4], a: 0.3 + br * 0.04, b: [-8.6, -5.8 + br * 0.4], face: 'calm' };
-    if (st.moving) P2 = { fa: [c * 6.5, -Math.max(0, -s) * 5], fb: [-c * 6.5, -Math.max(0, s) * 5], h: [7.4 - c * 4, -7 - Math.abs(c) * 1.2], a: 0.3 - c * 0.45, b: [-3.5 + c * 6.5, -7.4 - Math.abs(c) * 1.6], face: 'go' };
+    if (st.moving) P2 = { fa: [c * 10 + 0.8, -Math.max(0, -s) * 6.6], fb: [-c * 10 + 0.8, -Math.max(0, s) * 6.6], h: [7.4 - c * 4, -7 - Math.abs(c) * 1.2], a: 0.3 - c * 0.45, b: [-3.5 + c * 6.5, -7.4 - Math.abs(c) * 1.6], face: 'go' };
     if (st.air) P2 = p.vy < -40 ? { fa: [5, -6.4], fb: [-4, 0.6], h: [8.5, -8], a: 0.95, b: [-8, -14.5], face: 'go' }
       : { fa: [4.4, -2.6], fb: [-4.6, -4.4], h: [10.4, -14.6 + Math.sin(time * 22) * 0.6], a: -0.35, b: [-9.6, -15 - Math.sin(time * 22) * 0.6], face: 'wide' };
     if (p.gliding) P2 = { fa: [4, -3.6 + Math.sin(time * 7) * 1.2], fb: [-3.6, -2.2 - Math.sin(time * 7) * 1.2], h: [9.4, -18.6], a: 0.9, b: [-8.6, -19.4], face: 'go' };
@@ -3014,7 +3014,7 @@
     const tw = Math.abs(pose.turn) < 0.34 ? 0.34 * f : pose.turn;
     ctx.translate(Math.round(p.x) + 8 + pose.dx, Math.round(p.y) + p.h + pose.dy); ctx.rotate(pose.lean); { const s1 = st.moving ? Math.sin(p.anim * 36) * 0.075 : 0, br = st.idle ? Math.sin(time * 2.4) * 0.028 : 0, tn = (1 - Math.min(1, Math.abs(pose.turn))) * 0.12, hold = pose.held * 0.1, k = 1.35; ctx.scale((1 + (p.sx - 1) * k + s1 - br + hold) * tw, 1 + (p.sy - 1) * k - s1 + br + tn - hold * 0.6); }   // 발디딤마다 눌렸다 늘어나고, 서 있으면 숨을 쉼
     lightFlip = Math.sign(tw);
-    const by = pose.crouch + (st.idle ? Math.sin(time * 2.4) * 0.9 : 0) - (st.moving ? Math.abs(Math.sin(p.anim * 18)) * 2.7 - 0.6 : 0);
+    const by = pose.crouch + (st.idle ? Math.sin(time * 2.4) * 0.9 : 0) - (st.moving ? Math.abs(Math.sin(p.anim * 18)) * 3.6 - 0.8 : 0);
     const leg = (hx, q, back) => {
       const k = [(hx + q[0]) / 2 + 1.6, (-7.5 + by + q[1]) / 2 - 0.6];
       limb([[hx, -7.5 + by], [k[0], k[1], q[0], q[1] - 2.6]], 2.6, back ? '#6d5a58' : '#8d7568');
@@ -3555,6 +3555,12 @@
   // 작은 캔버스에 캐릭터를 다 그린 뒤 한 번에 옮기며 테두리 빛을 입힘.
   // 선·면마다 빛을 따로 입히면 느리고, 앞에 그린 부분이 뒤 그림의 빛에 덮여 색이 탁해진다.
   const sprites = new Map();
+  // 어두운 방에서만: 주인공 윤곽 바깥에 가는 빛 한 겹
+  let rimCv = null;
+  function heroRim(src, main, ox, oy, Z) {
+    const n = src.width; if (!rimCv) rimCv = document.createElement('canvas'); if (rimCv.width !== n) rimCv.width = rimCv.height = n; const g = rimCv.getContext('2d'); g.globalCompositeOperation = 'copy'; g.drawImage(src, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ffe9b4'; g.fillRect(0, 0, n, n);
+    main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.globalAlpha *= 0.62; for (const [x, y] of [[-1.5, -0.6], [1.5, -0.6], [0, -1.7], [0, 0.9]]) main.drawImage(rimCv, ox + x * Z, oy + y * Z); main.restore();
+  }
   function litSprite(wx, wy, size, blur, paint, rim, o) {   // rim: 뒤에 까는 둥근 빛의 색(주인공처럼 늘 눈에 띄어야 하는 것만). o: 물들이는 세기 (ART.unify)
     const main = ctx, m = main.getTransform(), half = Math.ceil(size * m.a), X = m.a * wx + m.e, Y = m.d * wy + m.f;
     if (X < -half || Y < -half || X > cv.width + half || Y > cv.height + half) return;
@@ -3566,6 +3572,7 @@
     ctx = s.g; onSprite = true; heroInk = !!(o && o.hero) || size > 90; const rimWas = RIM; if (o && o.rim) RIM = o.rim; try { if (squish) { ctx.translate(wx, wy + size * 0.5); ctx.scale(1 + squish, 1 - squish); ctx.translate(-wx, -wy - size * 0.5); } paint(); } finally { ctx = main; onSprite = heroInk = false; RIM = rimWas; lightFlip = 1; s.g.restore(); }
     s.g.save(); window.ART.unify(s.c, s.g, art ? art.theme : window.ART.THEMES.forest, m.a, size, o); s.g.restore();
     if (o && o.hero || size > 90) { const q = main.globalAlpha, k = o && o.hero ? 58 : size * 0.8; main.globalAlpha = q * 0.4; main.drawImage(window.ART.glowSprite('#070a14'), wx - k, wy - k * 0.86, k * 2, k * 1.72); main.globalAlpha = q; }   // 주인공·보스 뒤 배경만 살짝 눌러 어디서나 도드라지게
+    if (o && o.hero && art && window.ART.DIM.has(art.scene.id) && mode !== 'title') heroRim(s.c, main, ox, oy, m.a);
     if (rim) { const q = main.globalAlpha, g = window.ART.glowSprite(rim), R2 = 27 + blur * 1.4; main.globalAlpha = q * 0.42; main.drawImage(g, wx - R2, wy - R2, R2 * 2, R2 * 2); main.globalAlpha = q; }
     main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.drawImage(s.c, ox, oy); main.restore();
   }
@@ -4948,7 +4955,7 @@
     drawWater(time); WB.front(time); drawLava(time); drawEvents(time); drawTwist(time); drawHaze(time); drawTide(time); drawKiln(time); drawVeil(time);
     if (tide && !P.dead) for (const q of embers) drawProj(q, time);
     if (P.inWater && heroNow) { ctx.save(); ctx.globalAlpha = 0.5; heroNow(); ctx.restore(); }
-    for (const q of parts) { const k = Math.max(0, q.life / q.max), r = q.size * (0.35 + 0.3 * k), v = Math.min(1.2, Math.hypot(q.vx, q.vy) / 220); ctx.globalAlpha = k; ctx.fillStyle = q.color; ctx.beginPath(); ctx.ellipse(q.x, q.y, r * (1 + v), r, Math.atan2(q.vy, q.vx), 0, 7); ctx.fill(); }
+    for (const q of parts) { if (q.k) { window.ART.stage.bit(ctx, q); continue; } const k = Math.max(0, q.life / q.max), r = q.size * (0.35 + 0.3 * k), v = Math.min(1.2, Math.hypot(q.vx, q.vy) / 220); ctx.globalAlpha = k; ctx.fillStyle = q.color; ctx.beginPath(); ctx.ellipse(q.x, q.y, r * (1 + v), r, Math.atan2(q.vy, q.vx), 0, 7); ctx.fill(); }
     ctx.globalAlpha = 1;
     drawImpacts();
     // 휴식처 안내
@@ -5895,7 +5902,7 @@
     set manual(v) { manual = v; }, advance,
     newGame, loadRoom, saveGame, makeEnemy, swingBox, loadSave, resetPlayer, drawCrab, drawHart, openDoor,
     clearEnemies() { enemies = []; },
-    get plants() { return art.plants; }, hurtBox: { boss: bossHurt, hart: hartHurt }, HUGE, benchLayout, pose, enrage, RAGE, defeat, DIE, COME, comeQ, drawShot: { proj: drawProj, wave: drawWave }, drawProp: { item: drawItem, rest: drawRest, bouncer: drawBouncer, amulet }, drawFoe: { boss: drawBoss, warden: drawWardenBody, owl: drawOwlBody, keeper: drawKeeperBody, crab: drawCrabBody, hart: drawHartBody }, get banner() { return banner; }, spitPump, drawEnemy, cam, canvas: cv, get RS() { return RS; }, set rsCap(v) { rsCap = v; },
+    get plants() { return art.plants; }, hurtBox: { boss: bossHurt, hart: hartHurt }, HUGE, killEnemy, get parts() { return parts; }, benchLayout, pose, enrage, RAGE, defeat, DIE, COME, comeQ, drawShot: { proj: drawProj, wave: drawWave }, drawProp: { item: drawItem, rest: drawRest, bouncer: drawBouncer, amulet }, drawFoe: { boss: drawBoss, warden: drawWardenBody, owl: drawOwlBody, keeper: drawKeeperBody, crab: drawCrabBody, hart: drawHartBody }, get banner() { return banner; }, spitPump, drawEnemy, cam, canvas: cv, get RS() { return RS; }, set rsCap(v) { rsCap = v; },
     PF, L10N: window.L10N, PAUSE_OPTS, showPopup, itemArt, get titleIdx() { return titleIdx; }, get pauseIdx() { return pauseIdx; }, get clickZones() { return clickZones; }, get shake() { return shake; }, set shake(v) { shake = v; },
     TUNE, TUNE_PRESETS, tuneDefaults, simulateJump, toggleTune, AU, setDifficulty, DIFFS, get difficulty() { return diffName; },
     cancelTransition() { transition = null; freeze = 0; slowT = 0; banner = null; popup = null; },
