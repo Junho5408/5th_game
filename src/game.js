@@ -5138,12 +5138,9 @@
       const w = 460, x = VW / 2 - w / 2, y = VH - 22, f = Math.max(0, AB.b.hp) / AB.b.maxHp * AB.fill;
       const sh = ctx.createLinearGradient(0, VH - 90, 0, VH); sh.addColorStop(0, 'rgba(3,6,8,0)'); sh.addColorStop(1, 'rgba(3,6,8,0.82)');
       ctx.fillStyle = sh; ctx.fillRect(0, VH - 90, VW, 90);
-      ctx.shadowColor = 'rgba(0,0,0,0.95)'; ctx.shadowBlur = 8 * RS; ctx.font = `20px ${DISPLAY}`; ctx.textAlign = 'center'; ctx.fillStyle = UI.bone; ctx.fillText(AB.name, VW / 2, y - 11); ctx.shadowBlur = 0;
-      ctx.strokeStyle = 'rgba(236,228,204,0.25)'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.stroke();
+      ctx.shadowColor = 'rgba(0,0,0,0.95)'; ctx.shadowBlur = 8 * RS; ctx.font = `20px ${DISPLAY}`; ctx.textAlign = 'center'; ctx.fillStyle = UI.bone; ctx.fillText(AB.name, VW / 2, y - 15); ctx.shadowBlur = 0;
       const mad = isHot(AB.b) && AB.b.rageKind, bc = mad ? RAGE[AB.b.rageKind].col : UI.ember, pop = mad && AB.b.rage > 0 ? AB.b.rage / (RAGE_T - RAGE_POP) : 0;
-      ctx.shadowColor = bc; ctx.shadowBlur = (mad ? 16 + 14 * pop : 10) * RS; ctx.strokeStyle = bc; ctx.lineWidth = 4 + 4 * pop; ctx.beginPath(); ctx.moveTo(x, y);
-      if (mad) { const x1 = x + w * f; for (let px = x; px < x1; px += 5) ctx.lineTo(px, y + Math.sin(px * 0.16 + uiT * 9) * (0.9 + 3 * pop) * Math.min(1, (x1 - px) / 20)); ctx.lineTo(x1, y); } else ctx.lineTo(x + w * f, y); ctx.stroke();
-      ctx.shadowBlur = 0;
+      UIK.root(VW / 2, y, w, f, bc, mad ? 1 + 3 * pop : 0, uiT);   // 땅에 누운 뿌리: 양끝부터 말라 옴 (src/ui.js)
       ctx.restore();
     }
     if (banner && !['bench', 'thread', 'journal', 'shop', 'cycle', 'pause'].includes(mode)) {
@@ -5285,7 +5282,7 @@
         if (S.visited[to] && !here(to)) {   // 다른 스테이지로 이어지는 길: 화살표와 이름
           const n = stageOf(to), d = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[side], L = Math.max(14, S0 * 0.4), X = A.x + d[0] * L, Y = A.y + d[1] * L, col = STAGES[n].col;
           ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(X, Y); ctx.stroke(); ctx.save(); ctx.translate(X, Y); ctx.rotate(Math.atan2(d[1], d[0])); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(-2, -6); ctx.lineTo(-2, 6); ctx.fill(); ctx.restore();
-          ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = col; ctx.textAlign = d[0] < 0 ? 'right' : d[0] ? 'left' : 'center'; ctx.fillText(STAGES[n].name, X + d[0] * 14, Y + 4 + d[1] * 18); ctx.textAlign = 'center';
+          ctx.font = `bold 13px ${FONT}`; ctx.fillStyle = col; const nw = ctx.measureText(STAGES[n].name).width, cut = d[0] < 0 ? X - 14 - nw < 8 : d[0] > 0 && X + 14 + nw > VW - 8; ctx.textAlign = cut ? d[0] < 0 ? 'left' : 'right' : d[0] < 0 ? 'right' : d[0] ? 'left' : 'center'; ctx.fillText(STAGES[n].name, cut ? d[0] < 0 ? 10 : VW - 10 : X + d[0] * 14, Y + 4 + d[1] * 18 + (cut ? 20 : 0)); ctx.textAlign = 'center';   // 가장자리에서는 화살표 아래로
         } else if (S.visited[to]) {
           const key = [id, to].sort().join('|'); if (drawn.has(key)) continue; drawn.add(key);
           const b = doorAt(to, OPP[side]), B = P2(to, b.x, b.y);
@@ -5330,8 +5327,8 @@
       const fs = Math.round(Math.max(11, Math.min(15, S0 * 0.22)));
       ctx.font = `${cur ? 'bold ' : ''}${fs}px ${FONT}`; ctx.textAlign = 'left';
       const nw = ctx.measureText(WD.rooms[id].name).width; if (cur || id === look) names.push([WD.rooms[id].name, r, nw, fs, cur]);   // 이름은 지금 있는 방과 보고 있는 방만. 크게 확대하면 자리가 있는 방 모두
-      const spot = S0 > 50 && !cur && id !== look && nw < r.w - 10 && r.h > fs * 2.2 ? nameSpot(id, r, nw, fs, P2) : null;
-      if (spot && spot[0] > 4 && spot[0] + ctx.measureText(WD.rooms[id].name).width < VW - 4) { ctx.fillStyle = 'rgba(236,228,204,0.85)'; ctx.shadowColor = 'rgba(0,0,0,0.95)'; ctx.shadowBlur = 4 * RS; ctx.fillText(WD.rooms[id].name, spot[0], spot[1]); ctx.shadowBlur = 0; }
+      const spot = S0 > 34 && !cur && id !== look && nw < r.w - 10 && r.h > fs * 2.2 ? nameSpot(id, r, nw, fs, P2) : null;
+      if (spot && spot[0] > 4 && spot[0] + ctx.measureText(WD.rooms[id].name).width < VW - 4) { UIK.pool(spot[0] - 8, spot[1] - fs - 3, nw + 16, fs + 10, 0.95); ctx.fillStyle = 'rgba(236,228,204,0.92)'; ctx.fillText(WD.rooms[id].name, spot[0], spot[1]); }   // 지형 그림 위에서도 읽히게 그늘을 깔고
       if (S.lost && S.lost.room === id) { const q = P2(id, S.lost.x / T, S.lost.y / T); knot(q.x, q.y, 4, UI.mist, true); }
       if (cur) {
         const q = P2(id, cx(P) / T, cy(P) / T);
@@ -5835,6 +5832,7 @@
     on(g, f) { const was = ctx; ctx = g; try { f(); } finally { ctx = was; } }, item: type => drawItem({ type, t: 0.7, x: -8, y: -11.5 }), emblem: id => WB.emblem(id), figure: (...a) => ST.figure(...a),
     WD, P, PF, FONT, DISPLAY, VW, VH, GAUGE_MAX, HEAL_COST, NAIL_COST: NAIL_UPGRADE_COST, SKILLS, TR, cam, zone, hints, keycap, keyW, knot, lab, wrap: wrapText, amulet, skillGlyph, ringTarget, slotCap, slotsUsed,
     d: { mass, poly, ell, blade, at, halo, halo2, dots, strokes, hexA, leaf: leafBlade, rest: drawRest, hero: stageHero, shroom: stageShroom, cap: toadstool, moon: moonDisc },
+    isKey: k => k in binds || k === 'map' || k === 'journal',
     keyOf: k => TOUCH ? TR(KEY2BTN[k] || k) : k === 'map' || k === 'journal' ? PF.sys(k) : lab(k),
     get ctx() { return ctx; }, get RS() { return RS; }, get t() { return uiT; }, get S() { return S; }, get room() { return room; }, get TOUCH() { return TOUCH; }, get budPulse() { return budPulse; }, set budPulse(v) { budPulse = v; },
   });

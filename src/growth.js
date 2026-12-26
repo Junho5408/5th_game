@@ -154,7 +154,7 @@
     function take(it) {   // 주웠을 때. 여기서 처리했으면 true
       const s = G.S, r = relicOf(it);
       if (!r) { if (WD.sigils[it.type] && s.owned.includes(it.type)) { s.shards += 60; G.popup(UT.pile, UT.pile60); return true; } return false; }   // 앞 여정에서 이미 가진 문양
-      if (r.kind === 'art') { snd('ability'); G.popup(tr(r.name), r.id === 'dew' ? tr('칼을 잠시 쉬었다가 [attack] 이슬 맺힌 칼로 넓게 베기').replace('[attack]', `[${G.lab('attack')}]`) : tr('대시하는 동안 [attack] 베면서 스쳐 지나가기').replace('[attack]', `[${G.lab('attack')}]`), 6); }
+      if (r.kind === 'art') { snd('ability'); G.popup(tr(r.name), r.id === 'dew' ? tr('칼을 잠시 쉬었다가 [attack] 이슬 맺힌 칼로 넓게 베기') : tr('대시하는 동안 [attack] 베면서 스쳐 지나가기'), 6); }
       else if (r.kind === 'piece') { const n = count(s, 'piece'); if (n >= N_PIECE && !s.owned.includes('u3')) { s.owned.push('u3'); snd('ability'); G.popup(WD.sigils.u3.name, '부적이 하나로 이어졌다. 휴식처에서 달 수 있다', 6); } else G.popup(r.name, `부적 조각을 ${n}개 찾았다. 넷이면 하나가 된다`); }
       else if (r.kind === 'iron') { const n = count(s, 'iron'); G.popup(r.name, n > N_IRON ? '쇳조각은 충분하다. 결정 60개와 바꿨다' : n < N_IRON ? '하나 더 있으면 소인이 칼을 갈아 줄 것이다' : '두 개를 모았다. 소인이 칼을 갈아 줄 것이다'); if (n > N_IRON) s.shards += 60; }
       else { const n = count(s, 'old'); G.popup(r.name, n >= N_OLD ? '소인이 맡아 둔 소포가 있다고 한다' : '떠난 이의 물건이다. 기록장에 적어 두었다'); }

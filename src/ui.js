@@ -111,7 +111,7 @@
   }
   // 글 사이의 [이름]을 키 그림으로. x는 가운데
   function rich(str, x, y, col = BONE, n = T.m, max = 860) {
-    const c = G.ctx, F = () => { c.font = body(n); }, P = G.TR(str).split(/(\[\w+\])/).filter(Boolean).map(s => { const m = /^\[(\w+)\]$/.exec(s); if (m) { const k = G.keyOf(m[1]); return { k, w: G.keyW(k) }; } F(); return { s, w: c.measureText(s).width }; });
+    const c = G.ctx, F = () => { c.font = body(n); }, P = G.TR(str).split(/(\[\w+\])/).filter(Boolean).map(s => { const m = /^\[(\w+)\]$/.exec(s); if (m && G.isKey(m[1])) { const k = G.keyOf(m[1]); return { k, w: G.keyW(k) }; } F(); return { s, w: c.measureText(s).width }; });
     const W = P.reduce((a, p) => a + p.w, 0), z = Math.min(1, max / W); c.save(); c.translate(x, y); c.scale(z, z); let q = -W / 2; c.textAlign = 'left';
     for (const p of P) { if (p.k) G.keycap(q, -5, p.k); else { F(); c.textAlign = 'left'; c.fillStyle = col; c.fillText(p.s, q, 0); } q += p.w; } c.restore(); return W * z;
   }
@@ -119,6 +119,16 @@
   // ───────────── 싸움 중 표시: 화면 위에 늘어진 실 한 가닥 ─────────────
   // 가운데 = 체력 꼬투리. 오른쪽 끝 = 회복 봉오리와 기술. 왼쪽 끝 = 결정. 맞으면 실이 출렁이고 꼬투리가 떨어진다
   let hudHp = -1, jolt = 0, near = 0; const fall = [];
+  // 보스의 남은 힘: 땅에 누운 뿌리 한 줄기. 산 데는 색이 돌고, 양끝부터 말라 가운데로 줄어듦. mad는 떨림
+  const HAIRS = Array.from({ length: 22 }, (_, i) => [(i + 0.5) / 22 * 2 - 1 + (rnd(i * 3.1) - 0.5) * 0.05, i % 2 ? 1 : -1, 5 + rnd(i * 7.7) * 7, (rnd(i * 1.9) - 0.5) * 10]);
+  function root(x, y, w, f, col, mad, t) {
+    const c = G.ctx, R = w / 2, Y = u => y + Math.sin(u * 7) * 1.8 + Math.sin(u * 17 + 1) * 0.8 + (mad ? Math.sin(u * 30 + t * 11) * 0.8 * mad : 0), th = u => 5.2 * Math.sqrt(Math.max(0, 1 - u * u)) + 0.7;
+    const body = (k, g) => { c.beginPath(); for (let i = -40; i <= 40; i++) { const u = i / 40 * k; c[i > -40 ? 'lineTo' : 'moveTo'](x + u * R, Y(u) - th(i / 40) * g); } for (let i = 40; i >= -40; i--) { const u = i / 40 * k; c.lineTo(x + u * R, Y(u) + th(i / 40) * g); } c.closePath(); };
+    const hair = (list, g, s, lw) => { c.strokeStyle = s; c.lineWidth = lw; c.beginPath(); for (const [u, d, l, b] of list) { c.moveTo(x + u * R, Y(u)); c.quadraticCurveTo(x + u * R + b * 0.3, Y(u) + d * l * 0.6 * g, x + u * R + b * g, Y(u) + d * l * g); } c.stroke(); };
+    c.save(); c.lineCap = c.lineJoin = 'round'; hair(HAIRS, 0.8, 'rgba(206,190,160,0.34)', 1); body(1, 0.42); c.fillStyle = 'rgba(206,190,160,0.42)'; c.fill();   // 마른 뿌리
+    if (f > 0) { const on = HAIRS.filter(h => Math.abs(h[0]) < f - 0.04); hair(on, 1, 'rgba(8,10,12,0.9)', 4); body(f, 1.1); c.strokeStyle = 'rgba(8,10,12,0.9)'; c.lineWidth = 3.4; c.stroke(); hair(on, 1, col, 1.7); c.fillStyle = col; c.fill(); body(f, 1.1); c.fill(); c.strokeStyle = 'rgba(255,244,214,0.55)'; c.lineWidth = 1.2; c.beginPath(); for (let i = -30; i <= 30; i++) { const u = i / 32 * f; c[i > -30 ? 'lineTo' : 'moveTo'](x + u * R, Y(u) - th(i / 32) * 0.45); } c.stroke(); }
+    c.restore();
+  }
   const strand = () => { const n = G.S.maxHp, gap = n > 9 ? 23 : 26, W = n * gap + 44, x0 = G.VW / 2 - W / 2; return { n, gap, W, x0, at: u => [x0 + W * u, -3 + 20 * (1 - (2 * u - 1) ** 2)] }; };
   const budAt = () => { const L = G.S ? strand() : { x0: 400, W: 160 }; return G.TOUCH ? [L.x0 + L.W + 52, 40] : [G.VW - 44, 44]; };
   function pod(x, y, a, full, low, t, k = 1) {
@@ -317,7 +327,7 @@
 
   // 어둠 위에서 쓰던 색 → 종이 위의 먹색
   const ONPAPER = { '#fff': INK.hot, [BONE]: INK.fg, 'rgba(236,228,204,0.68)': INK.mid }, inkOf = col => ONPAPER[col] || (/^#[b-f]/.test(col) ? '#7a3b12' : col);
-  window.UIK = { attach(g) { G = g; }, inkOf, T, INK, BONE, MID, DIM, LIT, plain, pool, soil, paper, branch, mark, word, list, close, rich, hud, hudNear, budAt, popup, bench, pause, head, value, slotRow, dialog, ach, news, credits, hintRow, title, results, span, sigilCol, pod, disp, body, clamp, ease, rnd };
+  window.UIK = { attach(g) { G = g; }, root, inkOf, T, INK, BONE, MID, DIM, LIT, plain, pool, soil, paper, branch, mark, word, list, close, rich, hud, hudNear, budAt, popup, bench, pause, head, value, slotRow, dialog, ach, news, credits, hintRow, title, results, span, sigilCol, pod, disp, body, clamp, ease, rnd };
 })();
 
 // ═════════════ 영어 ═════════════

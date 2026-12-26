@@ -103,3 +103,15 @@
     const g = window.__game, L = g.L10N, o = { bad: [] }; for (const lang of ['ko', 'en']) { L.set(lang); for (const id of ['start', 'hall', 'cave']) { H.setup(id, 6, 19, { maxHp: 9 }); window.PLATFORM.news.length = 0; UT.draw(20); g.showPopup('바람의 날개', '[dash] 바람처럼 내닫는다. 공중에서도 한 번 된다.', g.itemArt('D')); UT.draw(24); const b = UT.bad(); if (b.length) o.bad.push(lang + id + ' ' + b.slice(0, 2).join()); } } L.set('ko'); return o;
   });
   check('얻은 것을 알리는 동안 다른 글과 겹치지 않음 (두 언어)', !po.bad.length, JSON.stringify(po));
+
+  // 240. 칼 기술을 얻는 창과 중간 보스 막대: 키 그림이 든 글도, 모르는 [글자]가 든 글도 멈추지 않고 그려짐. 이름과 막대가 화면 안에
+  await page.evaluate(require('./ui-help.js'));
+  const pb = await page.evaluate(() => {
+    const g = window.__game, L = g.L10N, o = { err: [], bad: [], names: [], got: [] };
+    for (const lang of ['ko', 'en']) { L.set(lang);
+      for (const [room, name] of [['cave2', 'dew'], ['ember5', 'skim']]) { const r = window.GROWTH.LIST.find(v => v.id === name), [id, at] = r.key.split(':'), [x, y] = at.split(',').map(Number); H.setup(id, x, y, { dash: true, claw: true, djump: true, ember: true, bossDead: true }); g.GR.take({ type: 'G', x, y, key: r.key }); try { for (let i = 0; i < 4; i++) g.render(3 + i / 10); o.bad.push(...UT.bad()); o.got.push(UT.texts().some(t => t.s === L.t(r.name))); } catch (e) { o.err.push(lang + name + ' ' + e.message); } g.cancelTransition(); }
+      H.setup('start', 12, 19); g.showPopup('시험', '[Z] 모르는 단추'); try { g.render(5); } catch (e) { o.err.push('모르는 단추 ' + e.message); } g.cancelTransition();
+      for (const [room, x, name] of [['kiln9', 6, '흙타래'], ['moon7', 10, '겹귀']]) { H.setup(room, x, 19, { maxHp: 7, bossDead: true, crabDead: true }); for (let i = 0; i < 900; i++) { const b = g.bossList().find(Boolean); g.P.inv = 9; g.P.hp = 7; if (b && b.state === 'sleep') g.P.x += 2; g.frames(1); if (i % 20 === 0) g.render(5 + i / 60); if (b && !['sleep', 'wake'].includes(b.state) && !g.ST.caps.length && i > 500) break; } for (let i = 0; i < 60; i++) g.render(30 + i / 60); const t = UT.texts().find(v => v.s === L.t(name) && v.y > 480); o.names.push(!!t && t.y + t.h < 540); }
+    } L.set('ko'); H.setup('start', 12, 19); return o;
+  });
+  check('칼 기술 획득 창과 중간 보스 막대가 두 언어로 그려짐', !pb.err.length && !pb.bad.length && pb.names.join() === 'true,true,true,true' && pb.got.every(Boolean), JSON.stringify(pb));

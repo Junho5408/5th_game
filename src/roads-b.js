@@ -58,7 +58,7 @@
   }
   // 갈림길: 뚜껑의 걸쇠가 위에도 있음
   { const r = rooms.ember2; r.levers = [{ x: 9, y: 19, g: 'lid', also: 'kiln4:gate:lid' }]; for (const id of ['ember2', 'kiln4']) for (const g of rooms[id].gates) if (g.g === 'lid') g.key = true;
-    r.mural = { x: 8.6, y: 14.4, keys: ['red', 'blue'], look: 'hearth' }; r.text(3, 9, '화로 문에는 밑불이 둘 든다. 재 너머 풀무와 옹기골 아랫가마'); }
+    r.mural = { x: 8.6, y: 14.4, keys: ['red', 'blue'], look: 'hearth' }; r.text(3, 11, '화로 문에는 밑불이 둘 든다. 재 너머 풀무와 옹기골 아랫가마'); }
   rooms.ember12.keys = [{ x: 37, y: 18, k: 'red' }]; rooms.ember12.braz.forEach(b => { b.hold = 12; });
   { const r = rooms.ember11; r.fill(39, 4, 39, 6, 'q'); r.gates.push({ x0: 39, y0: 4, x1: 39, y1: 6, g: 'seal', key: true }); r.seal = { x: 38, y: 6, keys: ['red', 'blue'], look: 'hearth' }; }
 
@@ -84,7 +84,7 @@
     const f = rooms.frost6; f.fill(30, 20, 32, 21, 'q').mark('d', 31, 19); (f.gates ||= []).push({ x0: 30, y0: 20, x1: 32, y1: 21, g: 'lid', key: true }); f.hatches = [{ x0: 30, x1: 32, y: 20, g: 'lid' }]; f.links.down = { to: 'moon3', at: 'u' }; r.links.up = { to: 'frost6', at: 'd' };
     f.fill(35, 2, 36, 13, '#').fill(35, 14, 36, 19, 'q').gates.push({ x0: 35, y0: 14, x1: 36, y1: 19, g: 'seal', key: true }); f.seal = { x: 36, y: 19, keys: ['lit', 'dim'], look: 'moons' };
   }
-  { const r = rooms.frost10; r.mural = { x: 30.6, y: 15.2, keys: ['lit', 'dim'], look: 'moons' }; r.text(24, 7, '겹달 문에는 반달이 둘 든다. 별자리 사이와 골짜기 바닥'); }
+  { const r = rooms.frost10; r.mural = { x: 30.6, y: 15.2, keys: ['lit', 'dim'], look: 'moons' }; r.text(19, 7, '겹달 문에는 반달이 둘 든다. 별자리 사이와 골짜기 바닥'); }
   rooms.frost12.keys = [{ x: 36, y: 10, k: 'lit' }];
 
   // ───────────── 달 웅덩이: 3스테이지의 기술로 아래 스테이지에 되돌아올 이유 ─────────────
