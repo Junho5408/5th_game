@@ -1053,11 +1053,12 @@ function check(name, ok, info = '') {
     const ride = (x, r, col, i) => { const w = g.room.wind[i]; let n = 0; while (n++ < 500 && !(g.windT % (w.on + w.off) < 0.2)) g.frames(1); g.press('jump'); n = 0; while (n++ < 400) { steer(row() <= r ? x : col); g.frames(1); if (n > 10 && g.P.onGround) break; } H.reset(); return row() === r; };
     const leave = () => { const id = g.room.id; let n = 0; H.hold('right'); while (g.room.id === id && n++ < 900) g.frames(1); H.reset(); g.frames(60); return g.room.id; };
     const off = i => () => { const j = g.jets[i], t = g.cyc(j); return t > j.on + 0.05 && t < j.on + 0.45; };
-    go('ember1'); out.ember1 = [hop(19, 19, { at: 12.2, dash: 1 }), hop(27, 19, { at: 22.3, when: off(0), fall: 1 }), hop(33, 16, { at: 28.2 }), hop(39.5, 19, { dash: 1 }), g.P.hp === 99, leave()];
+    go('ember1'); g.S.visited.ember2 = true; g.loadRoom('ember1', { x: 2, y: 19 }); g.cancelTransition(); g.clearEnemies();   // 들머리의 턱은 한 번 지나간 뒤 아래가 무너짐 (처음 넘는 길은 212번)
+    out.ember1 = [hop(19, 19, { at: 12.2, dash: 1 }), hop(27, 19, { at: 22.3, when: off(0), fall: 1 }), hop(33, 16, { at: 28.2 }), hop(39.5, 19, { dash: 1 }), g.P.hp === 99, leave()];
     go('ember2'); out.ember2 = [hop(19, 16, { at: 15.2 }), hop(24.5, 15, { when: off(0) }), hop(30, 16), hop(35.5, 19, { dash: 1 }), hop(42.7, 19, { at: 39.5, when: off(1), fall: 1 }), hop(46, 19, { when: off(2), fall: 1 }), hop(54.5, 19, { at: 46.3, dash: 1 }), hop(59.5, 19, { at: 55.5, when: off(3), fall: 1 }), g.P.hp === 99, leave()];
     go('ember3'); out.ember3 = [hop(9.5, 38, { at: 7 }), ride(16.2, 25, 12.4, 0), hop(24.2, 25, { fall: 1, when: off(0) }), ride(22.5, 12, 27.4, 1), hop(13, 12, { fall: 1 }), hop(12, 8, { at: 14.4 }), hop(17, 5), hop(22, 6), g.P.hp === 99, leave()];
     go('frost1'); out.frost1 = [hop(20, 17, { at: 14 }), hop(27.5, 19, { at: 21.5, dash: 1 }), g.P.hp === 99, leave()];
-    go('frost2'); out.frost2 = [hop(16.5, 16, { at: 11.3 }), hop(21.5, 16), hop(26.5, 16), hop(33, 19, { dash: 1 }), g.P.hp === 99, leave()];
+    go('frost2'); out.frost2 = [hop(16.5, 16, { at: 11.3 }), hop(21.5, 16), hop(26.5, 16), hop(33, 19, { dash: 1 }), hop(41, 18, { at: 39.2 }), hop(45, 17, { at: 41.4 }), g.P.hp === 99, leave()];
     go('frost3'); out.frost3 = [hop(9.3, 37, { at: 5.5 }), hop(15, 34), hop(21, 31), hop(25.5, 27), hop(20.5, 24, { at: 24.6 }), hop(13.5, 21), hop(8.5, 18), hop(4, 15), hop(11, 12), hop(18, 9), hop(23.5, 6), g.P.hp === 99, leave()];
     // 새 방: 무너지는 돌판과 달빛 발판을 이어 밟기, 차오르는 용암, 쫓아오는 월식 (닿지 않고 끝까지)
     go('ember5'); out.ember5 = [hop(14.5, 16, { at: 10.2 }), hop(19.5, 14), hop(25.5, 16, { when: off(0) }), hop(31, 19), hop(36.5, 19, { at: 31.5, when: off(1), fall: 1 }), hop(43, 19, { at: 37, dash: 1 }), hop(51.5, 16, { at: 47.2 }), hop(55.5, 14), hop(61.5, 16, { when: off(2) }), hop(67.5, 19), hop(72.5, 19, { at: 68.5, when: off(3), fall: 1 }), g.P.hp === 99, leave()];

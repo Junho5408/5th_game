@@ -158,7 +158,7 @@
   const flip = (x0, x1, y) => ({ x0, x1, y0: y, y1: y, s: 1 });
   // 숲 입구: 시작하자마자 보이는 흐린 그림자 발판이 천장 구멍으로 이어짐
   { const r = R.start; r.flips = [flip(33, 35, 7), flip(28, 30, 4)]; open(r, 'up', 28, 31); link(r, 'up', 'nook', 'a'); r.mark('u', 30, 9); r.later = [{ x: 31, y: 5, k: 'shade', to: 'nook' }]; }
-  { const r = R.hall; r.flips = [flip(12, 15, 9), flip(5, 8, 6)]; r.ent('G', 6, 5); r.later = [{ x: 7, y: 7, k: 'shade', got: 'hall:6,5' }]; }
+  { const r = R.hall; r.flips = [flip(12, 15, 9), flip(5, 8, 6)]; r.ent('G', 6, 5); r.later = [{ x: 7, y: 7, k: 'shade', got: 'hall:6,5' }, { x: 45, y: 17, k: 'dash', need: 'dash', to: 'shaft' }]; }
   // 균사 동굴의 비밀 칸 너머, 사당 왼쪽 벽
   { const r = R.cave; r.fill(39, 17, 39, 19, 'b'); link(r, 'right', 'cave2', 'a'); r.mark('c', 37, 19); r.ent('Y', 13, 19); }
   { const r = R.shrine; open(r, 'left', 17, 19); link(r, 'left', 'fen5', 'b'); r.mark('l', 2, 19); }
@@ -168,7 +168,7 @@
   { const r = R.shaft; r.fill(11, 58, 12, 59, 'X'); link(r, 'down', 'echo3', 't'); r.mark('e', 8, 57); r.fill(3, 22, 7, 24, '.').fill(8, 22, 8, 24, 'b'); r.ent('G', 4, 24); r.ent('F', 12, 10); r.ent('C', 17, 57); }
   // 이끼 정원: 꽃 옆에서 솟는 열기
   { const r = R.grotto; r.wind = [{ x0: 22, y0: 0, x1: 25, y1: 19, fy: -280, glide: true }]; open(r, 'up', 22, 25); link(r, 'up', 'grotto2', 'a'); r.mark('u', 20, 15); r.later = [{ x: 23, y: 3, k: 'glide', to: 'grotto2' }]; r.ent('F', 12, 9); }
-  { const r = R.sanctum; open(r, 'left', 17, 19); link(r, 'left', 'sky6', 'b'); r.mark('l', 2, 19); r.ent('C', 30, 19); r.ent('F', 14, 5); }
+  { const r = R.sanctum; open(r, 'left', 17, 19); link(r, 'left', 'sky6', 'b'); r.mark('l', 2, 19); r.ent('C', 30, 16); r.ent('F', 14, 5); }
   // 광산: 갱도 바닥의 금 간 돌, 벽 속 칸 / 수정 동굴 천장의 별 고리
   { const r = R.mine2; r.fill(32, 42, 33, 43, 'X'); link(r, 'down', 'echo6', 't'); r.mark('u', 29, 41); r.fill(1, 22, 8, 22, '#').fill(1, 26, 8, 26, '#').fill(8, 23, 8, 25, 'b'); r.ent('G', 3, 25); r.ent('C', 20, 41); }
   { const r = R.mine3; r.hooks = [{ x: 31, y: 10 }, { x: 34, y: 1 }]; open(r, 'up', 33, 36); link(r, 'up', 'mine5', 'a'); r.mark('u', 30, 4); r.later = [{ x: 34, y: 3, k: 'vine', to: 'mine5' }]; r.ent('L', 20, 2); }

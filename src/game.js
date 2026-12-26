@@ -80,7 +80,7 @@
   const pJump = () => 2 * TUNE.jumpH * T / TUNE.jumpT;
   const ATK_CD = 0.36, ATK_LIFE = 0.16, ATK_ACTIVE = 0.1, NAIL = 42;
   const HEAL_COST = 33, HEAL_TIME = 0.85, GAUGE_MAX = 99, GAUGE_HIT = 11;
-  const INVULN = 1.1, NAIL_UPGRADE_COST = 100, BOSS_HP = 176, WARDEN_HP = 43, OWL_HP = 37, CRAB_HP = 192, HART_HP = 304;
+  const INVULN = 1.1, NAIL_UPGRADE_COST = 100, BOSS_HP = 176, WARDEN_HP = 58, OWL_HP = 46, CRAB_HP = 192, HART_HP = 304;
   const ENEMY_TYPES = 'CFSKYLQZVEJATgin', COLLECTIBLES = 'DWUHelys*1234567890xzojk';
   const SIGIL_ENT = { x: 'B', z: 'C' };   // 문양 B·C는 적 종류(B 군주, C 이끼등)와 글자가 겹쳐 방에는 x·z로 적음
   const SOLID = { '#': 1, X: 1, G: 1, d: 1, b: 1, q: 1, p: 1, z: 1 };   // b 마른 뿌리벽, q 화로 문, p 켜진 빛/그림자 벽
@@ -461,6 +461,7 @@
     }
     for (let y = 0; y < room.h; y++) for (let x = 0; x < room.w; x++) if (grid[y][x] === 'b' && S.got[`${id}:b:${x},${y}`]) grid[y][x] = '.';
     for (const g of room.gates || []) if (S.got[`${id}:gate:${g.g}`] || g.skill && (S[g.skill] || spawn.mark === g.from && (S.got[`${id}:gate:${g.g}`] = true))) for (let y = g.y0; y <= g.y1; y++) for (let x = g.x0; x <= g.x1; x++) grid[y][x] = '.';
+    if (room.past && S.visited[room.past.room]) for (const [x, y] of room.past.tiles) grid[y][x] = '.';   // 한 번 지나간 뒤 무너진 벽
     if (room.door && (echo || !S[room.door.flag])) for (const [x, y] of room.door.tiles) grid[y][x] = 'd';
     WB.prep();
     art = window.ART.buildRoom(room, grid, RS);
@@ -521,7 +522,7 @@
   }
   function resetPlayer() {
     Object.assign(P, { vx: 0, vy: 0, hp: S.maxHp, gauge: 0, dead: false, inv: 0, dashT: 0, healT: 0, atkT: 0, knockT: 0, hazardT: 0, wjLock: 0, face: 1,
-      atkCd: 0, dashCd: 0, atkBuf: 0, dashBuf: 0, jumpBuf: 0, airJumps: 0, sx: 1, sy: 1, skillBuf: 0, shadeBuf: 0, skillCd: 0, shadeCd: 0, shadeT: 0, flipCd: 0, hook: null, lastRing: null, gliding: false, glideArm: false, throwT: 0, art: null, skimT: 0 });
+      atkCd: 0, dashCd: 0, atkBuf: 0, dashBuf: 0, jumpBuf: 0, airJumps: 0, sx: 1, sy: 1, skillBuf: 0, shadeBuf: 0, skillCd: 0, shadeCd: 0, shadeT: 0, flipCd: 0, hook: null, lastRing: null, gliding: false, glideArm: false, throwT: 0, art: null, skimT: 0, thrust: false });
   }
 
   // ───────────── 플레이어 ─────────────
@@ -577,7 +578,7 @@
   function pogo() { S.met.l_pogo = 9; snd('pogo', cx(P)); P.vy = -TUNE.pogo; P.airDash = true; P.airJumps = 1; P.hovers = 2; P.jumping = true; P.dashT = 0; P.sx = 0.8; P.sy = 1.2; }
   function swingBox() {
     if (P.art) return GR.box();   // 이슬 베기·스침 베기 (growth.js)
-    const r = NAIL + GR.reach();
+    const r = NAIL + GR.reach() + (P.thrust ? 11 : 0);
     if (P.atkDir === 'up') return { x: P.x - 12, y: P.y - r, w: P.w + 24, h: r };
     if (P.atkDir === 'down') return { x: P.x - 12, y: P.y + P.h - 4, w: P.w + 24, h: r };
     return { x: P.face > 0 ? P.x + P.w : P.x - r, y: P.y - 6, w: r, h: P.h + 4 };
@@ -669,7 +670,7 @@
         burst(cx(p), cy(p) + 6, 6, '#ffcf7a', 90, 0.3, 2);
       }
       GR.begin(p);
-      SND.swing();
+      if (!p.thrust) SND.swing();   // 찌르기 소리는 growth.js의 begin에서
     }
 
     // 가로 이동
@@ -920,7 +921,7 @@
         continue;
       }
       e.hp -= dmg * GR.toFoe(e); e.flash = 0.12; e.kT = 0.15;
-      e.kx = (P.atkDir === 'side' ? P.face : Math.sign(cx(e) - cx(P)) || 1) * ('FQVTi'.includes(e.type) ? 280 : 160);
+      e.kx = (P.atkDir === 'side' ? P.face : Math.sign(cx(e) - cx(P)) || 1) * ('FQVTi'.includes(e.type) ? 280 : 160) * (P.thrust ? 1.6 : 1); if (P.thrust) freeze = Math.max(freeze, TUNE.hitstop + 0.03);
       if (e.type === 'V' && e.st === 'dive') { e.st = 'back'; e.t = 0; }
       if (P.atkDir === 'up' && e.type === 'F') e.vy = -200;
       addGauge(GAUGE_HIT); freeze = Math.max(freeze, TUNE.hitstop); shake = Math.max(shake, 2.5); SND.hit();
@@ -1009,6 +1010,7 @@
       if (xHp[k] >= 3 || P.art) breakWall(tx, ty);
     }
     GR.after();
+    if (P.thrust && recoil && TUNE.hitstop > 0) { freeze = Math.max(freeze, TUNE.hitstop + 0.03); shake = Math.max(shake, 4); }
     if (pogod) pogo();
     if (recoil && P.knockT <= 0 && P.art !== 'skim') { P.vx = -P.face * 160; P.knockT = 0.06; }
   }
@@ -2893,7 +2895,7 @@
     if (p.dashT > 0) lean = 0.3 * f;
     else if (hurt) { lean = -0.32 * f; cap = 2; }
     else if (p.healT > 0) crouch = 3.4;
-    else if (atk) { lean = p.atkDir === 'side' ? 0.17 * f : p.atkDir === 'up' ? -0.1 * f : 0; crouch = p.atkDir === 'side' && p.onGround ? 1 : 0; }
+    else if (atk) { lean = p.atkDir === 'side' ? (p.thrust ? 0.27 : 0.17) * f : p.atkDir === 'up' ? -0.1 * f : 0; crouch = p.atkDir === 'side' && p.onGround ? (p.thrust ? 2.4 : 1) : 0; }
     else if (p.wall) lean = -0.2 * p.wall;
     else if (air) { lean = Math.max(-0.16, Math.min(0.16, p.vx / 1500)); cap = p.vy > 140 ? 2.4 : 0; }
     else if (moving) lean = 0.25 * Math.sign(p.vx) + Math.sin(p.anim * 36) * 0.035 * f;   // 앞으로 쏟아지듯 달림
@@ -2988,7 +2990,10 @@
       const e = swingE(p), sw = (-1.15 + e * 2.15) * pose.alt, base = p.atkDir === 'side' ? 0 : p.atkDir === 'up' ? -Math.PI / 2 : Math.PI / 2;
       const o = p.atkDir === 'side' ? [4, -9.4] : p.atkDir === 'up' ? [3, -19] : [2, -7.5], A = base + sw, r = p.atkDir === 'side' ? 8.5 : 6;
       P2.h = [o[0] + Math.cos(A) * r, o[1] + Math.sin(A) * r]; P2.a = A; P2.len = 29; P2.face = 'fierce'; P2.sw = sw; P2.b = p.atkDir === 'up' ? [-7, -6.5] : [-8.6, -12];
-      if (p.atkDir === 'down') { P2.fa = [6, -7]; P2.fb = [-5.4, -7.6]; } else if (p.onGround && !st.moving) { P2.fa = [7, 0]; P2.fb = [-6.4, 0]; }
+      if (p.thrust) {   // 찌르기: 뒤로 당겼다가 칼끝을 곧게 내지름. 뒷손은 뒤로 뻗고 앞발을 크게 내디딤
+        const k = -5 + 17 * e, lift = p.atkDir === 'side' ? -0.05 : 0; P2.a = base + lift; P2.h = [o[0] + Math.cos(base) * k, o[1] + Math.sin(base) * k]; P2.sw = 0; P2.len = 31; P2.b = p.atkDir === 'side' ? [-11.4, -10.6 + e * 2] : [-8, -7];
+      }
+      if (p.atkDir === 'down') { P2.fa = [6, -7]; P2.fb = [-5.4, -7.6]; } else if (p.onGround && !st.moving) { P2.fa = [p.thrust && p.atkDir === 'side' ? 10.4 : 7, 0]; P2.fb = [p.thrust && p.atkDir === 'side' ? -9.6 : -6.4, 0]; }
     }
     return P2;
   }
@@ -3094,6 +3099,16 @@
     heroNow();
   }
   // 베기 궤적: 바깥 둘레가 실제로 닿는 거리(swingBox)와 같음. 칼이 지나간 만큼만 밝고, 닿는 범위 전체는 옅게
+  // 찌르기의 궤적: 칼끝에서 곧게 뻗는 긴 잎 한 장. 끝이 닿는 거리(swingBox)와 같고, 뒤에는 갈라진 붓결이 남음
+  function drawThrust(p, R0, a, gold, tc) {
+    const R = R0 + 11, e = swingE(p), tip = R * (0.3 + 0.7 * e), back = -16 + 26 * Math.max(0, e - 0.55), w = (8.5 + pose.held * 4) * Math.min(1, a * 2.4), fade = Math.max(pose.held, Math.min(1, a * 1.9));
+    const leaf = (k, x0, x1, y = 0) => { const L = x1 - x0; ctx.beginPath(); ctx.moveTo(x0, y); ctx.bezierCurveTo(x0 + L * 0.35, y - w * k * 0.5, x0 + L * 0.66, y - w * k * 1.5, x1, y); ctx.bezierCurveTo(x0 + L * 0.66, y + w * k * 1.3, x0 + L * 0.35, y + w * k * 0.4, x0, y); ctx.closePath(); };
+    if (pose.held > 0.05) { ctx.fillStyle = `rgba(14,26,24,${0.6 * pose.held})`; leaf(1.5, back - 4, tip + 2, 1.6); ctx.fill(); }
+    ctx.fillStyle = tc ? `rgba(${tc[0]},${0.7 * fade})` : gold ? `rgba(240,214,90,${0.62 * fade})` : `rgba(168,240,128,${0.72 * fade})`; leaf(1.15, back, tip); ctx.fill();
+    ctx.fillStyle = tc ? `rgba(${tc[1]},${0.95 * fade})` : gold ? `rgba(255,250,215,${0.95 * fade})` : `rgba(246,255,226,${0.95 * fade})`; leaf(0.55, back + 8, tip); ctx.fill();
+    ctx.lineCap = 'round'; ctx.strokeStyle = tc ? `rgba(${tc[2]},${0.65 * fade})` : gold ? `rgba(255,236,150,${0.65 * fade})` : `rgba(214,255,176,${0.65 * fade})`;
+    for (const [y, x0, x1, lw] of [[-11, 0.02, 0.5, 1.7], [9.5, 0.12, 0.62, 1.4], [-16.5, 0.2, 0.44, 1.1], [15, 0, 0.3, 1]]) { ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(tip * x0 - 8, y); ctx.lineTo(tip * x1 * (0.5 + e * 0.5), y * 0.72); ctx.stroke(); }
+  }
   function drawSlash(p) {
     if (p.art) return;   // growth.js가 그림
     const b = swingBox(), a = p.atkT / ATK_LIFE, R = NAIL - 1 + GR.reach(), f = p.face, gold = S.nail > 0, tc = GR.trail();
@@ -3101,6 +3116,7 @@
     if (p.atkDir === 'side') { ctx.translate(f > 0 ? b.x : b.x + b.w, b.y + b.h / 2); ctx.scale(f, 1); }
     else if (p.atkDir === 'up') { ctx.translate(b.x + b.w / 2, b.y + b.h); ctx.scale(f, 1); ctx.rotate(-Math.PI / 2); }
     else { ctx.translate(b.x + b.w / 2, b.y); ctx.scale(f, 1); ctx.rotate(Math.PI / 2); }
+    if (p.thrust) { drawThrust(p, R, a, gold, tc); ctx.restore(); return; }
     ctx.scale(1, pose.alt);
     const e = swingE(p), lead = -0.75 + e * 1.9, tail = -1.2, big = 1 + pose.held * 0.75;
     const moon = (from, to, w, peak) => { const N = 40; ctx.beginPath(); for (let i = 0; i <= N; i++) { const q = from + (to - from) * i / N; ctx.lineTo(Math.cos(q) * R, Math.sin(q) * R); } for (let i = N; i >= 0; i--) { const u = i / N, q = from + (to - from) * u, r = R - w * Math.pow(u, peak) * Math.sqrt(1 - u ** 7); ctx.lineTo(Math.cos(q) * r, Math.sin(q) * r); } ctx.closePath(); };
@@ -3781,8 +3797,8 @@
   }
 
   // ───────────── 지도: 아직 못 여는 곳 (기술별 표시) ─────────────
-  // 방의 장치에서 저절로 찾음. r.later {x, y, k, to(이 방에 가 보면 지움), got(이것을 얻으면 지움)}로 자리를 직접 정할 수도 있음
-  const LATER_COL = { ember: '#ffab5a', glide: '#ffd9a0', vine: '#b8ec8a', shade: '#c9b4ff', hum: '#9ff0e2' }, laterCache = {};
+  // 방의 장치에서 저절로 찾음. r.later {x, y, k, to(이 방에 가 보면 지움), got(이것을 얻으면 지움), need(이 기술을 얻거나 이 방에 가 본 뒤에야 나옴)}로 자리를 직접 정할 수도 있음
+  const LATER_COL = { ember: '#ffab5a', glide: '#ffd9a0', vine: '#b8ec8a', shade: '#c9b4ff', hum: '#9ff0e2', djump: '#f3e3c4', dash: '#a8f080' }, laterCache = {};
   function laterMarks(id) {
     if (!laterCache[id]) {
       const r = WD.rooms[id], L = (r.later || []).slice(), set = new Set(L.map(l => l.k)), add = (x, y, k, o) => L.push({ x, y, k, ...o });
@@ -3793,7 +3809,7 @@
       if (w && !set.has('glide')) add((w.x0 + w.x1) / 2, w.y0 + 1, 'glide'); if (h && !set.has('vine')) add(h.x, h.y, 'vine'); if (f && !set.has('shade')) add((f.x0 + f.x1) / 2, (f.y0 + f.y1) / 2, 'shade');
       laterCache[id] = L;
     }
-    return laterCache[id].filter(l => !(l.got && S.got[l.got]) && !(l.to && S.visited[l.to]) && (l.stay || l.got || l.to || !S[l.k]));
+    return laterCache[id].filter(l => !(l.need && !S[l.need] && !S.visited[l.need]) && !(l.got && S.got[l.got]) && !(l.to && S.visited[l.to]) && (l.stay || l.got || l.to || !S[l.k]));
   }
   function drawLater(k, x, y, able) {
     ctx.save(); ctx.translate(x, y); if (able) { ctx.globalAlpha = 0.5 + 0.3 * Math.sin(uiT * 4); knot(0, 0, 9, LATER_COL[k]); ctx.globalAlpha = 1; }
@@ -3802,6 +3818,8 @@
     else if (k === 'glide') { ctx.beginPath(); ctx.moveTo(-5, 1.6); ctx.quadraticCurveTo(-4, -4.6, 0, -4.6); ctx.quadraticCurveTo(4, -4.6, 5, 1.6); ctx.quadraticCurveTo(0, 0, -5, 1.6); ctx.fill(); strokes(LATER_COL[k], 1.2, () => { ctx.moveTo(0, 0.6); ctx.lineTo(0, 4.4); }); }
     else if (k === 'vine') { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? 2.1 : 5; ctx.lineTo(Math.cos(a) * q, Math.sin(a) * q); } ctx.fill(); }
     else if (k === 'shade') { ctx.beginPath(); ctx.arc(0, 0, 4.6, 0.7, 5.6); ctx.quadraticCurveTo(-2.4, 0, 3.5, 3); ctx.fill(); }
+    else if (k === 'dash') strokes(LATER_COL[k], 1.6, () => { for (const x of [-1.4, 2.8]) { ctx.moveTo(x - 1.4, -3.6); ctx.lineTo(x + 2.4, 0); ctx.lineTo(x - 1.4, 3.6); } });
+    else if (k === 'djump') strokes(LATER_COL[k], 1.6, () => { for (const y of [-1.4, 2.8]) { ctx.moveTo(-3.6, y + 1.4); ctx.lineTo(0, y - 2.4); ctx.lineTo(3.6, y + 1.4); } });
     else strokes(LATER_COL[k], 1.3, () => { ctx.arc(0, 0, 1.4, 0, 7); ctx.moveTo(4.4, 0); ctx.arc(0, 0, 4.4, 0, 7); });
     ctx.restore();
   }
@@ -5888,7 +5906,7 @@
     get room() { return room; }, get grid() { return grid; }, get enemies() { return enemies; },
     get boss() { return boss; }, get warden() { return warden; }, get owl() { return owl; }, get keeper() { return keeper; }, get crab() { return crab; }, get hart() { return hart; }, get cols() { return cols; }, get fight() { return fight; }, get chase() { return chase; }, get moons() { return moons; }, get jets() { return jets; }, get windT() { return windT; }, get icicles() { return icicles; }, cyc, STAGES, stageOf, ghost, get projs() { return projs; }, get waves() { return waves; }, render, get windT() { return windT; }, windAt: (x, y, g) => windAt(x, y, g), get items() { return items; },
     set manual(v) { manual = v; }, advance,
-    newGame, loadRoom, saveGame, loadSave, resetPlayer, drawCrab, drawHart, openDoor,
+    newGame, loadRoom, saveGame, makeEnemy, swingBox, loadSave, resetPlayer, drawCrab, drawHart, openDoor,
     clearEnemies() { enemies = []; },
     get plants() { return art.plants; }, hurtBox: { boss: bossHurt, hart: hartHurt }, HUGE, benchLayout, pose, enrage, RAGE, defeat, DIE, COME, comeQ, drawShot: { proj: drawProj, wave: drawWave }, drawProp: { item: drawItem, rest: drawRest, bouncer: drawBouncer, amulet }, drawFoe: { boss: drawBoss, warden: drawWardenBody, owl: drawOwlBody, keeper: drawKeeperBody, crab: drawCrabBody, hart: drawHartBody }, get banner() { return banner; }, spitPump, drawEnemy, cam, canvas: cv, get RS() { return RS; }, set rsCap(v) { rsCap = v; },
     PF, L10N: window.L10N, PAUSE_OPTS, showPopup, itemArt, get titleIdx() { return titleIdx; }, get pauseIdx() { return pauseIdx; }, get clickZones() { return clickZones; }, get shake() { return shake; }, set shake(v) { shake = v; },
