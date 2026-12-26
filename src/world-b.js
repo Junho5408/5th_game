@@ -645,7 +645,7 @@
       ORB.forEach((tx, i) => {
         const kind = ECHO[RUSH[i]][0], on = S[FLAG[kind]], x = tx * T + 12, y = (7.4 + (i % 2) * 1.6) * T + Math.sin(time * 1.3 + i) * 4; if (!seen(x, x)) return;
         strokes('rgba(200,220,255,0.35)', 1.4, () => { c.moveTo(x, 2 * T); c.quadraticCurveTo(x + Math.sin(time + i) * 5, y - 50, x, y - 30); });
-        put(stamp('orb' + kind + (on ? 1 : 0), 60, g => { if (on) halo(58, RAGE[kind].col, 0.5); g.fillStyle = on ? hexA(window.ART.mix(RAGE[kind].col, '#1c2a4a', 0.72), 0.94) : '#18222f'; ell(0, 0, 29, 29)(); g.fill(); if (on) { g.save(); g.scale(1.25, 1.25); EMBLEM[kind](); g.restore(); } else { g.font = `26px ${DISPLAY}`; g.textAlign = 'center'; g.fillStyle = 'rgba(190,210,240,0.45)'; g.fillText('?', 0, 10); } ell(0, 0, 29, 29)(); g.strokeStyle = INK; g.lineWidth = 4; g.stroke(); g.strokeStyle = on ? '#dfeaff' : '#5a6a84'; g.lineWidth = 1.8; g.stroke(); strokes('rgba(255,255,255,0.6)', 2.4, () => g.arc(0, 0, 23, 3.5, 4.6)); }), x, y);
+        put(stamp('orb' + kind + (on ? 1 : 0), 60, g => { if (on) halo(58, RAGE[kind].col, 0.5); g.fillStyle = on ? hexA(window.ART.mix(RAGE[kind].col, '#1c2a4a', 0.72), 0.94) : '#18222f'; ell(0, 0, 29, 29)(); g.fill(); if (on) { g.save(); g.scale(1.25, 1.25); EMBLEM[kind](); g.restore(); } else { g.strokeStyle = 'rgba(190,210,240,0.28)'; g.lineWidth = 1.2; g.beginPath(); g.arc(0, 0, 21, 2.6, 4.2); g.stroke(); } ell(0, 0, 29, 29)(); g.strokeStyle = INK; g.lineWidth = 4; g.stroke(); g.strokeStyle = on ? '#dfeaff' : '#5a6a84'; g.lineWidth = 1.8; g.stroke(); strokes('rgba(255,255,255,0.6)', 2.4, () => g.arc(0, 0, 23, 3.5, 4.6)); }), x, y);
       });
       const x = R.hall.x * T + 12, y = (R.hall.y + 1) * T, br = Math.sin(time * 1.6), open = n >= 6; c.save(); c.translate(x, y - 60); halo(130 + br * 6, open ? '#a9c4ff' : '#5a6a90', open ? 0.55 : 0.25); c.restore();
       const cap = open ? '#a9c4ff' : '#66789c'; for (const [dx, h, r] of [[-46, 24, 11], [44, 30, 13], [-29, 40, 14], [30, 18, 9]]) toadstool(x + dx, y, h, r, window.ART.mix(cap, '#4a5aa0', 0.3), '#dfe6ff', dx * 0.08);
@@ -667,8 +667,12 @@
       c.globalAlpha = 1;
       const s = R.hall && spotNow(); shown = lerp(shown, s ? 1 : 0, E.rdt * 9);
       if (R.hall) {
-        for (const [i, tx] of ORB.entries()) { const x = tx * T + 12 - E.cam.x, d = Math.abs(cx(P) - tx * T - 12); if (d < 60) { const kind = ECHO[RUSH[i]][0]; c.globalAlpha = 1 - d / 60; note(S[FLAG[kind]] ? RAGE[kind].name : '?', x, (7.4 + (i % 2) * 1.6) * T + 54 - E.cam.y, 14, '#dfe8ff'); c.globalAlpha = 1; } }
-        if (s === 'cap') { const n = beaten(), x = R.hall.x * T + 12 - E.cam.x, y = R.hall.y * T - 170 - E.cam.y, r = S.rush; c.globalAlpha = shown; note(TXT.rushTitle, x, y - 18, 22, '#dfe8ff'); note(n < 6 ? TXT.rushLock(n) : TXT.rushSub, x, y + 4, 14, UI.bone); if (n >= 6) { note(r ? `${TXT.best}  ${TXT.grade[r.grade]}, ${clock(r.t)}, ${TXT.hits(r.hits)}` : TXT.none, x, y + 24, 13, r ? SCARF[r.grade] : 'rgba(236,228,204,0.7)'); E.hints([[E.TOUCH ? '↑' : E.lab('up'), TXT.rushGo]], x, y + 48, '#cfdcff'); } }
+        for (const [i, tx] of ORB.entries()) { const x = tx * T + 12 - E.cam.x, d = Math.abs(cx(P) - tx * T - 12); if (d < 60) { const kind = ECHO[RUSH[i]][0]; c.globalAlpha = 1 - d / 60; if (S[FLAG[kind]]) note(RAGE[kind].name, x, (7.4 + (i % 2) * 1.6) * T + 54 - E.cam.y, 14, '#dfe8ff'); c.globalAlpha = 1; } }
+        if (s === 'cap') {   // 무엇을 하는 곳인지는 발밑 흙에 두 줄로, 누를 것만 갓 위에 (이름은 방에 들어설 때 뜸)
+          const n = beaten(), x = R.hall.x * T + 12 - E.cam.x, y = Math.min(20 * T - E.cam.y + 26, VH - 32), r = S.rush, a = n < 6 ? TXT.rushLock(n) : TXT.rushSub, b = n < 6 ? '' : r ? `${TXT.best}  ${TXT.grade[r.grade]}, ${clock(r.t)}, ${TXT.hits(r.hits)}` : TXT.none; c.globalAlpha = shown;
+          c.font = `16px ${FONT}`; const w = Math.max(c.measureText(a).width, c.measureText(b).width); window.UIK.pool(x - w / 2 - 24, y - 20, w + 48, b ? 48 : 30, 0.9); c.textAlign = 'center'; c.fillStyle = UI.bone; c.fillText(a, x, y); if (b) { c.font = `14px ${FONT}`; c.fillStyle = r ? SCARF[r.grade] : 'rgba(236,228,204,0.75)'; c.fillText(b, x, y + 21); }
+          if (n >= 6) E.hints([[E.TOUCH ? '↑' : E.lab('up'), TXT.rushGo]], x, R.hall.y * T - 122 - E.cam.y, '#cfdcff');
+        }
         else if (s === 'peg') { c.globalAlpha = shown; E.hints([[E.TOUCH ? '↑' : E.lab('up'), S.scarfOff ? TXT.scarfOn : TXT.scarfOff]], R.hall.peg * T + 12 - E.cam.x, 20 * T - 72 - E.cam.y, SCARF[S.rush.grade]); }
       }
       c.restore();

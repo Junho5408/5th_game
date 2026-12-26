@@ -5037,7 +5037,7 @@
   function hints(list, cxp, y, color = 'rgba(236,228,204,0.72)', mat) {
     const parts = list.map(([k, l, act]) => { ctx.font = `bold 12px ${FONT}`; const kw = Math.max(24, ctx.measureText(k).width + 14); ctx.font = `13px ${FONT}`; return { k, l, act, kw, lw: ctx.measureText(l).width }; });
     const total = parts.reduce((s, p) => s + p.kw + 6 + p.lw, 0) + (parts.length - 1) * 18;
-    let x = cxp - total / 2;
+    let x = cxp - total / 2; if (mode === 'play' && !mat) UIK.pool(x - 14, y - 15, total + 28, 30, 0.72);   // 밝은 배경 위에서도 읽히게 그늘
     for (const p of parts) {
       if (p.act) zone(x - 8, y - 18, p.kw + p.lw + 22, 36, p.act); keycap(x, y, p.k, mat); x += p.kw + 6;
       ctx.font = `13px ${FONT}`; ctx.textAlign = 'left'; ctx.fillStyle = color; ctx.fillText(p.l, x, y + 4); x += p.lw + 18;

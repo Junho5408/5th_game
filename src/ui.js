@@ -332,7 +332,7 @@
 
 // ═════════════ 영어 ═════════════
 (window.MORE_EN ||= []).push({
-  '아직 만나지 못했다': 'Not met yet', '아직 모르는 곳': 'Somewhere unknown',
+  '아직 만나지 못했다': 'Not met yet', '{}, {}, 맞음 {}': '{0}, {1}, hit {2} times', '아직 모르는 곳': 'Somewhere unknown',
   '[dash] 바람처럼 내닫는다. 공중에서도 한 번 된다.': '[dash] Dash. It works once in the air, too.', '벽에 붙어 [jump] 누르면 벽을 차고 오른다.': 'Cling to a wall and press [jump] to kick off it.', '꼬투리가 하나 더 열렸다.': 'One more seedpod has opened.',
   '공중에서 [jump] 한 번 더 누르면 다시 뛴다.': 'Press [jump] again in the air to jump a second time.', '[skill] 마른 것은 타고, 화로는 켜진다.': '[skill] Dry things burn. Braziers light.', '공중에서 [jump] 누르고 있으면 갓을 펴고 천천히 내려온다.': 'Hold [jump] in the air to open your cap and drift down.',
   '별 고리가 빛날 때 [skill] 누르면 고리로 날아간다.': 'When a star ring glows, [skill] pulls you to it.', '[shade] 빛과 그림자를 맞바꾼다. 그 순간엔 맞지 않는다.': '[shade] Swap light and shadow. Nothing can hit you as they turn.', '불씨가 더 뜨거워지고, 달그림자가 빨리 돌아온다.': 'Your embers burn hotter, and Moonshade comes back sooner.',
