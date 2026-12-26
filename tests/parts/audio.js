@@ -18,7 +18,7 @@
   check('곡: 24마디·60초 이상, 음계 안, 반음 겹침 1% 이하', !auScore.bad.length && !auScore.short.length && auScore.n >= 40, JSON.stringify(auScore));
   // 편성·리듬·길이: 지역마다 제 악기가 있고, 같은 깔개·같은 리듬꼴로 쏠리지 않고, 탐험 곡은 2분 이상 돎
   const auBand = await page.evaluate(() => {
-    const A = window.AUDIO, T = A.TRACKS, L = A.lab.info, out = { none: [], same: [], flat: [], brief: [], pad: 0, n: 0 }, face = { forest: 'pipe', fungus: 'clar', dusk: 'lute', stone: 'tongue', grove: 'panpipe', sky: 'dulcimer', fen: 'reed', royal: 'organ', mine: 'jaw', crystal: 'rubglass', ember: 'duduk', frost: 'flag', echo: 'log', kiln: 'shawm', moon: 'zither', memory: 'musicbox' }, by = {};
+    const A = window.AUDIO, T = A.TRACKS, L = A.lab.info, out = { none: [], same: [], flat: [], brief: [], copy: [], pad: 0, n: 0 }, face = { forest: 'pipe', fungus: 'clar', dusk: 'lute', stone: 'tongue', grove: 'panpipe', sky: 'dulcimer', fen: 'reed', royal: 'organ', mine: 'jaw', crystal: 'rubglass', ember: 'duduk', frost: 'flag', echo: 'log', kiln: 'shawm', moon: 'zither', memory: 'musicbox' }, by = {};
     for (const id in T) {
       const s = A.compile(id), q = s.strips.filter(z => z.L !== 'battle' && z.L !== 'rage'), ins = new Set(q.map(z => z.inst)); out.n++;
       for (const n of s.notes) { const z = s.strips[n.st]; if (z.role !== 'drum' && !L.inst.includes(z.inst) && !L.voices.includes(z.inst)) out.none.push(id + ' ' + z.inst); }
@@ -26,12 +26,14 @@
       if (!T[id].fight) for (const i of ins) (by[i] ||= []).push(id);
       const rh = {}; let n = 0; for (const x of Object.values(T[id].S)) if (x.m) for (const b of x.m.split('|')) { const k = b.trim().split(/\s+/).map(t => (t[0] === '-' ? '-' : '') + t.split(':')[1]).join(); if (!/^-\d+$/.test(k)) { rh[k] = (rh[k] || 0) + 1; n++; } }
       if (Object.keys(rh).length < 7 || Math.max(...Object.values(rh)) / n > 0.34) out.flat.push(id + ' ' + Object.keys(rh).length);
+      { const b = A.compile(id, 1), had = new Set(s.notes.map(n => n.role + n.u + ':' + n.m)), k = b.notes.filter(n => had.has(n.role + n.u + ':' + n.m)).length / b.notes.length; if (k > 0.9) out.copy.push(id + ' ' + k.toFixed(2)); }
+      if (T[id].fight && id !== 'rush' && s.dur < 80) out.brief.push(id + ' ' + s.dur.toFixed(0));
       if (face[id] && s.dur < 120) out.brief.push(id + ' ' + s.dur.toFixed(0));
     }
     for (const id in face) if (!T[id].fight && by[face[id]]?.filter(x => face[x] && x !== id).length > 1) out.same.push(id + ':' + by[face[id]].join('/'));
     return out;
   });
-  check('곡: 지역마다 제 악기, 현악·합창 깔개는 셋 중 둘 이하, 리듬꼴 일곱 가지 이상, 탐험 곡 2분 이상', !auBand.none.length && !auBand.same.length && !auBand.flat.length && !auBand.brief.length && auBand.pad <= auBand.n * 0.67, JSON.stringify(auBand));
+  check('곡: 지역마다 제 악기, 현악·합창 깔개는 셋 중 둘 이하, 리듬꼴 일곱 가지 이상, 탐험 곡 2분·보스 곡 80초 이상, 바퀴마다 달라짐', !auBand.none.length && !auBand.same.length && !auBand.flat.length && !auBand.brief.length && !auBand.copy.length && auBand.pad <= auBand.n * 0.67, JSON.stringify(auBand));
   check('곡: 한 바퀴 안에서 가락 악기가 바뀜', !auScore.mel.length, auScore.mel.join(' '));
 
   // 181. 주제 가락(한 걸음 오르고 다섯 걸음 내려앉음)이 타이틀·휴식처·최종 보스·엔딩에서 다시 나옴
@@ -65,6 +67,9 @@
   // 때리는 소리는 2~5kHz의 짧은 '짝'이 있고, 비슷한 일을 하는 소리끼리 밝기와 길이가 갈림
   const auHit = await page.evaluate(() => { const L = window.AUDIO.lab, out = {}; for (const n of ['hit', 'crunch', 'rock', 'land.grass', 'boom', 'breakwall', 'hurt']) { const r = L.fx(n, 0), x = r.ch[0]; let a = 0, b = 0, e = 0, t = 0; for (let i = 1; i < x.length; i++) { a += (x[i] - x[i - 1]) ** 2; b += x[i] ** 2; } for (let i = 0; i < x.length; i++) { e += x[i] ** 2; if (e > b * 0.95) { t = i / r.sr * 1000; break; } } out[n] = [Math.round(Math.sqrt(a / b) * r.sr / 2 / Math.PI), Math.round(t)]; } return out; });
   check('타격음: hit은 짧고 밝으며 rock·land·crunch와, boom·breakwall·hurt는 서로 다름', auHit.hit[0] > 1800 && auHit.hit[1] < 80 && auHit.crunch[1] > auHit.hit[1] * 2 && auHit.rock[0] < auHit.hit[0] * 0.7 && auHit['land.grass'][0] < auHit.rock[0] * 0.9 && auHit.boom[0] < auHit.hurt[0] * 0.8 && auHit.breakwall[1] > auHit.hurt[1] * 1.5, JSON.stringify(auHit));
+  // 휘두르는 바람은 누른 뒤 30~55ms에 가장 세고(찌르기는 더 빠름) 맞은 소리와 정점이 겹치지 않음
+  const auSwing = await page.evaluate(() => { const L = window.AUDIO.lab, at = n => Array.from({ length: L.info.fx[n][0] }, (_, k) => { const r = L.fx(n, k), x = r.ch[0], w = r.sr * 0.005 | 0; let best = 0, t = 0; for (let i = 0; i + w < x.length; i += r.sr / 1000 | 0) { let e = 0; for (let j = 0; j < w; j++) e += x[i + j] ** 2; if (e > best) { best = e; t = i / r.sr * 1000; } } return Math.round(t); }); return { swing: at('swing'), thrust: at('thrust'), hit: at('hit') }; });
+  check('칼 소리: 휘두름 정점 30~55ms, 찌르기 15~45ms, 맞은 소리는 그보다 먼저', auSwing.swing.every(t => t >= 30 && t <= 55) && auSwing.thrust.every(t => t >= 15 && t <= 45) && auSwing.hit.every(t => t < 8), JSON.stringify(auSwing));
   check('인물 말소리 일곱은 음색이 다름', auFx.talk.slice().sort((a, b) => a - b).every((v, i, a) => !i || v / a[i - 1] > 1.03), JSON.stringify(auFx.talk));
 
   // 184. 악기의 음정: 기본 주파수가 8센트 안
@@ -104,6 +109,15 @@
     return out;
   });
   check('렌더: 최대치 -1dBFS 이하, 0.3초 넘는 빈틈·튀는 소리 없음, 부담 적음', Object.values(auWave).every(w => w.peak < -1 && w.gap < 0.3 && w.jump < 0.25 && w.perSec < 60 && w.lines <= 12), JSON.stringify(auWave));
+
+  // 도입이 비지 않고, 반주가 양쪽으로 벌어지되 한 줄로 합쳐도 꺼지지 않으며, 한쪽으로 쏠리지 않음
+  const auWide = await page.evaluate(async () => {
+    const A = window.AUDIO, out = {}, was = [A.master(), A.mono()], pw = x => x.reduce((a, v) => a + v * v, 0) / x.length, db = v => +(10 * Math.log10(v + 1e-12)).toFixed(1);
+    for (const id of ['frost', 'mine']) { const [l, r] = await A.render('music', id, 26); let lr = 0; for (let i = 0; i < l.length; i++) lr += l[i] * r[i]; const a = pw(l), b = pw(r), n = 480000, mix = l.map((v, i) => (v + r[i]) / 2); out[id] = { intro: db((pw(l.subarray(0, n)) + pw(r.subarray(0, n))) / (pw(l.subarray(n * 1.2)) + pw(r.subarray(n * 1.2)))), corr: +(lr / l.length / Math.sqrt(a * b)).toFixed(2), side: db(a / b), mono: db(pw(mix) / ((a + b) / 2)) }; }
+    A.mono(true); let [l, r] = await A.render('music', 'frost', 3); out.mono = l.every((v, i) => v === r[i]); const full = pw(l); A.master(0.5); [l] = await A.render('music', 'frost', 3); out.half = db(pw(l) / full); out.kept = JSON.parse(localStorage.getItem('sporewood-volume-v1')); A.setVolume('master', 9); out.top = A.master(); A.master('x'); out.bad = A.master(); A.master(was[0]); A.mono(was[1]); out.back = [A.master(), A.mono()]; return out;
+  });
+  check('곡의 첫 10초가 비지 않고, 좌우가 넓되 모노로도 꺼지지 않음', ['frost', 'mine'].every(k => auWide[k].intro > -8 && auWide[k].corr < 0.9 && Math.abs(auWide[k].side) < 2.5 && auWide[k].mono > -3), JSON.stringify(auWide));
+  check('전체 음량과 모노: 바로 듣고, 저장되고, 엉뚱한 값은 무시', auWide.mono && Math.abs(auWide.half + 6) < 0.6 && auWide.kept.master === 0.5 && auWide.kept.mono === true && auWide.top === 1 && auWide.bad === 1 && auWide.back.join() === '1,false', JSON.stringify(auWide));
 
   // 187. 새 지역: 방마다 알맞은 곡·환경음·바닥이 있고, 게임이 부르는 효과음 이름이 모두 실제로 있음
   const auNew = await page.evaluate(() => {
