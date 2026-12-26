@@ -13,14 +13,14 @@
   const WD = window.WORLD, T = WD.T;
   const DEF = {
     coil: {
-      hp: 220, w: 64, h: 72, flag: 'coilDead', tune: 'crab', light: ['#ffb27a', '#ffd06a'], pad: 62,
+      hp: 220, w: 64, h: 72, flag: 'coilDead', tune: 'kilnBoss', light: ['#ffb27a', '#ffd06a'], pad: 62,
       combos: { 1: ['<sweep', 'hoop', '<sweep spring', 'spin', '>hoop spring', 'vents', '>spin sweep'], 2: ['lid sweep', 'hoop spin', '<sweep sweep spring', 'spring spring', 'vents hoop', 'lid spin', 'spin vents'] },
       come: { at: 1.7, stir: [0.45, 0.9, 1.35], col: '#ffb27a', sfx: 'rock', roar: ['roar', 'crumble'], name: '흙타래', line: '끝내 가마에 들지 못한 큰 항아리' },
       rage: { col: '#7ae0d0', name: '흙타래', line: '몸이 저절로 구워지고 있다', roar: ['roar', 'flame'], next: 'idle' },
       die: { pop: 1.5, end: 2.9, col: '#ffcf9a', sfx: 'rock', cry: 'crumble', shards: 40, flag: 'coilDead', room: 'kiln9', line: '물레가 멎고, 그릇 하나가 남았다' }, echo: ['kiln9', 6, 19],
     },
     ear: {
-      hp: 285, w: 50, h: 82, flag: 'earDead', tune: 'hart', light: ['#e6dcff', '#ffd6a0'], pad: 60,
+      hp: 285, w: 50, h: 82, flag: 'earDead', tune: 'moonBoss', light: ['#e6dcff', '#ffd6a0'], pad: 60,
       combos: { 1: ['<pound', 'hops', '>stars', 'ears', '<pound pound', '>throw', 'stars hops', 'ears pound', 'throw pound'], 2: ['moons', 'hops ears', '<pound pound hops', 'throw stars', 'ears ears', 'moons pound', '>throw hops', 'stars ears'] },
       come: { at: 1.8, stir: [0.5, 1, 1.45], col: '#d9ccff', sfx: 'toll', roar: ['roar', 'star'], name: '겹귀', line: '두 달을 한 귀씩 듣는 방아꾼' },
       rage: { col: '#ff9ad0', name: '겹귀', line: '못 속의 그림자가 따로 움직인다', roar: ['roar', 'release'], next: 'idle' },
