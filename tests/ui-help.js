@@ -14,7 +14,7 @@ module.exports = () => {
       const p = CanvasRenderingContext2D.prototype, was = p.fillText, out = []; U.draw(1);
       p.fillText = function (s, x, y, max) {
         if (this.canvas === cv && String(s).trim()) { const m = this.measureText(s), k = max && m.width > max ? max / m.width : 1, w = m.width * k, M = this.getTransform(), S = cv.width / 960, X = x - (this.textAlign === 'center' ? w / 2 : this.textAlign === 'right' ? w : 0), q = [[X, y - m.actualBoundingBoxAscent], [X + w, y + m.actualBoundingBoxDescent]].map(([a, b]) => [(M.a * a + M.c * b + M.e) / S, (M.b * a + M.d * b + M.f) / S]);
-          out.push({ s: window.L10N.t(String(s)), x: q[0][0], y: q[0][1], w: q[1][0] - q[0][0], h: q[1][1] - q[0][1], a: this.globalAlpha }); }
+          out.push({ s: window.L10N.t(String(s)), x: q[0][0], y: q[0][1], w: q[1][0] - q[0][0], h: q[1][1] - q[0][1], a: this.globalAlpha, col: this.fillStyle }); }
         return was.apply(this, arguments);
       };
       try { U.draw(1); } finally { p.fillText = was; } return out;
