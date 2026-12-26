@@ -7,25 +7,25 @@
 
   // ───────────── 테마 ─────────────
   const THEMES = {
-    forest: { sky: ['#2b4148', '#0e171b'], far: '#1d2f35', mid: '#14232a', tile: '#34524f', hi: '#5b8a7a', dk: '#1d302f', edge: '#8fd6b0', glow: '#c8ffd9', motif: 'mushroom', deco: 'mushroom', under: 'roots', plank: 'shelf', dark: 0.38, rays: 'rgba(210,255,225,0.06)', fog: 'rgba(143,214,176,0.10)', grade: '#3f7a6a' },
-    fungus: { sky: ['#2a2140', '#0e0b17'], far: '#211a33', mid: '#181226', tile: '#4a3a63', hi: '#7a62a0', dk: '#271e38', edge: '#c49be0', glow: '#f0c8ff', motif: 'mushroom', deco: 'mushroom', under: 'roots', plank: 'shelf', dark: 0.4, rays: null, fog: 'rgba(196,155,224,0.10)', grade: '#5a3a7a', hang: true },
+    forest: { sky: ['#2b4148', '#0e171b'], far: '#1d2f35', mid: '#14232a', tile: '#34524f', hi: '#5b8a7a', dk: '#1d302f', edge: '#8fd6b0', glow: '#c8ffd9', motif: 'mushroom', deco: 'mushroom', under: 'roots', plank: 'shelf', dark: 0.31, rays: 'rgba(210,255,225,0.06)', fog: 'rgba(143,214,176,0.10)', grade: '#3f7a6a' },
+    fungus: { sky: ['#2a2140', '#0e0b17'], far: '#211a33', mid: '#181226', tile: '#4a3a63', hi: '#7a62a0', dk: '#271e38', edge: '#c49be0', glow: '#f0c8ff', motif: 'mushroom', deco: 'mushroom', under: 'roots', plank: 'shelf', dark: 0.31, rays: null, fog: 'rgba(196,155,224,0.10)', grade: '#5a3a7a', hang: true },
     dusk: { sky: ['#4a2d26', '#140c0b'], far: '#33201c', mid: '#231512', tile: '#5e4038', hi: '#9a6a52', dk: '#33221d', edge: '#e0a77a', glow: '#ffd6a8', motif: 'pillar', deco: 'grass', under: 'drips', plank: 'lintel', dark: 0.25, rays: 'rgba(255,210,170,0.07)', fog: 'rgba(224,167,122,0.10)', grade: '#8a4a30' },
     stone: { sky: ['#222c35', '#0a0e12'], far: '#1a232b', mid: '#121a21', tile: '#3e4e5a', hi: '#6a8290', dk: '#222c34', edge: '#a6c3c9', glow: '#d8f4ff', motif: 'pillar', deco: 'grass', under: 'drips', plank: 'bound', dark: 0.32, rays: 'rgba(200,230,255,0.04)', fog: 'rgba(166,195,201,0.08)', grade: '#3a5a6a', paintDim: 0.12, lift: 0.14 },
     grove: { sky: ['#1b3a28', '#08130d'], far: '#16301f', mid: '#0f2316', tile: '#2f5a3f', hi: '#5c9a63', dk: '#183220', edge: '#9be08a', glow: '#e4ffb0', motif: 'mushroom', deco: 'fern', under: 'roots', plank: 'bough', dark: 0.3, rays: 'rgba(220,255,180,0.07)', fog: 'rgba(155,224,138,0.10)', grade: '#3f7a3a' },
-    royal: { sky: ['#3a1622', '#12060a'], far: '#2a0f19', mid: '#1d0a11', tile: '#5e2a3a', hi: '#9a4a5e', dk: '#331520', edge: '#ff9a8a', glow: '#ffc8c0', motif: 'mushroom', deco: 'mushroom', under: 'roots', plank: 'toad', dark: 0.42, rays: 'rgba(255,190,190,0.05)', fog: 'rgba(255,138,122,0.09)', grade: '#7a2a3a' },
+    royal: { sky: ['#3a1622', '#12060a'], far: '#2a0f19', mid: '#1d0a11', tile: '#5e2a3a', hi: '#9a4a5e', dk: '#331520', edge: '#ff9a8a', glow: '#ffc8c0', motif: 'mushroom', deco: 'mushroom', under: 'roots', plank: 'toad', dark: 0.27, rays: 'rgba(255,190,190,0.05)', fog: 'rgba(255,138,122,0.09)', grade: '#7a2a3a' },
     mine: { sky: ['#1e2236', '#080912'], far: '#181b2c', mid: '#10121f', tile: '#5a5676', hi: '#8a84b0', dk: '#2e2b48', edge: '#8fd0ff', glow: '#bfe8ff', motif: 'crystal', deco: 'crystal', under: 'drips', plank: 'rail', dark: 0.26, rays: null, fog: 'rgba(143,208,255,0.07)', grade: '#3a3a7a', hang: false, paintDim: 0.04, lift: 0.34 },
-    crystal: { sky: ['#14284a', '#050b16'], far: '#11213d', mid: '#0b172b', tile: '#2f4a72', hi: '#5a80b0', dk: '#18263f', edge: '#a5f0ff', glow: '#e0fbff', motif: 'crystal', deco: 'crystal', under: 'drips', plank: 'rail', dark: 0.48, rays: 'rgba(180,240,255,0.05)', fog: 'rgba(165,240,255,0.10)', grade: '#2a5a8a' },
+    crystal: { sky: ['#14284a', '#050b16'], far: '#11213d', mid: '#0b172b', tile: '#2f4a72', hi: '#5a80b0', dk: '#18263f', edge: '#a5f0ff', glow: '#e0fbff', motif: 'crystal', deco: 'crystal', under: 'drips', plank: 'rail', dark: 0.35, rays: 'rgba(180,240,255,0.05)', fog: 'rgba(165,240,255,0.10)', grade: '#2a5a8a' },
     // 바람 고원: 새벽 하늘빛, 구름이 걸린 바위 첨탑
     sky: { sky: ['#7f9fc0', '#22304a'], far: '#5a7696', mid: '#3d5470', tile: '#5f7088', hi: '#a6b8cc', dk: '#36435a', edge: '#eef5ff', glow: '#fff1cf', motif: 'cloud', deco: 'grass', under: 'roots', plank: 'bound', hang: false, dark: 0.12, rays: 'rgba(255,244,214,0.10)', fog: 'rgba(225,238,255,0.14)', grade: '#7a92b4' },
-    fen: { sky: ['#183a3a', '#061312'], far: '#143130', mid: '#0d2423', tile: '#2c4a40', hi: '#5e8f72', dk: '#16291f', edge: '#a8e6b0', glow: '#f4ffb8', motif: 'mushroom', deco: 'fern', under: 'roots', plank: 'lily', hang: true, dark: 0.32, rays: null, fog: 'rgba(168,230,176,0.12)', grade: '#2f6a5a' },
+    fen: { sky: ['#183a3a', '#061312'], far: '#143130', mid: '#0d2423', tile: '#2c4a40', hi: '#5e8f72', dk: '#16291f', edge: '#a8e6b0', glow: '#f4ffb8', motif: 'mushroom', deco: 'fern', under: 'roots', plank: 'lily', hang: true, dark: 0.22, rays: null, fog: 'rgba(168,230,176,0.12)', grade: '#2f6a5a' },
     // 잿불 심층: 그을린 뿌리와 가마 굴뚝, 땅속에서 새어 나오는 불빛
-    ember: { sky: ['#3a201a', '#0d0706'], far: '#2a1814', mid: '#1b0f0d', tile: '#4c3d3a', hi: '#8a665a', dk: '#291e1d', edge: '#ffab6e', glow: '#ffd09a', motif: 'mushroom', deco: 'grass', under: 'roots', plank: 'char', dark: 0.36, rays: null, fog: 'rgba(255,150,90,0.09)', grade: '#8a3a20', lift: 0.12 },
+    ember: { sky: ['#3a201a', '#0d0706'], far: '#2a1814', mid: '#1b0f0d', tile: '#4c3d3a', hi: '#8a665a', dk: '#291e1d', edge: '#ffab6e', glow: '#ffd09a', motif: 'mushroom', deco: 'grass', under: 'roots', plank: 'char', dark: 0.24, rays: null, fog: 'rgba(255,150,90,0.09)', grade: '#8a3a20', lift: 0.12 },
     // 서리별 정원: 얼어붙은 밤, 별빛과 눈
-    frost: { sky: ['#262b52', '#080a18'], far: '#1e2344', mid: '#141834', tile: '#505a86', hi: '#98a6d8', dk: '#272d50', edge: '#d6e0ff', glow: '#f2f4ff', motif: 'mushroom', deco: 'crystal', under: 'drips', plank: 'birch', dark: 0.3, rays: 'rgba(214,224,255,0.06)', fog: 'rgba(200,214,255,0.12)', grade: '#4a56a0', lift: 0.1 },
+    frost: { sky: ['#262b52', '#080a18'], far: '#1e2344', mid: '#141834', tile: '#505a86', hi: '#98a6d8', dk: '#272d50', edge: '#d6e0ff', glow: '#f2f4ff', motif: 'mushroom', deco: 'crystal', under: 'drips', plank: 'birch', dark: 0.24, rays: 'rgba(214,224,255,0.06)', fog: 'rgba(200,214,255,0.12)', grade: '#4a56a0', lift: 0.1 },
     // 메아리 뿌리굴: 바랜 금빛 뼈버섯 굴. 그림은 돌 굴뚝 것을 물들여 씀 (paint: 그림, tint: 색)
     echo: { sky: ['#4a3a2c', '#120c0a'], far: '#33271f', mid: '#211813', tile: '#64513f', hi: '#a98a5e', dk: '#35291f', edge: '#ecd08a', glow: '#fff0bc', motif: 'mushroom', deco: 'fern', under: 'roots', plank: 'shelf', hang: true, dark: 0.3, rays: 'rgba(255,232,170,0.05)', fog: 'rgba(236,208,138,0.10)', grade: '#8a6a3a', paint: 'stone', tint: '#b8935e', paintDim: 0.08, lift: 0.26 },
     // 달 없는 둥지: 빛이 닿지 않는 보랏빛 밤
-    nest: { sky: ['#2c2352', '#07050f'], far: '#211a40', mid: '#15102b', tile: '#473b72', hi: '#8f7cc8', dk: '#231c3e', edge: '#c9b4ff', glow: '#efe6ff', motif: 'crystal', deco: 'fern', under: 'roots', plank: 'birch', dark: 0.44, rays: null, fog: 'rgba(201,180,255,0.10)', grade: '#4a3a90', paint: 'frost', tint: '#6a4cc0' },
+    nest: { sky: ['#2c2352', '#07050f'], far: '#211a40', mid: '#15102b', tile: '#473b72', hi: '#8f7cc8', dk: '#231c3e', edge: '#c9b4ff', glow: '#efe6ff', motif: 'crystal', deco: 'fern', under: 'roots', plank: 'birch', dark: 0.33, rays: null, fog: 'rgba(201,180,255,0.10)', grade: '#4a3a90', paint: 'frost', tint: '#6a4cc0' },
   };
   const ROOM_THEME = {
     start: 'forest', hall: 'forest', cave: 'fungus', shrine: 'fungus', chasm: 'dusk', belfry: 'dusk', sky1: 'sky', sky2: 'sky', sky3: 'sky', sky4: 'sky', shaft: 'stone',
@@ -112,23 +112,23 @@
   }
   // ───────────── 그린 배경 (assets/bg/<테마>.jpg) ─────────────
   // 먼 풍경은 손그림 한 장, 가까운 실루엣·안개·포자는 코드로 — 그림이 없으면 코드 배경만으로 그린다.
-  const PAINT_H = 648, painted = {};
+  const PAINT_H = 648, painted = {}, loading = {};
   let lastPainted = false;
   let keyartImg = null;
+  // 곧 볼 그림(이 방과 이웃 방)을 뒤에서 미리 풀어 둠: jpg를 방에 들어서는 순간 풀면 그 장면이 멈칫함
+  const warm = keys => { for (const key of new Set(keys)) { const p = painted[key]; if (p && p.im.decode) p.im.decode().catch(() => {}); } };
   function loadPainted(key) {
-    const im = new Image();
-    im.onload = () => {
-      // 좌우 뒤집은 그림을 이어 붙여 이음매 없는 띠를 만든다
-      const w = Math.round(PAINT_H * im.width / im.height), cv = canvas(w * 2, PAINT_H), c = cv.getContext('2d');
-      c.drawImage(im, 0, 0, w, PAINT_H);
-      c.save(); c.translate(w * 2, 0); c.scale(-1, 1); c.drawImage(im, 0, 0, w, PAINT_H); c.restore();
-      const tint = THEMES[key].tint; if (tint) { c.globalCompositeOperation = 'color'; c.globalAlpha = 0.86; c.fillStyle = tint; c.fillRect(0, 0, w * 2, PAINT_H); }
-      painted[key] = cv;
-    };
-    im.src = `assets/bg/${THEMES[key].paint || key}.jpg`;
+    const th = THEMES[key];     if (painted[key] || loading[key]) return; const im = loading[key] = new Image();
+    im.onload = () => { painted[key] = { width: Math.round(PAINT_H * im.width / im.height) * 2, im }; delete loading[key]; };   // 폭은 648 높이로 잰 논리 크기 (뒤집은 짝까지)
+    im.onerror = () => { delete loading[key]; if (!th.paint || im.triedPaint) return; const b = loading[key] = new Image(); b.triedPaint = true; b.onload = () => { painted[key] = { width: Math.round(PAINT_H * b.width / b.height) * 2, im: b }; delete loading[key]; }; b.src = `assets/bg/${th.paint}.jpg`; };
+    im.src = `assets/bg/${key}.jpg`;
+  }
+  // 그림 한 장과 뒤집은 짝을 나란히: 이음매 없는 띠. w는 두 장을 합친 폭. 화면(W) 밖이면 건너뜀
+  function strip(c, art, x, y, w, h, W = 1e9) {
+    const q = w / 2; if (x < W && x + q > 0) c.drawImage(art.im, x, y, q, h); if (x + q < W && x + w > 0) { c.save(); c.translate(x + w, y); c.scale(-1, 1); c.drawImage(art.im, 0, 0, q, h); c.restore(); }
   }
   function loadKeyart() { const im = new Image(); im.onload = () => { keyartImg = im; }; im.src = 'assets/keyart.jpg'; }
-  if (typeof document !== 'undefined') { for (const k in THEMES) if (!THEMES[k].paint || THEMES[k].tint) loadPainted(k); loadKeyart(); }
+  if (typeof document !== 'undefined') { loadPainted('forest'); loadPainted(keyOf('start')); loadKeyart(); window.addEventListener('load', () => { for (const k in THEMES) loadPainted(k); }); }
   const bgCache = {};
   const LAYER_W = 1400, LAYER_H = 700;
   function background(themeKey) {
@@ -179,11 +179,11 @@
       ctx.restore();
     }
     // 손그림 먼 풍경
-    const art = painted[th.paint || ROOM_THEME[themeKey] || themeKey];
+    const art = painted[ROOM_THEME[themeKey] || themeKey] || painted[th.paint];
     if (art) {
       const W = art.width, ox = -(((cam.x * 0.12) % W) + W) % W;
       const oy = Math.max(VH - PAINT_H, -Math.min(PAINT_H - VH, cam.y * 0.06));
-      ctx.drawImage(art, ox, oy); if (ox + W < VW) ctx.drawImage(art, ox + W, oy);
+      strip(ctx, art, ox, oy, W, PAINT_H, VW); if (ox + W < VW) strip(ctx, art, ox + W, oy, W, PAINT_H, VW);
       // 대기 원근: 먼 그림은 하늘색으로 살짝 눌러 앞쪽 지형이 또렷하게, 아래로 갈수록 더 어둡게
       if (th.lift) { ctx.save(); ctx.globalCompositeOperation = 'color-dodge'; ctx.globalAlpha = th.lift; ctx.fillStyle = '#9fa8c8'; ctx.fillRect(0, 0, VW, VH); ctx.restore(); }
       ctx.fillStyle = hexA(th.sky[1], th.paintDim ?? 0.22); ctx.fillRect(0, 0, VW, VH);
@@ -372,6 +372,7 @@
     lump(c, () => { c.beginPath(); c.moveTo(x - w, y + 2); c.bezierCurveTo(x - w * 1.05, y - h, x + w * 0.5, y - h * 1.5, x + w, y + 2); c.closePath(); }, mix(th.tile, th.hi, 0.4), y - h, h + 2, { s: 1.5, lw: 1.5 });
   }
   function platform(c, r, x0, x1, y, th) {
+    if (window.ART.shapes.plank(c, r, x0, x1, y, th, lump)) return;
     const w = x1 - x0, k = th.plank, top = (a, b, col = mix(th.edge, '#ffffff', 0.18)) => lines(c, col, 1.7, () => { c.moveTo(a, y + 1.3); c.lineTo(b, y + 1.3); });
     // 위를 덮은 이끼·눈: 아래 가장자리가 둥글게 흘러내림
     const cover = (a, b, col, d) => {
@@ -493,7 +494,8 @@
     const at = (x, y) => (x < 0 || y < 0 || x >= room.w || y >= room.h) ? '.' : grid[y][x];
     const solid = (x, y) => grid[cl(y, 0, room.h - 1)][cl(x, 0, room.w - 1)] === STATIC_SOLID;
     const X0 = -px, Y0 = -py, X1 = room.w + px - 1, Y1 = room.h + py - 1;
-    const loops = traceLoops(solid, X0, Y0, X1, Y1).map(organicLoop);
+    const key = keyOf(room.id), shape = window.ART.shapes, open = key === 'sky' || room.theme === 'sky', solidG = solid, bare = (x, y) => solidG(x, y) && !(open && y < 2 && x > 0 && x < room.w - 1 && !solidG(x, 2));   // 하늘 방: 맨 위 두 줄은 구름이 대신 덮음 (부딪히는 자리는 그대로)
+    const loops = traceLoops(bare, X0, Y0, X1, Y1).map(organicLoop);
 
     // 1) 바탕: 지역색 + 붓결 질감
     c.lineJoin = 'round'; pathLoops(c, loops); c.strokeStyle = hexA(INK, 0.5); c.lineWidth = 6.4; c.stroke(); pathLoops(c, loops); c.strokeStyle = INK; c.lineWidth = 2.6; c.stroke();   // 땅 바깥으로 번지는 먹빛 (굵은 선 대신 두 겹)
@@ -510,7 +512,7 @@
       dc.fillStyle = hexA(mix(th.dk, '#020406', 0.72), cl((best - 0.55) / 2.9, 0, 1) * 0.86); dc.fillRect(x, y, 1, 1);
     }
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(dm, X0 * T, Y0 * T, W, H);
-    buried(c, r, th, solid, X0, Y0, X1, Y1);
+    buried(c, r, th, solid, X0, Y0, X1, Y1); shape.skin(c, th, key, INK, rng('skin-' + room.id), [X0 * T, Y0 * T, (X1 + 1) * T, (Y1 + 1) * T]);
     // 가장자리 빛: 넓고 옅은 번짐 + 가는 선
     c.lineJoin = 'round';
     for (const [lw, a] of [[20, 0.07], [11, 0.1], [5, 0.16]]) { pathLoops(c, loops); c.strokeStyle = hexA(th.hi, a); c.lineWidth = lw; c.stroke(); }
@@ -535,6 +537,7 @@
         else if (roll > 0.94 && th.deco !== 'mushroom') { stamp(c, q - 18, y0 - 26, 36, 32, RS, th, g => pebble(g, r, q, y0, th)); free = q + 16; }
         else if (!icy && dense) { const tall = (th.deco === 'fern' ? 13 : 11.5) * (0.7 + r() * 0.5); plant(q, y0, 1, (g, k) => tuft(g, k, 0, 0, th, tall)); if (++gap % 3 === 0) free = q + 34 + r() * 30; }
       }
+      if (shape.floor(c, a + (L ? 0 : -2), b + (R ? 0 : 2), yy, th, key, rng(`floor-${room.id}-${x}-${y}`), lump)) { x = e; continue; }
       // 흘러내린 자락: 폭과 길이가 제각각인 둥근 물결 (같은 폭이면 차양처럼 보임). 오른쪽부터
       const drip = icy ? 3.4 : 5.4, sc = [], xl = a + (L ? 1 : -2); for (let q = b - (R ? 1 : -2); q > xl + 0.1;) { let w2 = 8 + r() * r() * 24; if (q - w2 < xl + 7) w2 = q - xl; q -= w2; sc.push([q, w2, drip * (0.5 + r() * 0.6 + w2 / 40 + (r() < 0.12 ? 0.8 : 0))]); }
       const cap = extra => { c.beginPath(); c.moveTo(a + (L ? 1 : -2), yy + (L ? 3 : 0)); if (L) c.quadraticCurveTo(a + 1, yy - 1, a + 6, yy - 1); else c.lineTo(a, yy - 1);
@@ -550,7 +553,7 @@ for (const [q, w2, d] of sc) c.bezierCurveTo(q + w2 * 0.94, yy + 2.6 + d * extra
       x = e;
     }
     for (let y = Y0; y < Y1; y++) for (let x = X0; x <= X1; x++) {
-      if (!solid(x, y) || solid(x, y + 1)) continue;
+      if (!bare(x, y) || solid(x, y + 1)) continue;
       const bx = x * T, by = (y + 1) * T;
       const col = mix(th.tile, '#0a0810', 0.42);
       if (th.under === 'roots' && r() < 0.42) for (let i = 0, n = 1 + Math.floor(r() * 2); i < n; i++) {   // 굵은 뿌리
@@ -585,7 +588,8 @@ for (const [q, w2, d] of sc) c.bezierCurveTo(q + w2 * 0.94, yy + 2.6 + d * extra
       const w = Math.min(CH, X1 + 1 - x), h = Math.min(CH, Y1 + 1 - y); let any = false; for (let j = y - 3; j < y + h + 1 && !any; j++) for (let i = x - 1; i <= x + w; i++) if (solid(i, j) || '=^'.includes(at(i, j))) { any = true; break; } if (!any) continue;
       const k = canvas(w * T * RS, h * T * RS); k.getContext('2d').drawImage(cv, (x - X0) * T * RS, (y - Y0) * T * RS, k.width, k.height, 0, 0, k.width, k.height); chunks.push({ cv: k, x: x * T, y: y * T, w: w * T, h: h * T });
     }
-    cv.width = cv.height = 0; const themeKey = keyOf(room.id), scene = window.ART.scene(room, grid, th, themeKey); window.ART.enter(scene);
+    cv.width = cv.height = 0; const themeKey = keyOf(room.id), scene = window.ART.scene(room, grid, th, themeKey, RS); window.ART.enter(scene);
+    warm([...Object.values(room.links || {}).filter(l => window.WORLD.rooms[l.to]).map(l => keyOf(l.to)), themeKey]);
     return { plants, sprites, theme: th, themeKey, scene, chunks, ink: INK, lights, ox: -px * T, oy: -py * T, RS, textured: !!terrainImg };
   }
   // 가시덤불: 붙어 있는 면(바닥·왼벽·오른벽)에서 바깥으로 돋음. dir 0 위로, 1 오른쪽으로, -1 왼쪽으로
@@ -664,5 +668,5 @@ for (const [q, w2, d] of sc) c.bezierCurveTo(q + w2 * 0.94, yy + 2.6 + d * extra
     ctx.drawImage(vignette, 0, 0);
   }
 
-  window.ART = { canvas, rng, keyOf, PLANT, traceLoops, paintTexture, terrain: () => terrainImg, THEMES, ROOM_THEME, themeOf, buildRoom, drawBackground, lighting, post, hexA, mix, keyart: () => keyartImg, painted, boulder, terrainReady: () => !!terrainImg };
+  window.ART = { strip, canvas, rng, keyOf, PLANT, traceLoops, paintTexture, terrain: () => terrainImg, THEMES, ROOM_THEME, themeOf, buildRoom, drawBackground, lighting, post, hexA, mix, keyart: () => keyartImg, painted, boulder, terrainReady: () => !!terrainImg };
 })();

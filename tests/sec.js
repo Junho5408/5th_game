@@ -6,4 +6,4 @@ for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort()) parts
 const pick = parts.filter(p => want.includes(p.match(/\d+/)[0])), f = path.join(__dirname, `.sec-${want.join('_').slice(0, 40)}-${process.pid}.js`);
 fs.writeFileSync(f, head + '  let s;\n' + pick.map(p => p.replace(/^  let s = /m, '  s = ')).join('') + tail);
 const r = spawnSync(process.execPath, [f], { encoding: 'utf8', timeout: 300000 }); fs.unlinkSync(f);
-console.log((r.stdout + r.stderr).split('\n').filter(l => process.env.V || !/^PASS/.test(l)).join('\n').slice(0, 9000)); process.exit(r.status || 0);
+console.log((r.stdout + r.stderr).split('\n').filter(l => process.env.V || !/^PASS/.test(l)).join('\n').slice(0, 9000)); if (r.signal) console.log(`도중에 멈춤 (${r.signal}): 300초 안에 끝나지 않음`); process.exit(r.status ?? 1);

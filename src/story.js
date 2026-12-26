@@ -896,7 +896,7 @@
       e_blink: ['forest', 'bigShroom', 'hollowTree'], e_post: ['dusk', 'archBridge', 'pennants'], e_moro: ['mine', 'mossBoulders', 'trestle'], e_glove: ['sky', 'pennants', 'windmill'], e_bell: ['dusk', 'bellTower', 'halfBell'], e_simmer: ['grove', 'stumpTable', 'giantFern'], e_hush: ['forest', 'hollowTree', 'bigShroom'], e_lid: ['dusk', 'kiln', 'chimneys'], e_seat: ['forest', 'hollowTree', 'stoneRing'] };
     const backs = new Map(), BZ = 1.25; let pup = null, pupT = null;
     const sheet = (w, h) => { const q = document.createElement('canvas'); q.width = Math.ceil(w); q.height = Math.ceil(h); return q; };
-    const paint = (x, im, W, H, u, z = 1) => { const hw = im.width / 2, k = Math.min(hw / W, im.height / H) / z, a = W * k, b = H * k; x.drawImage(im, u * (hw - a), (im.height - b) * 0.6, a, b, 0, 0, W, H); };   // 배경 그림의 이음매 없는 반쪽을 잘라 채움
+    const paint = (x, art, W, H, u, z = 1) => { const im = art.im || art, hw = im.width, k = Math.min(hw / W, im.height / H) / z, a = W * k, b = H * k; x.drawImage(im, u * (hw - a), (im.height - b) * 0.6, a, b, 0, 0, W, H); };   // 배경 그림의 한 곳을 잘라 채움
     const TALL = new Set(['hollowTree', 'curtainArch']), fadeTop = (x, w, h) => { x.save(); x.globalCompositeOperation = 'destination-in'; const g = x.createLinearGradient(0, 0, 0, h * 0.5); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(0, 0, w, h); x.restore(); };   // 화면 위로 이어지는 나무는 꼭대기가 흐려짐
     function backdrop(pic, pal) {
       const id = pic + pal; const A = window.ART, [bg, l0, l1] = VIEW[pic] || VIEW.promise, im = A.painted[bg]; let q = backs.get(id); if (q && (q.im || !im)) return q; const C = PAPER[pal], r = A.rng('veil' + id), night = pal === 1; q = sheet(SW * BZ, SH * BZ); const x = q.getContext('2d'); x.scale(BZ, BZ);
@@ -1144,7 +1144,7 @@
       if (o) { const x = Math.max(90, Math.min(W0 - 90, o.x - cam.x)), y = Math.max(54, o.y - cam.y - (o.m ? 66 : 74)); G.hints([[G.TOUCH ? '↑' : G.lab('up'), tr(o.m ? UI.look : UI.talk)]], x, y, '#ffdca0'); }
       if (bubble && bubble.npc !== o) pop(bubble.text, bubble.npc.x - cam.x, bubble.npc.y - cam.y - 66, cl(bubble.t / 0.3));
       const q = caps[0]; if (q && q.t > 0 && !P.dead) {
-        const c = G.ctx, a = cl(q.t / 0.35) * cl((q.dur - q.t) / 0.5), y = G.bosses().some(Boolean) ? 462 : 519; c.save(); c.globalAlpha = a; const z = q.z ||= fit(q.text, 23, G.DISPLAY, G.TOUCH ? 520 : 760, () => 2, 1.2); c.font = `${z}px ${G.DISPLAY}`; const ls = q.ls ||= even(q.text, G.TOUCH ? 520 : 760), w = Math.max(...ls.map(v => c.measureText(v).width)) + 90, top = y - 28 - (ls.length - 1) * 32, h = 42 + (ls.length - 1) * 32;
+        const c = G.ctx, a = cl(q.t / 0.35) * cl((q.dur - q.t) / 0.5), y = 519; c.save(); c.globalAlpha = a; const z = q.z ||= fit(q.text, 23, G.DISPLAY, G.TOUCH ? 520 : 760, () => 2, 1.2); c.font = `${z}px ${G.DISPLAY}`; const ls = q.ls ||= even(q.text, G.TOUCH ? 520 : 760), w = Math.max(...ls.map(v => c.measureText(v).width)) + 90, top = y - 28 - (ls.length - 1) * 32, h = 42 + (ls.length - 1) * 32;
         const g = c.createLinearGradient(W0 / 2 - w / 2, 0, W0 / 2 + w / 2, 0); g.addColorStop(0, 'rgba(4,8,10,0)'); g.addColorStop(0.16, 'rgba(4,8,10,0.74)'); g.addColorStop(0.84, 'rgba(4,8,10,0.74)'); g.addColorStop(1, 'rgba(4,8,10,0)'); c.fillStyle = g; c.fillRect(W0 / 2 - w / 2, top, w, h);
         c.textAlign = 'center'; c.fillStyle = q.col; ls.forEach((v, i) => c.fillText(v, W0 / 2, y - (ls.length - 1 - i) * 32)); c.restore();
       }

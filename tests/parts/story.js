@@ -254,7 +254,7 @@
     // 선물: 있을 때와 없을 때 그림이 달라야 함
     const pr = CanvasRenderingContext2D.prototype, raw = {}; let n = 0; const shot = q => { g.S.story.q = q; g.render(5); n = 0; g.render(5); return n; }, diff = (a, b) => b - a;
     for (const k of ['drawImage', 'fill', 'stroke']) { raw[k] = pr[k]; pr[k] = function () { if (this.globalAlpha > 0.05) n++; return raw[k].apply(this, arguments); }; }
-    const out = {}; for (const [k, room, x, y] of [['echo', 'start', 20, 19], ['dial', 'start', 14, 19], ['tea', 'start', 5, 19], ['spark', 'kiln1', 22, 19], ['wind', 'sky4', 18, 7]]) { const p = ST.settle({ room, x, y }); H.setup(room, p.x, p.y, { bossDead: true, story: { met: {} } }); H.run(30); const a = shot({}), a2 = shot({}); out[k] = [diff(a, shot({ [k]: 2 })), diff(a, a2)]; if (out[k][0] < 1 || out[k][1]) bad.push(['선물이 안 보임', k, out[k]]); }
+    const out = {}; for (const [k, room, x, y] of [['echo', 'start', 20, 19], ['dial', 'start', 14, 19], ['tea', 'start', 5, 19], ['spark', 'kiln1', 22, 19], ['wind', 'sky4', 18, 7]]) { const p = ST.settle({ room, x, y }); H.setup(room, p.x, p.y, { bossDead: true, story: { met: {} } }); while (g.art.scene.step()); H.run(30); g.render(1); const a = shot({}), a2 = shot({}); out[k] = [diff(a, shot({ [k]: 2 })), diff(a, a2)]; if (out[k][0] < 1 || out[k][1]) bad.push(['선물이 안 보임', k, out[k]]); }
     for (const k in raw) pr[k] = raw[k];
     return { bad, out };
   });
