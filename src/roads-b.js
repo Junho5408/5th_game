@@ -207,13 +207,16 @@
     const cache = new Map(), img = (key, w, h, paint) => { let c = cache.get(key); if (!c) { c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d')); cache.set(key, c); } return c; };
     const seen = (x0, x1) => x1 > E.cam.x - 60 && x0 < E.cam.x + VW + 60;
     const cone = col => img('cone' + col, 64, 128, g => { const a = g.createLinearGradient(0, 0, 0, 128); a.addColorStop(0, hexA(col, 0)); a.addColorStop(1, hexA(col, 0.6)); g.fillStyle = a; g.beginPath(); g.moveTo(0, 0); g.lineTo(64, 0); g.lineTo(50, 128); g.lineTo(14, 128); g.fill(); const b = g.createLinearGradient(0, 0, 64, 0); b.addColorStop(0, '#000'); b.addColorStop(0.3, 'rgba(0,0,0,0)'); b.addColorStop(0.7, 'rgba(0,0,0,0)'); b.addColorStop(1, '#000'); g.globalCompositeOperation = 'destination-out'; g.fillStyle = b; g.fillRect(0, 0, 64, 128); });
+    // 틈에서 새는 빛: 밝은 쪽 끝은 방 밖에 두고 옆은 스르르 옅어지게 (끝이 방 안에 있으면 칼로 자른 듯한 가로줄이 생김)
+    const seep = col => img('seep' + col, 64, 128, g => { for (let y = 0; y < 128; y++) { const h = 32 - y * 0.1, a = 0.62 * (y / 128) ** 1.5, q = g.createLinearGradient(32 - h, 0, 32 + h, 0); q.addColorStop(0, hexA(col, 0)); q.addColorStop(0.32, hexA(col, a * 0.7)); q.addColorStop(0.5, hexA(col, a)); q.addColorStop(0.68, hexA(col, a * 0.7)); q.addColorStop(1, hexA(col, 0)); g.fillStyle = q; g.fillRect(0, y, 64, 1); } });
+    const seepBox = e => { const down = e.dir === 'down', y0 = down ? E.room.h * T + 12 : -12, len = down ? 176 : 222, W = e.w * (down ? 1.7 : 2.1); return { x: e.x + e.w / 2 - W / 2, w: W, y0, y1: down ? y0 - len : y0 + len }; };   // y0: 밝은 끝(방 밖), y1: 사라지는 끝
     const bit = (x, y, a, s, cold, col, k) => { const c = E.ctx; c.save(); c.translate(x, y); c.rotate(a); c.globalAlpha = k; if (cold) dots(col, [[0, 0, s * 0.55]]); else { c.fillStyle = INK; blade(s * 2.6, s)(); c.fill(); c.fillStyle = col; c.translate(0.8, 0); blade(s * 2.1, s * 0.66)(); c.fill(); } c.restore(); };
     // 갈래 안내: 틈에서 새는 빛 + 바람에 실려 오르내리는 잎(2스테이지), 눈송이(3스테이지)
     function guides(time) {
       const c = E.ctx, R = E.room, th = E.art.theme, cold = stg(R.id) === 3; const L = cold ? ['#f4f8ff', '#cfe0ff'] : stg(R.id) === 2 ? ['#ffb45a', '#ff8a4a', '#ffe0a0'] : ['#b8ec8a', '#8fe0c0'];
       for (const e of D.exits) {
-        if (!seen(e.x, e.x + e.w)) continue; const on = exitOpen(e), mid = e.x + e.w / 2, down = e.dir === 'down', y = down ? e.y : 2 * T, k = on ? 1 : 0.3, H = down ? 104 : 150, W = e.w * (down ? 1.5 : 1.9);
-        c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (0.34 + 0.08 * Math.sin(time * 1.7 + e.x)) * k; c.translate(mid, y); if (!down) c.scale(1, -1); c.drawImage(cone(th.glow || '#ffe2b4'), -W / 2, -H, W, H); c.restore();
+        if (!seen(e.x, e.x + e.w)) continue; const on = exitOpen(e), mid = e.x + e.w / 2, down = e.dir === 'down', y = down ? e.y : 2 * T, k = on ? 1 : 0.3, B = seepBox(e);
+        c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (0.34 + 0.08 * Math.sin(time * 1.7 + e.x)) * k; c.translate(B.x, B.y0); if (!down) c.scale(1, -1); c.drawImage(seep(th.glow || '#ffe2b4'), 0, -Math.abs(B.y1 - B.y0), B.w, Math.abs(B.y1 - B.y0)); c.restore();
         if (!on) continue;
         for (let i = 0; i < 7; i++) { const u = (time * (0.16 + (i % 3) * 0.045) + i * 0.379) % 1, s = 2.6 + (i % 3) * 0.7, fade = Math.sin(u * Math.PI); const yy = down ? y + 6 - u * 108 : y - 26 + u * 168, xx = mid + Math.sin(time * 1.1 + i * 2.2 + u * 5) * e.w * (down ? 0.2 + u * 0.5 : 0.24 + u * 0.3); bit(xx, yy, Math.sin(time * 2 + i) * 1.3 + i, s, cold, L[i % L.length], 0.85 * fade); }
       }

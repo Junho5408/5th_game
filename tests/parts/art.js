@@ -111,3 +111,37 @@
     const g = window.__game, o = {}; H.setup('mine3', 8, 19); H.setup('fen2', 8, 19); H.setup('hall', 8, 19); H.setup('grotto', 8, 19); const s = g.art.scene; o.left = s.steps.length; o.far = s.far.width > 0; let n = 0; g.render(59); o.first = s.steps.length === o.left; while (s.steps.length && n < 60) { const was = s.steps.length; g.render(60 + n / 60); if (was - s.steps.length !== 1 && s.steps.length - was !== 1) o.jump = true; n++; } o.n = n; o.set = s.mid.set.length; H.setup('hall', 8, 19); H.setup('grotto', 8, 19); o.same = g.art.scene === s && !s.steps.length; return o;
   });
   check('방 풍경을 한 장면에 한 조각씩 만들고 되돌아오면 다시 씀', parts2.left > 1 && parts2.first && parts2.far && !parts2.jump && parts2.n <= parts2.left + 2 && parts2.set > 1 && parts2.same, JSON.stringify(parts2));
+
+  // 222. 천장 구멍의 가로 이음선: 구멍 안쪽 밝기가 위에서 아래로 이어짐 (칼로 자른 듯 뛰지 않음)
+  {
+    const jump = [];
+    for (const [id, px] of [['mine3', 14], ['kiln2', 40], ['cave', 20], ['grotto', 20]]) {
+      const hole = await page.evaluate(([id, px]) => { const g = window.__game; H.setup(id, px, window.WORLD.rooms[id].h - 3); while (g.art.scene.step()); for (let i = 0; i < 30; i++) { g.P.inv = 9; g.frames(1); } for (let i = 0; i < 8; i++) g.render(30 + i / 30); const r = g.grid[0]; let a = r.indexOf('.'), b = a; while (r[b + 1] === '.') b++; return { x: a * 24 - g.cam.x + 14, w: (b - a + 1) * 24 - 28, y: g.cam.y }; }, [id, px]);
+      const png = (await page.screenshot({ scale: 'css' })).toString('base64');
+      jump.push([id, await page.evaluate(async ([b, h]) => { const im = new Image(); im.src = 'data:image/png;base64,' + b; await im.decode(); const c = document.createElement('canvas'); c.width = 960; c.height = 540; const k = c.getContext('2d'); k.drawImage(im, 0, 0, 960, 540); const x = Math.max(0, Math.round(h.x)), w = Math.min(Math.round(h.w), 960 - x), D = k.getImageData(x, 0, w, 96).data, L = (x, y) => { const q = (y * w + x) * 4; return 0.299 * D[q] + 0.587 * D[q + 1] + 0.114 * D[q + 2]; }; let m = 0; for (let y = 34; y < 66; y++) { const d = []; for (let i = 0; i < w; i++) d.push(L(i, y + 1) - L(i, y)); d.sort((a, b) => a - b); m = Math.max(m, Math.abs(d[w >> 1])); }   /* 가운데값: 구멍에 걸친 작은 물건은 빼고 온 폭의 선만 */ return +m.toFixed(1); }, [png, hole])]);
+    }
+    check('천장 구멍에 가로로 잘린 밝기 선이 없음', jump.every(q => q[1] < 4.5), JSON.stringify(jump));
+  }
+
+  // 223. 중간 풍경이 조각 밖으로 잘리지 않음: 표지물 모두와 발치의 띠 (가마 연기·수정 끝)
+  const cut = await page.evaluate(() => {
+    const A = window.ART, B = A.MIDBOX, bad = [], top = f => { const cv = document.createElement('canvas'); cv.width = 1000; cv.height = 640; const c = cv.getContext('2d', { willReadFrequently: true }); c.translate(500, 560); f(c); const D = c.getImageData(0, 0, 1000, 640).data; let y0 = 640, x0 = 1000, x1 = 0; for (let y = 0; y < 640; y++) for (let x = 0; x < 1000; x++) if (D[(y * 1000 + x) * 4 + 3] > 8) { if (y < y0) y0 = y; if (x < x0) x0 = x; if (x > x1) x1 = x; } return { up: 560 - y0, side: Math.max(500 - x0, x1 - 500) }; }; let n = 0, most = 0;
+    for (const name in A.LAND) { const q = top(c => A.LAND[name](c, { ...A.palette(A.THEMES.mine, 0), q: [] }, A.rng('t'))); n++; most = Math.max(most, q.up); if (q.up > B.h * B.foot - 4 || (q.side > 268 && name !== 'ledge')) bad.push([name, q.up, q.side]); }   // 턱(ledge)은 벽에 붙어 화면 밖에서 끝남
+    let low = 0; for (const k in A.THEMES) { const r = A.rng('b' + k), K = A.palette(A.THEMES[k], 0); for (let i = 0; i < 12; i++) low = Math.max(low, top(c => A.brushAt(c, K, A.THEMES[k], 0, 0, r)).up); } return { n, most, low, room: B.under, bad };
+  });
+  check('표지물과 발치의 수정이 조각 높이에서 잘리지 않음', !cut.bad.length && cut.n > 30 && cut.low < cut.room - 4, JSON.stringify(cut));
+
+  // 224. 흰 사슴의 월식은 이름 글을 가리지 않음. 여덟 보스의 분노도 저마다 다른 그림이고 길이는 그대로
+  const rages = await page.evaluate(() => {
+    const g = window.__game, S = window.ART.stage, o = { hit: 0, bad: [], drawn: 0 }; for (let x = 40; x <= 920; x += 20) { const q = S.eclipse({ x, y: 400 }), r = q.R + 66; if (q.X + r > 250 && q.X - r < 710) o.hit++; }
+    const c = document.createElement('canvas').getContext('2d'), K = Object.keys(g.RAGE), T0 = 1.8, POP = 0.55; o.kinds = new Set(K.map(k => String(S.rage[k]))).size; o.n = K.length; for (const k of K) try { for (let q = 0.02; q < T0; q += 0.05) { S.rage[k](c, { x: 600, y: 420, cx: 600, gy: 470, surf: 408, q, k: Math.min(1, q / POP), e: q - POP, out: q < POP ? 0 : 1, col: g.RAGE[k].col, time: 3 + q, b: { face: 1 }, cam: { x: 0, y: 0 } }); o.drawn++; } } catch (e) { o.bad.push(k + ': ' + e.message); }
+    H.setup('throne', 14, 19); g.S.bossDead = false; g.loadRoom('throne', { x: 14, y: 19 }); g.cancelTransition(); g.boss.state = 'idle'; g.enrage(g.boss, 'boss'); o.len = g.boss.rage; return o;
+  });
+  check('월식이 보스 이름을 비켜 뜨고, 여덟 보스의 분노가 저마다 다름', rages.hit === 0 && rages.n === 8 && rages.kinds === 8 && !rages.bad.length && rages.len === 1.8, JSON.stringify(rages));
+
+  // 225. 처치 조각: 적마다 정해진 재료로 다섯 갈래, 조각 수는 정해진 만큼, 사라지면 남지 않음
+  const debris = await page.evaluate(() => {
+    const g = window.__game, S = window.ART.stage, T = ['C', 'F', 'S', 'K', 'Y', 'L', 'Q', 'Z', 'V', 'E', 'J', 'A', 'T', 'g', 'i', 'n', 'jar', 'stove', 'lamp'], o = { kinds: new Set(T.map(t => S.bits(t, 'forest')[0])).size, plain: T.filter(t => S.bits(t, 'forest') === undefined).length, mine: S.bits('C', 'mine')[0] };
+    H.setup('hall', 12, 19); g.killEnemy({ type: 'C', x: 400, y: 380, w: 24, h: 16, hp: 0, drop: 0 }); g.render(5); o.n = g.parts ? g.parts.filter(q => q.k).length : -1; H.run(90); g.render(6); o.left = g.parts ? g.parts.filter(q => q.k).length : -1; return o;
+  });
+  check('처치 조각이 적의 재료에 따라 다르고 곧 사라짐', debris.kinds === 5 && debris.mine === 'gem' && debris.n === 15 && debris.left === 0, JSON.stringify(debris));
