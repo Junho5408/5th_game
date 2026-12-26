@@ -667,7 +667,7 @@
         burst(cx(p), cy(p) + 6, 6, '#ffcf7a', 90, 0.3, 2);
       }
       GR.begin(p);
-      SND.swing();
+      if (!p.thrust) SND.swing();   // 찌르기 소리는 growth.js의 begin에서
     }
 
     // 가로 이동

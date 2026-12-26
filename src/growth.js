@@ -133,7 +133,7 @@
       chain = since < 0.52 ? chain + 1 : 1; since = 0; p.art = null; p.artN = 0; p.thrust = false;
       if (art('skim') && (p.dashT > 0 || grace > 0) && !tired()) { p.art = 'skim'; p.skimT = p.dashT + 0.11; p.atkDir = 'side'; p.face = p.dashDir; fx.push({ kind: 'skim', x0: cx(p) - p.dashDir * 14, x1: cx(p) + p.dashDir * 40, y: cy(p), d: p.dashDir, t: 0, max: 0.34 }); snd('swoop', cx(p), 0.45); }
       else if (dewOn()) { p.art = 'dew'; fx.push({ kind: 'dew', t: 0, max: 0.3, dir: p.atkDir, d: p.face }); snd('splash', cx(p), 0.4); snd('star', cx(p), 0.35); for (let i = 0; i < 3; i++) burst(cx(p) + (p.atkDir === 'side' ? p.face * 40 : 0), cy(p) + (p.atkDir === 'up' ? -44 : p.atkDir === 'down' ? 40 : 0), 6, ['#dff8ff', '#9fe6ff', '#b8f0c0'][i], 220, 0.45, 3); }
-      else if (chain % 3 === 0) { p.thrust = true; snd('swoop', cx(p), 0.3); }   // 이어 벤 세 번째는 찌르기: 조금 더 멀리, 조금 더 세게 밀침
+      else if (chain % 3 === 0) { p.thrust = true; snd('thrust', cx(p)); }   // 이어 벤 세 번째는 찌르기: 조금 더 멀리, 조금 더 세게 밀침
       dew = 0;
     }
     function box() {
