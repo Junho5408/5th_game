@@ -315,7 +315,7 @@ NODE_PATH=$(npm root -g) node tests/mix.js --suggest  # 목표에 맞춘 레벨 
 - `assets/fonts/*.woff2` — 송명·고운돋움에서 쓰는 글자만 추린 글꼴과 라이선스(`OFL.txt`). 새 기호를 쓰다 검사 119번에 걸리면 `tools/fonts.py`로 다시 추리기(원본 TTF는 Google Fonts에서)
 - `src/story.js` — 이야기: 인물·부탁·기억·도입·뒷이야기의 글과 자리, 대화 창, 그림자극, 기록장
 - `src/shapes.js` — 지역마다 다른 천장·땅·발판 모양과 큰 표지물
-- `src/stage.js` — 보스마다 다른 등장·퇴장 그림 (때와 길이는 `game.js`의 `COME`·`DIE`)
+- `src/stage.js` — 보스마다 다른 등장·퇴장·분노 그림 (때와 길이는 `game.js`의 `COME`·`DIE`·`RAGE_T`), 적의 재료별 처치 조각 (`MADE`)
 - `src/scenery.js` — 방마다 다른 풍경 층, 안개·앞 실루엣, 붓자국·지역 빛, 창 바탕
 - `src/audio.js` — 신스 악기, 음악 시퀀서·곡, 효과음, 환경음, 볼륨
 - `src/ui.js` — 화면의 재료와 고르기 도구. 상자 대신 종이(기록장), 땅속 단면(지도), 가지와 목도리(휴식처), 틀 없는 어둠(대화·확인·멈춤)을 씀. 쓰는 법은 파일 맨 위
